@@ -1,0 +1,33 @@
+[project]
+name = "nivesh-vaani"
+version = "0.1.0"
+description = "Punjabi-first in-ear AI sales coach & CRM automation agent built on Gemini Live API + Google Cloud"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv", "build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PT"]
+ignore = ["S101", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "PT011"]
+"scripts/*" = ["S603", "S607", "S311"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
+
+[tool.coverage.run]
+source = ["backend"]
+branch = false
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

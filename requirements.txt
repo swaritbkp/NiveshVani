@@ -1,0 +1,9 @@
+# Runtime dependencies (pinned to versions verified in the build session, Dec 2026).
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+httpx==0.29.0
+google-genai==3.7.0
+google-adk==2.16.0
+google-cloud-firestore==2.34.2
+google-cloud-discoveryengine==0.20.8

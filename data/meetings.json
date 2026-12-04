@@ -1,0 +1,696 @@
+[
+  {
+    "meeting_id": "M001",
+    "client_id": "C001",
+    "city": "Ludhiana",
+    "date": "2026-10-28",
+    "goal": "Daughter's wedding",
+    "stage_reached": "I",
+    "objections": [
+      "FD is enough"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 3000,
+    "follow_up_due": "2026-10-31",
+    "follow_up_done": false,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M002",
+    "client_id": "C002",
+    "city": "Jalandhar",
+    "date": "2026-10-15",
+    "goal": "Daughter's wedding",
+    "stage_reached": "P",
+    "objections": [
+      "Fees / commission",
+      "Lock-in worry"
+    ],
+    "product_discussed": "fs_elss",
+    "sip_amount_inr": 2000,
+    "follow_up_due": "2026-10-22",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M003",
+    "client_id": "C003",
+    "city": "Amritsar",
+    "date": "2026-10-07",
+    "goal": "Retirement",
+    "stage_reached": "N",
+    "objections": [
+      "Market fall fear"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 2000,
+    "follow_up_due": "2026-10-10",
+    "follow_up_done": false,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M004",
+    "client_id": "C004",
+    "city": "Patiala",
+    "date": "2026-12-02",
+    "goal": "Retirement",
+    "stage_reached": "READBACK",
+    "objections": [
+      "FD is enough"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 1000,
+    "follow_up_due": "2026-12-16",
+    "follow_up_done": true,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M005",
+    "client_id": "C005",
+    "city": "Bathinda",
+    "date": "2026-11-19",
+    "goal": "House down payment",
+    "stage_reached": "P",
+    "objections": [
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_child_education",
+    "sip_amount_inr": 2500,
+    "follow_up_due": "2026-12-03",
+    "follow_up_done": false,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M006",
+    "client_id": "C006",
+    "city": "Ambala",
+    "date": "2026-10-24",
+    "goal": "Tax saving",
+    "stage_reached": "P",
+    "objections": [
+      "FD is enough"
+    ],
+    "product_discussed": "fs_balanced_advantage",
+    "sip_amount_inr": 3000,
+    "follow_up_due": "2026-11-07",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M007",
+    "client_id": "C007",
+    "city": "Kurukshetra",
+    "date": "2026-10-25",
+    "goal": "Daughter's wedding",
+    "stage_reached": "READBACK",
+    "objections": [
+      "Lock-in worry",
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_child_education",
+    "sip_amount_inr": 0,
+    "follow_up_due": "2026-10-28",
+    "follow_up_done": false,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M008",
+    "client_id": "C008",
+    "city": "Moga",
+    "date": "2026-10-26",
+    "goal": "Retirement",
+    "stage_reached": "READBACK",
+    "objections": [
+      "FD is enough",
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_balanced_advantage",
+    "sip_amount_inr": 5000,
+    "follow_up_due": "2026-11-02",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M009",
+    "client_id": "C009",
+    "city": "Yamunanagar",
+    "date": "2026-10-10",
+    "goal": "Retirement",
+    "stage_reached": "READBACK",
+    "objections": [
+      "FD is enough",
+      "Fees / commission"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 2500,
+    "follow_up_due": "2026-10-24",
+    "follow_up_done": true,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M010",
+    "client_id": "C010",
+    "city": "Mohali",
+    "date": "2026-10-09",
+    "goal": "Daughter's wedding",
+    "stage_reached": "P",
+    "objections": [
+      "FD is enough"
+    ],
+    "product_discussed": "fs_balanced_advantage",
+    "sip_amount_inr": 5000,
+    "follow_up_due": "2026-10-16",
+    "follow_up_done": false,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M011",
+    "client_id": "C001",
+    "city": "Ludhiana",
+    "date": "2026-10-25",
+    "goal": "Child education",
+    "stage_reached": "P",
+    "objections": [
+      "Market fall fear",
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 2000,
+    "follow_up_due": "2026-11-08",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M012",
+    "client_id": "C002",
+    "city": "Jalandhar",
+    "date": "2026-10-28",
+    "goal": "Tax saving",
+    "stage_reached": "N",
+    "objections": [
+      "Market fall fear"
+    ],
+    "product_discussed": "fs_balanced_advantage",
+    "sip_amount_inr": 3000,
+    "follow_up_due": "2026-10-31",
+    "follow_up_done": false,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M013",
+    "client_id": "C003",
+    "city": "Amritsar",
+    "date": "2026-11-23",
+    "goal": "Tax saving",
+    "stage_reached": "I",
+    "objections": [
+      "FD is enough"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 0,
+    "follow_up_due": "2026-12-07",
+    "follow_up_done": true,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M014",
+    "client_id": "C004",
+    "city": "Patiala",
+    "date": "2026-10-08",
+    "goal": "Daughter's wedding",
+    "stage_reached": "N",
+    "objections": [
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_flexi_cap",
+    "sip_amount_inr": 1000,
+    "follow_up_due": "2026-10-22",
+    "follow_up_done": false,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M015",
+    "client_id": "C005",
+    "city": "Bathinda",
+    "date": "2026-11-16",
+    "goal": "Daughter's wedding",
+    "stage_reached": "READBACK",
+    "objections": [
+      "Fees / commission",
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_balanced_advantage",
+    "sip_amount_inr": 5000,
+    "follow_up_due": "2026-11-23",
+    "follow_up_done": false,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M016",
+    "client_id": "C006",
+    "city": "Ambala",
+    "date": "2026-10-17",
+    "goal": "Retirement",
+    "stage_reached": "I",
+    "objections": [
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_elss",
+    "sip_amount_inr": 5000,
+    "follow_up_due": "2026-10-31",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M017",
+    "client_id": "C007",
+    "city": "Kurukshetra",
+    "date": "2026-10-08",
+    "goal": "Child education",
+    "stage_reached": "N",
+    "objections": [
+      "FD is enough"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 3000,
+    "follow_up_due": "2026-10-11",
+    "follow_up_done": false,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M018",
+    "client_id": "C008",
+    "city": "Moga",
+    "date": "2026-10-05",
+    "goal": "Retirement",
+    "stage_reached": "P",
+    "objections": [
+      "FD is enough"
+    ],
+    "product_discussed": "fs_flexi_cap",
+    "sip_amount_inr": 3000,
+    "follow_up_due": "2026-10-08",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M019",
+    "client_id": "C009",
+    "city": "Yamunanagar",
+    "date": "2026-10-14",
+    "goal": "Tax saving",
+    "stage_reached": "READBACK",
+    "objections": [
+      "Fees / commission"
+    ],
+    "product_discussed": "fs_elss",
+    "sip_amount_inr": 1000,
+    "follow_up_due": "2026-10-21",
+    "follow_up_done": false,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M020",
+    "client_id": "C010",
+    "city": "Mohali",
+    "date": "2026-10-07",
+    "goal": "House down payment",
+    "stage_reached": "N",
+    "objections": [
+      "Lock-in worry"
+    ],
+    "product_discussed": "fs_elss",
+    "sip_amount_inr": 2500,
+    "follow_up_due": "2026-10-21",
+    "follow_up_done": true,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M021",
+    "client_id": "C001",
+    "city": "Ludhiana",
+    "date": "2026-10-04",
+    "goal": "Daughter's wedding",
+    "stage_reached": "P",
+    "objections": [
+      "Fees / commission"
+    ],
+    "product_discussed": "fs_balanced_advantage",
+    "sip_amount_inr": 1000,
+    "follow_up_due": "2026-10-18",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M022",
+    "client_id": "C002",
+    "city": "Jalandhar",
+    "date": "2026-10-12",
+    "goal": "House down payment",
+    "stage_reached": "P",
+    "objections": [
+      "Market fall fear",
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 0,
+    "follow_up_due": "2026-10-15",
+    "follow_up_done": false,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M023",
+    "client_id": "C003",
+    "city": "Amritsar",
+    "date": "2026-12-02",
+    "goal": "Daughter's wedding",
+    "stage_reached": "I",
+    "objections": [
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_elss",
+    "sip_amount_inr": 2500,
+    "follow_up_due": "2026-12-09",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M024",
+    "client_id": "C004",
+    "city": "Patiala",
+    "date": "2026-11-27",
+    "goal": "House down payment",
+    "stage_reached": "P",
+    "objections": [
+      "FD is enough"
+    ],
+    "product_discussed": "fs_child_education",
+    "sip_amount_inr": 2500,
+    "follow_up_due": "2026-12-04",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M025",
+    "client_id": "C005",
+    "city": "Bathinda",
+    "date": "2026-10-10",
+    "goal": "Tax saving",
+    "stage_reached": "P",
+    "objections": [
+      "FD is enough"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 0,
+    "follow_up_due": "2026-10-24",
+    "follow_up_done": true,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M026",
+    "client_id": "C006",
+    "city": "Ambala",
+    "date": "2026-11-07",
+    "goal": "Child education",
+    "stage_reached": "I",
+    "objections": [
+      "Market fall fear",
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 0,
+    "follow_up_due": "2026-11-10",
+    "follow_up_done": true,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M027",
+    "client_id": "C007",
+    "city": "Kurukshetra",
+    "date": "2026-11-13",
+    "goal": "Daughter's wedding",
+    "stage_reached": "READBACK",
+    "objections": [
+      "Market fall fear"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 3000,
+    "follow_up_due": "2026-11-16",
+    "follow_up_done": false,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M028",
+    "client_id": "C008",
+    "city": "Moga",
+    "date": "2026-11-12",
+    "goal": "Daughter's wedding",
+    "stage_reached": "N",
+    "objections": [
+      "FD is enough",
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_child_education",
+    "sip_amount_inr": 2500,
+    "follow_up_due": "2026-11-15",
+    "follow_up_done": false,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M029",
+    "client_id": "C009",
+    "city": "Yamunanagar",
+    "date": "2026-10-30",
+    "goal": "House down payment",
+    "stage_reached": "P",
+    "objections": [
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 3000,
+    "follow_up_due": "2026-11-02",
+    "follow_up_done": true,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M030",
+    "client_id": "C010",
+    "city": "Mohali",
+    "date": "2026-11-02",
+    "goal": "Daughter's wedding",
+    "stage_reached": "P",
+    "objections": [
+      "FD is enough",
+      "Market fall fear"
+    ],
+    "product_discussed": "fs_child_education",
+    "sip_amount_inr": 2000,
+    "follow_up_due": "2026-11-05",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M031",
+    "client_id": "C001",
+    "city": "Ludhiana",
+    "date": "2026-11-09",
+    "goal": "Retirement",
+    "stage_reached": "READBACK",
+    "objections": [
+      "Lock-in worry"
+    ],
+    "product_discussed": "fs_flexi_cap",
+    "sip_amount_inr": 1000,
+    "follow_up_due": "2026-11-16",
+    "follow_up_done": true,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M032",
+    "client_id": "C002",
+    "city": "Jalandhar",
+    "date": "2026-11-17",
+    "goal": "Daughter's wedding",
+    "stage_reached": "READBACK",
+    "objections": [
+      "FD is enough"
+    ],
+    "product_discussed": "fs_child_education",
+    "sip_amount_inr": 1000,
+    "follow_up_due": "2026-12-01",
+    "follow_up_done": false,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M033",
+    "client_id": "C003",
+    "city": "Amritsar",
+    "date": "2026-11-02",
+    "goal": "Child education",
+    "stage_reached": "P",
+    "objections": [
+      "FD is enough",
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_elss",
+    "sip_amount_inr": 2000,
+    "follow_up_due": "2026-11-05",
+    "follow_up_done": true,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M034",
+    "client_id": "C004",
+    "city": "Patiala",
+    "date": "2026-11-10",
+    "goal": "Tax saving",
+    "stage_reached": "N",
+    "objections": [
+      "FD is enough",
+      "Market fall fear"
+    ],
+    "product_discussed": "fs_flexi_cap",
+    "sip_amount_inr": 0,
+    "follow_up_due": "2026-11-13",
+    "follow_up_done": false,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M035",
+    "client_id": "C005",
+    "city": "Bathinda",
+    "date": "2026-11-04",
+    "goal": "Tax saving",
+    "stage_reached": "READBACK",
+    "objections": [
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_balanced_advantage",
+    "sip_amount_inr": 2500,
+    "follow_up_due": "2026-11-07",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M036",
+    "client_id": "C006",
+    "city": "Ambala",
+    "date": "2026-11-27",
+    "goal": "Daughter's wedding",
+    "stage_reached": "I",
+    "objections": [
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_flexi_cap",
+    "sip_amount_inr": 2000,
+    "follow_up_due": "2026-12-11",
+    "follow_up_done": false,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M037",
+    "client_id": "C007",
+    "city": "Kurukshetra",
+    "date": "2026-12-02",
+    "goal": "Daughter's wedding",
+    "stage_reached": "I",
+    "objections": [
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_balanced_advantage",
+    "sip_amount_inr": 2500,
+    "follow_up_due": "2026-12-05",
+    "follow_up_done": true,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M038",
+    "client_id": "C008",
+    "city": "Moga",
+    "date": "2026-11-20",
+    "goal": "Retirement",
+    "stage_reached": "I",
+    "objections": [
+      "Fees / commission",
+      "Need to ask spouse"
+    ],
+    "product_discussed": "fs_balanced_advantage",
+    "sip_amount_inr": 5000,
+    "follow_up_due": "2026-11-23",
+    "follow_up_done": true,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M039",
+    "client_id": "C009",
+    "city": "Yamunanagar",
+    "date": "2026-11-24",
+    "goal": "Retirement",
+    "stage_reached": "N",
+    "objections": [
+      "FD is enough",
+      "Fees / commission"
+    ],
+    "product_discussed": "fs_child_education",
+    "sip_amount_inr": 1000,
+    "follow_up_due": "2026-11-27",
+    "follow_up_done": true,
+    "distributor": "MFD Partner A (synthetic)",
+    "synthetic": true
+  },
+  {
+    "meeting_id": "M040",
+    "client_id": "C010",
+    "city": "Mohali",
+    "date": "2026-10-26",
+    "goal": "Retirement",
+    "stage_reached": "N",
+    "objections": [
+      "FD is enough"
+    ],
+    "product_discussed": "fs_large_cap_index",
+    "sip_amount_inr": 2500,
+    "follow_up_due": "2026-11-09",
+    "follow_up_done": false,
+    "distributor": "MFD Partner B (synthetic)",
+    "synthetic": true
+  }
+]
