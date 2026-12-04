@@ -1,8 +1,9 @@
-"""Gemini Live engine (google-genai SDK, Vertex AI, us-central1).
+"""Gemini Live engine (google-genai SDK; Vertex AI by default, Gemini API optional).
 
-Bridges browser PCM to `client.aio.live.connect`, runs tool calls, flushes
-audio on barge-in, tracks usage for the credit guard, and keeps the session
-resumption handle so a reconnect resumes the same conversation.
+Bridges browser PCM to the Live session, runs tool calls (non-blocking when enabled),
+forwards speech state, interim captions, transcriptions and interaction status to the
+PWA, flushes audio on barge-in, tracks usage for the credit guard, pushes cache-aware
+context updates only on macro phase changes, and keeps the resumption handle.
 """
 
 from __future__ import annotations
@@ -14,79 +15,35 @@ from typing import Any
 
 from google.genai import types
 
-from backend.config import Settings
+from backend.live_config import (
+    DOMAIN_VOCABULARY,
+    build_live_config,
+    function_response,
+    input_transcription_config,
+    make_client,
+    open_live_session,
+)
 from backend.observability import get_logger
-from backend.prompt_cards import stage_card, system_instruction
+from backend.prompt_cards import phase_instruction, stage_card
 from backend.session import SessionRuntime
-from backend.tools import FUNCTION_DECLARATIONS, run_tool
+from backend.tools import run_tool
 
+__all__ = [
+    "DOMAIN_VOCABULARY",
+    "PCM_MIME",
+    "GeminiLiveEngine",
+    "build_live_config",
+    "input_transcription_config",
+    "make_client",
+]
 log = get_logger("live_engine")
 PCM_MIME = "audio/pcm;rate=16000"
-DOMAIN_VOCABULARY = (
-    "Nivesh Vaani",
-    "SIP",
-    "AMFI",
-    "ARN",
-    "EUIN",
-    "SEBI",
-    "FD",
-    "PMS",
-    "Gurpreet",
-    "Ludhiana",
-)
+_SPEECH = {"ACTIVITY_START": "SPEECH", "ACTIVITY_END": "NON_SPEECH"}
 
 
-def input_transcription_config(settings: Settings) -> types.AudioTranscriptionConfig:
-    """Input transcription biased to domain terms when the installed SDK supports it.
-
-    `custom_vocabulary` is only set if the SDK model has the field (older google-genai
-    versions lack it) and LIVE_CUSTOM_VOCABULARY is on (turn off if the endpoint rejects it).
-    """
-    fields = getattr(types.AudioTranscriptionConfig, "model_fields", {})
-    if settings.live_custom_vocabulary and "custom_vocabulary" in fields:
-        return types.AudioTranscriptionConfig(custom_vocabulary=list(DOMAIN_VOCABULARY))
-    return types.AudioTranscriptionConfig()
-
-
-def build_live_config(
-    settings: Settings, language: str, resumption_handle: str | None = None
-) -> types.LiveConnectConfig:
-    """Live config: audio out, both transcriptions, built-in VAD, compression, resumption.
-
-    `enable_affective_dialog` is intentionally never set.
-    """
-    return types.LiveConnectConfig(
-        response_modalities=[types.Modality.AUDIO],
-        system_instruction=system_instruction(language),
-        speech_config=types.SpeechConfig(
-            voice_config=types.VoiceConfig(
-                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=settings.live_voice)
-            )
-        ),
-        input_audio_transcription=input_transcription_config(settings),
-        output_audio_transcription=types.AudioTranscriptionConfig(),
-        realtime_input_config=types.RealtimeInputConfig(
-            automatic_activity_detection=types.AutomaticActivityDetection(
-                disabled=False,
-                start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_LOW,
-                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_LOW,
-                prefix_padding_ms=200,
-                silence_duration_ms=700,
-            ),
-            activity_handling=types.ActivityHandling.START_OF_ACTIVITY_INTERRUPTS,
-        ),
-        context_window_compression=types.ContextWindowCompressionConfig(
-            trigger_tokens=24_000, sliding_window=types.SlidingWindow(target_tokens=12_000)
-        ),
-        session_resumption=types.SessionResumptionConfig(handle=resumption_handle),
-        tools=[types.Tool(function_declarations=FUNCTION_DECLARATIONS)],  # type: ignore[list-item]
-    )
-
-
-def make_client(settings: Settings) -> Any:  # pragma: no cover - needs GCP credentials
-    from google import genai
-
-    return genai.Client(vertexai=True, project=settings.gcp_project, location=settings.gcp_location)
+def _enum_name(value: Any) -> str:
+    raw = str(getattr(value, "value", value) or "")
+    return raw.rsplit(".", 1)[-1].replace("INTERACTION_STATUS_", "")
 
 
 class GeminiLiveEngine:
@@ -104,19 +61,22 @@ class GeminiLiveEngine:
         self._turn_started_ns: int | None = None
         self._first_output_seen = False
         self._turn_text = ""
+        self.fallback_used = False
 
     async def start(self) -> None:
         settings = self.rt.ctx.settings
-        config = build_live_config(settings, self.rt.ctx.language, self.resume_handle)
-        self._cm = self.client.aio.live.connect(model=settings.live_model, config=config)
-        self.session = await self._cm.__aenter__()
+        self._cm, self.session, self.fallback_used = await open_live_session(
+            self.client, settings, self.rt.ctx.language, self.resume_handle
+        )
         self._reader = asyncio.create_task(self._read_loop())
         await self.rt.emit(
             {
                 "type": "engine",
                 "engine": self.name,
                 "model": settings.live_model,
+                "endpoint": settings.live_endpoint,
                 "resumed": bool(self.resume_handle),
+                "config_fallback": self.fallback_used,
             }
         )
 
@@ -135,17 +95,20 @@ class GeminiLiveEngine:
         )
 
     async def on_stage(self, stage: str) -> None:
-        """Push a concise SPIN card mid-session (append-only by default to keep the cache)."""
-        card = stage_card(stage, self.rt.ctx.language)
-        if self.rt.ctx.settings.prompt_card_mode == "context_update":
-            await self.session.send_context_update(
-                system_instruction=system_instruction(self.rt.ctx.language) + "\n" + card
-            )
-        else:
-            await self.session.send_client_content(
-                turns=types.Content(role="user", parts=[types.Part(text=card)]),
-                turn_complete=False,
-            )
+        """Macro phase change: one context update. Within a phase: append a stage card."""
+        language = self.rt.ctx.language
+        phase = self.rt.advance_phase(stage)
+        settings = self.rt.ctx.settings
+        updater = getattr(self.session, "send_context_update", None)
+        if phase and settings.live_enable_context_updates and callable(updater):
+            await updater(system_instruction=phase_instruction(phase, language))
+            log.info("context_update", extra={"event_type": "context_update", "phase": phase})
+            await self.rt.emit({"type": "context_update", "phase": phase})
+            return
+        await self.session.send_client_content(
+            turns=types.Content(role="user", parts=[types.Part(text=stage_card(stage, language))]),
+            turn_complete=False,
+        )
 
     async def close(self) -> None:
         if self._reader is not None:
@@ -175,6 +138,10 @@ class GeminiLiveEngine:
 
     async def handle_message(self, message: Any) -> None:
         """Dispatch one LiveServerMessage (duck-typed so tests can use fakes)."""
+        activity = getattr(message, "voice_activity", None)
+        state = _SPEECH.get(_enum_name(getattr(activity, "voice_activity_type", None)))
+        if state:
+            await self.rt.emit({"type": "speech_state", "state": state})
         content = getattr(message, "server_content", None)
         if content is not None:
             await self._handle_content(content)
@@ -196,6 +163,12 @@ class GeminiLiveEngine:
     async def _handle_content(self, content: Any) -> None:
         if getattr(content, "interrupted", False):
             await self.rt.barge_in(self._turn_started_ns or time.perf_counter_ns())
+        status = _enum_name(getattr(content, "interaction_status", None))
+        if status in {"IN_PROGRESS", "IDLE", "REQUIRES_ACTION"}:
+            await self.rt.emit({"type": "interaction_status", "status": status})
+        interim = getattr(content, "interim_input_transcription", None)
+        if interim is not None and getattr(interim, "text", None):
+            await self.rt.emit({"type": "interim_input_transcription", "text": interim.text})
         heard = getattr(content, "input_transcription", None)
         if heard is not None and heard.text:
             await self.rt.transcript("client", heard.text, final=bool(heard.finished))
@@ -210,7 +183,7 @@ class GeminiLiveEngine:
             self._turn_text += spoken.text
             await self.rt.whisper(self._turn_text, "explicit_cue", ttft)
         turn = getattr(content, "model_turn", None)
-        for part in getattr(turn, "parts", None) or []:
+        for part in getattr(turn, "parts", None) or []:  # never assume one part per event
             blob = getattr(part, "inline_data", None)
             if blob is not None and blob.data:
                 await self.rt.send_audio(blob.data)
@@ -220,6 +193,7 @@ class GeminiLiveEngine:
             self._turn_text = ""
 
     async def _handle_tool_call(self, calls: list[Any]) -> None:
+        settings = self.rt.ctx.settings
         responses = []
         for call in calls:
             args = dict(call.args or {})
@@ -227,5 +201,5 @@ class GeminiLiveEngine:
             if call.name == "update_session_ui" and "spin_stage" in args:
                 with contextlib.suppress(Exception):
                     await self.on_stage(str(args["spin_stage"]))
-            responses.append(types.FunctionResponse(id=call.id, name=call.name, response=result))
+            responses.append(function_response(settings, call.id, call.name, result))
         await self.session.send_tool_response(function_responses=responses)

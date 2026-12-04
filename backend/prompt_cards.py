@@ -79,6 +79,25 @@ def stage_card(stage: str, language: str, context: str = "") -> str:
     return f"[COACH CARD] {CARDS[stage]} Whisper in {lang}, max {WHISPER_MAX_WORDS} words.{extra}"
 
 
+MACRO_PHASES: tuple[str, ...] = ("DISCOVERY_SPIN", "OBJECTION_COACHING", "POST_MEETING_READBACK")
+_PHASE_OF = {"OBJECTION": "OBJECTION_COACHING", "READBACK": "POST_MEETING_READBACK"}
+PHASE_BRIEFS = {
+    "DISCOVERY_SPIN": "Phase: discovery. Track SPIN; whisper only when a stage stalls.",
+    "OBJECTION_COACHING": "Phase: objection. Calm, cite the playbook, no product push.",
+    "POST_MEETING_READBACK": "Phase: read-back. Confirm amounts, dates and risk; no new pitch.",
+}
+
+
+def macro_phase(stage: str) -> str:
+    """Map a SPIN stage to its macro phase (S/P/I/N all stay in DISCOVERY_SPIN)."""
+    return _PHASE_OF.get(stage, "DISCOVERY_SPIN")
+
+
+def phase_instruction(phase: str, language: str) -> str:
+    """System instruction for a macro phase (sent only on phase changes, cache-friendly)."""
+    return f"{system_instruction(language)}\n[PHASE] {PHASE_BRIEFS.get(phase, '')}"
+
+
 def next_stage(current: str) -> str:
     """The SPIN stage after `current` (N stays N; objections return to I)."""
     order = ["S", "P", "I", "N"]

@@ -144,3 +144,29 @@ def test_location_override(monkeypatch: pytest.MonkeyPatch) -> None:
     assert seen["loc"] == "asia-south1"
     with pytest.raises(SystemExit):
         gcp.main(["setup", "--project", "p", "--location", "europe-west1"])
+
+
+def test_live_env_forwarded_to_cloud_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    gcp = _load("gcp_up")
+    for key in (*gcp.LIVE_ENV_DEFAULTS, "LIVE_LANGUAGE_CODE"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "local-only-key")
+    monkeypatch.setenv("USE_VERTEXAI", "false")
+    env = gcp.live_env()
+    assert env["USE_VERTEXAI"] == "true" and "GEMINI_API_KEY" not in env
+    assert env["GEMINI_LIVE_LANGUAGE"] == "en-IN" and env["VAD_SILENCE_DURATION_MS"] == "800"
+    assert "GEMINI_THINKING_LEVEL" not in env  # empty = omitted
+    monkeypatch.setenv("GEMINI_LIVE_LANGUAGE", "")
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "MINIMAL")
+    monkeypatch.setenv("LIVE_ENABLE_VAD_TUNING", "0")
+    env = gcp.live_env()
+    assert env["GEMINI_LIVE_LANGUAGE"] == "off" and env["GEMINI_THINKING_LEVEL"] == "MINIMAL"
+    assert env["LIVE_ENABLE_VAD_TUNING"] == "0"
+    monkeypatch.delenv("GEMINI_LIVE_LANGUAGE")
+    monkeypatch.setenv("LIVE_LANGUAGE_CODE", "hi-IN")
+    assert gcp.live_env()["GEMINI_LIVE_LANGUAGE"] == "hi-IN"
+    captured: list[str] = []
+    monkeypatch.setattr(gcp, "gcloud", lambda *a, **k: captured.extend(a) or "https://svc.example")
+    gcp.deploy("p", "us-central1", "gemini-3.8-live", "gemini-3.8-flash")
+    flag = next(a for a in captured if a.startswith("--set-env-vars="))
+    assert "LIVE_ENABLE_NON_BLOCKING_TOOLS=1" in flag and "local-only-key" not in flag

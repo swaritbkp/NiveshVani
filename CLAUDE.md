@@ -12,7 +12,7 @@ ruff check . && ruff format --check .                                          #
 MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing   # tests, keep ≥ 85% (now 99%)
 python scripts/run_eval_suite.py --offline                                     # must stay 8/8
 python scripts/run_eval_suite.py --base-url https://<service-url>              # live eval
-python scripts/smoke_test_live.py [--audio]                                    # verifies model/voice names on GCP
+python scripts/smoke_test_live.py [--audio]                                    # endpoint/model/flags/fallback report
 python scripts/generate_sim_audio.py [--offline]                               # simulator WAVs (16 kHz mono)
 python scripts/seed_gcp.py [--dry-run|--create-datastore]                      # Firestore + Vertex AI Search
 python scripts/gcp_up.py setup|deploy --project P [--location us-central1]      # bring-up + deploy (runs once)
@@ -40,9 +40,13 @@ After deploy set `ALLOWED_ORIGINS` and `SELF_BASE_URL` to the service URL (gcp_u
 
 ## Gemini Live config rules
 
-AUDIO modality, input + output transcription, built-in automatic activity detection, context-window
-compression and session resumption are on. **Never set `enable_affective_dialog`.** Prompt cards are pushed
-mid-session (`PROMPT_CARD_MODE=client_content` appends; `context_update` replaces the system instruction).
+`backend/live_config.py` builds the config and client (Vertex AI by default, Gemini API when
+`USE_VERTEXAI=false`). AUDIO modality, input + output transcription, tuned automatic activity detection,
+context-window compression and session resumption are on. **Never set `enable_affective_dialog` or
+proactivity.** Every optional field has a kill switch (`LIVE_ENABLE_VAD_TUNING`, `LIVE_ENABLE_CONTEXT_UPDATES`,
+`LIVE_ENABLE_NON_BLOCKING_TOOLS`, `LIVE_CUSTOM_VOCABULARY`, empty `GEMINI_LIVE_LANGUAGE` / `GEMINI_THINKING_LEVEL`)
+and `open_live_session` retries once with a minimal config on a rejection. `send_context_update` runs only on
+macro phase changes (`prompt_cards.MACRO_PHASES`); other stages append a prompt card with `send_client_content`.
 Whispers: ≤ 12 words, only on the triggers in `prompt_cards.WHISPER_TRIGGERS`.
 
 Model and voice names (`gemini-3.8-live`, `Despina`, `gemini-3.8-flash`, `pa-IN-Chirp3-HD-Achird`) are env-configurable

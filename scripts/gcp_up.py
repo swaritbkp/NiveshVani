@@ -82,14 +82,8 @@ def setup(project: str, location: str) -> None:
     gcloud("config", "set", "run/region", region)
     gcloud("auth", "application-default", "set-quota-project", project, check=False)
     gcloud("services", "enable", *APIS)
-    gcloud(
-        "firestore",
-        "databases",
-        "create",
-        f"--location={region}",
-        "--type=firestore-native",
-        check=False,
-    )
+    db = ("firestore", "databases", "create", f"--location={region}", "--type=firestore-native")
+    gcloud(*db, check=False)
     exists = gcloud(
         "secrets", "list", f"--filter=name:{SECRET}", "--format=value(name)", capture=True
     )
@@ -97,38 +91,52 @@ def setup(project: str, location: str) -> None:
         gcloud("secrets", "create", SECRET, "--replication-policy=automatic")
         gcloud("secrets", "versions", "add", SECRET, "--data-file=-", stdin=os.urandom(32).hex())
     sa = f"{SA_NAME}@{project}.iam.gserviceaccount.com"
-    gcloud(
-        "iam",
-        "service-accounts",
-        "create",
-        SA_NAME,
-        "--display-name=Nivesh Vaani Cloud Run",
-        check=False,
-    )
+    sa_create = ("iam", "service-accounts", "create", SA_NAME, "--display-name=Nivesh Vaani Run")
+    gcloud(*sa_create, check=False)
+    member = f"--member=serviceAccount:{sa}"
     for role in ROLES:
-        gcloud(
-            "projects",
-            "add-iam-policy-binding",
-            project,
-            f"--member=serviceAccount:{sa}",
-            f"--role={role}",
-            "--condition=None",
-            "--quiet",
-            capture=True,
-        )
-    gcloud(
-        "secrets",
-        "add-iam-policy-binding",
-        SECRET,
-        f"--member=serviceAccount:{sa}",
-        "--role=roles/secretmanager.secretAccessor",
-        "--quiet",
-        capture=True,
-    )
+        bind = ("projects", "add-iam-policy-binding", project, member, f"--role={role}")
+        gcloud(*bind, "--condition=None", "--quiet", capture=True)
+    accessor = "--role=roles/secretmanager.secretAccessor"
+    gcloud("secrets", "add-iam-policy-binding", SECRET, member, accessor, "--quiet", capture=True)
     env = {**os.environ, "GOOGLE_CLOUD_PROJECT": project}
     if py("scripts/seed_gcp.py", "--create-datastore", "--datastore-id", DATASTORE, env=env) != 0:
         sys.exit("seeding failed; fix the error above and re-run setup (it is idempotent)")
     print("\nSetup done. Next: python scripts/generate_sim_audio.py, then gcp_up.py deploy.")
+
+
+LIVE_ENV_DEFAULTS = {
+    "GEMINI_LIVE_VOICE": "Despina",
+    "GEMINI_LIVE_LANGUAGE": "en-IN",
+    "GEMINI_THINKING_LEVEL": "",
+    "LIVE_ENABLE_VAD_TUNING": "1",
+    "VAD_START_SENSITIVITY": "LOW",
+    "VAD_END_SENSITIVITY": "LOW",
+    "VAD_PREFIX_PADDING_MS": "200",
+    "VAD_SILENCE_DURATION_MS": "800",
+    "LIVE_CUSTOM_VOCABULARY": "1",
+    "LIVE_ENABLE_CONTEXT_UPDATES": "1",
+    "LIVE_ENABLE_NON_BLOCKING_TOOLS": "1",
+}
+
+
+def live_env() -> dict[str, str]:
+    """Live tuning env for Cloud Run: local overrides win; empty language becomes "off".
+
+    Cloud Run always uses Vertex AI (GCP credits, service account); GEMINI_API_KEY is
+    never forwarded. Gemini API mode is for local smoke-test latency benchmarking.
+    """
+    env = {"USE_VERTEXAI": "true"}
+    for key, default in LIVE_ENV_DEFAULTS.items():
+        fallback = os.getenv("LIVE_LANGUAGE_CODE", default) if "LANG" in key else default
+        value = os.getenv(key, fallback).strip()
+        if key == "GEMINI_LIVE_LANGUAGE" and not value:
+            value = "off"
+        if value:
+            env[key] = value
+    if os.getenv("USE_VERTEXAI", "true").strip().lower() in {"0", "false", "no", "off"}:
+        print("note: USE_VERTEXAI=false is ignored for Cloud Run; it deploys on Vertex AI.")
+    return env
 
 
 def serving_config(project: str) -> str:
@@ -151,6 +159,7 @@ def deploy(project: str, location: str, live_model: str, text_model: str) -> str
         "VERTEX_SEARCH_SERVING_CONFIG": serving_config(project),
         "ENABLE_EVAL_HOOKS": "1",
         "LOG_LEVEL": "INFO",
+        **live_env(),
     }
     gcloud(
         "run",

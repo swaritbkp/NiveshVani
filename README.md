@@ -32,9 +32,10 @@ coach runs as Silent Quick-Tap cards.
         ▼
  Cloud Run: nivesh-vaani  (FastAPI, Python 3.12, uid 10001, us-central1)
   ├─ ws_handler ── SessionRuntime ── budget watchdog (12 min, ₹60/session, global cap)
-  │      └─ Engine: GeminiLiveEngine (google-genai, Vertex AI)  |  MockLiveEngine (MOCK_LIVE=1)
-  │            AUDIO out · input/output transcription · built-in VAD · barge-in
-  │            context-window compression · session resumption handle · SPIN prompt cards
+  │      └─ Engine: GeminiLiveEngine (google-genai; Vertex AI or Gemini API)  |  MockLiveEngine (MOCK_LIVE=1)
+  │            live_config: tuned VAD · interim + final transcription · NON_BLOCKING tools
+  │            barge-in · compression · resumption · context updates on SPIN phase changes
+  │            connect-time fallback to a minimal config if an optional field is rejected
   ├─ tools (perf_counter_ns telemetry → UI action log)
   │     crm_get_client ─────────── Firestore  ⇢ local JSON fallback
   │     search_product_playbook ── Vertex AI Search (1.25 s budget, circuit breaker) ⇢ local BM25 (< 1.5 s SLA)
@@ -92,6 +93,24 @@ then sets `ALLOWED_ORIGINS` and `SELF_BASE_URL` to the service URL, runs `script
 `GEMINI_TEXT_MODEL=gemini-3.8-flash` and the `pa-IN-Chirp3-HD-Achird` TTS voice were not verified against a live
 project while building. `smoke_test_live.py` is the first thing to run; if a name is rejected, change the env var (or
 `--live-model`) and redeploy. No code change needed.
+
+## Native Live API features (all env-switchable)
+
+- **Dual endpoint:** Vertex AI by default (`USE_VERTEXAI=true`, `gemini-3.8-live`, voice Despina, GCP credits).
+  `USE_VERTEXAI=false` + `GEMINI_API_KEY` + `GEMINI_LIVE_MODEL=gemini-4-live` runs the same code on the Gemini
+  API for local latency benchmarks. Cloud Run always deploys on Vertex AI and never receives the key.
+- **Tunable VAD:** LOW start/end sensitivity, 200 ms prefix, 800 ms silence for noisy shop counters
+  (`LIVE_ENABLE_VAD_TUNING`, `VAD_*`). `speech_config.language_code` from `GEMINI_LIVE_LANGUAGE` (en-IN default).
+- **Live UI signals:** speech state drives a Listening / Speech detected / Processing pill, interim input
+  transcription shows as a rolling muted caption, barge-in and interaction status reach the action log.
+- **Cache-aware context updates:** `send_context_update` fires only on macro phase changes
+  (discovery → objection coaching → post-meeting read-back); smaller SPIN steps append a prompt card.
+- **Async tools:** NON_BLOCKING declarations; replies scheduled WHEN_IDLE, or INTERRUPT for suitability
+  warnings and escalations, with the same `{status, retryable, message}` contract.
+- **Fail-safe connect:** if the handshake rejects an optional field, a `live_config_fallback` warning is
+  logged and the session reconnects once with a minimal config. `smoke_test_live.py` reports endpoint,
+  model, location, requested flags and whether the fallback fired. `enable_affective_dialog` and proactive
+  audio are never set. All of these names and fields are unverified until the smoke test passes.
 
 ## Security and guardrails
 

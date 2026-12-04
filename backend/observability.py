@@ -23,7 +23,18 @@ _SEVERITY = {
     logging.ERROR: "ERROR",
     logging.CRITICAL: "CRITICAL",
 }
-_EXTRA_KEYS = ("component", "latency_ms", "event_type", "tool", "status", "rule", "engine")
+_EXTRA_KEYS = (
+    "component",
+    "latency_ms",
+    "event_type",
+    "tool",
+    "status",
+    "rule",
+    "engine",
+    "phase",
+    "error",
+    "stripped",
+)
 
 
 class JsonFormatter(logging.Formatter):

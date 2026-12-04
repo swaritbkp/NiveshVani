@@ -195,12 +195,11 @@ async def llm_highlights(req: PostMeetingRequest, settings: Settings) -> list[st
     if settings.mock_live or not req.transcript:
         return None
     try:  # pragma: no cover - needs Vertex AI
-        from google import genai
         from google.genai import types
 
-        client = genai.Client(
-            vertexai=True, project=settings.gcp_project, location=settings.gcp_location
-        )
+        from backend.live_config import make_client
+
+        client = make_client(settings)
         lines = "\n".join(f"{t.speaker}: {t.text}" for t in req.transcript[-60:])
         resp = await client.aio.models.generate_content(
             model=settings.text_model,

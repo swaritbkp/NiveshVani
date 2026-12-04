@@ -1,21 +1,26 @@
 """Live smoke test against real Google Cloud (run once GCP is connected).
 
 Checks, in order, and prints one JSON report:
-  1. Gemini Live: connect with the app's exact config, send a Punjabi client line
-     (or beat1 WAV with --audio), measure time to first output, list tool calls,
-     transcriptions and token usage. Confirms the model + voice names exist.
+  1. Gemini Live: connect with the app's exact config (same connect-time fallback),
+     send a Punjabi client line (or beat1 WAV with --audio), measure time to first
+     output, list tool calls, transcriptions, server events and token usage. Reports
+     the endpoint (vertexai / gemini-api), model, location, which optional Live flags
+     were requested and whether the minimal-config fallback was needed.
   2. Gemini text model used for post-meeting highlights.
   3. Vertex AI Search serving config (if VERTEX_SEARCH_SERVING_CONFIG is set),
      via the same KnowledgeService the app uses (shows fallback reason if any).
 
 Usage:
     MOCK_LIVE=0 GOOGLE_CLOUD_PROJECT=my-proj python scripts/smoke_test_live.py [--audio]
+    MOCK_LIVE=0 USE_VERTEXAI=false GEMINI_API_KEY=... GEMINI_LIVE_MODEL=gemini-4-live \
+        python scripts/smoke_test_live.py        # Gemini Developer API latency benchmark
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
 import sys
@@ -32,7 +37,8 @@ from google.genai import types  # noqa: E402
 
 from backend.config import get_settings  # noqa: E402
 from backend.knowledge import KnowledgeService, vertex_remote  # noqa: E402
-from backend.live_engine import PCM_MIME, build_live_config, make_client  # noqa: E402
+from backend.live_config import make_client, open_live_session, optional_flags  # noqa: E402
+from backend.live_engine import PCM_MIME  # noqa: E402
 from backend.mock_live import BEATS  # noqa: E402
 
 BEAT1_WAV = ROOT / "frontend" / "sim" / "beat1_goal_punjabi.wav"
@@ -40,13 +46,21 @@ BEAT1_WAV = ROOT / "frontend" / "sim" / "beat1_goal_punjabi.wav"
 
 async def live_check(settings: Any, use_audio: bool, timeout_s: float) -> dict[str, Any]:
     client = make_client(settings)
-    config = build_live_config(settings, "pa")
-    report: dict[str, Any] = {"model": settings.live_model, "voice": settings.live_voice}
+    report: dict[str, Any] = {
+        "endpoint": settings.live_endpoint,
+        "model": settings.live_model,
+        "voice": settings.live_voice,
+        "requested_flags": optional_flags(settings),
+    }
     out_text, in_text, tools = [], [], []
+    events: dict[str, int] = {}
     first_output_ms = None
     audio_bytes = 0
-    async with client.aio.live.connect(model=settings.live_model, config=config) as session:
-        report["connected"] = True
+    cm, session, fallback = await open_live_session(client, settings, "pa")
+    report.update(connected=True, config_fallback=fallback)
+    requested = report["requested_flags"]
+    report["flags_active"] = {} if fallback else {k: v for k, v in requested.items() if v}
+    try:
         start = time.perf_counter()
         if use_audio and BEAT1_WAV.exists():
             with wave.open(str(BEAT1_WAV)) as w:
@@ -64,6 +78,9 @@ async def live_check(settings: Any, use_audio: bool, timeout_s: float) -> dict[s
         async def read() -> None:
             nonlocal first_output_ms, audio_bytes
             async for msg in session.receive():
+                for key in ("voice_activity", "tool_call", "go_away"):
+                    if getattr(msg, key, None) is not None:
+                        events[key] = events.get(key, 0) + 1
                 if msg.tool_call:
                     calls = msg.tool_call.function_calls or []
                     tools.extend(c.name for c in calls)
@@ -81,6 +98,9 @@ async def live_check(settings: Any, use_audio: bool, timeout_s: float) -> dict[s
                     }
                 if not sc:
                     continue
+                for key in ("interim_input_transcription", "interaction_status", "interrupted"):
+                    if getattr(sc, key, None):
+                        events[key] = events.get(key, 0) + 1
                 if sc.input_transcription and sc.input_transcription.text:
                     in_text.append(sc.input_transcription.text)
                 if sc.output_transcription and sc.output_transcription.text:
@@ -100,12 +120,16 @@ async def live_check(settings: Any, use_audio: bool, timeout_s: float) -> dict[s
             report["turn_complete"] = True
         except TimeoutError:
             report["turn_complete"] = False
+    finally:
+        with contextlib.suppress(Exception):
+            await cm.__aexit__(None, None, None)
     report.update(
         first_output_ms=first_output_ms,
         output_transcript="".join(out_text)[:400],
         input_transcript="".join(in_text)[:400],
         tool_calls=tools,
         audio_bytes=audio_bytes,
+        server_events=events,
     )
     return report
 
@@ -137,10 +161,15 @@ async def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=25.0)
     args = parser.parse_args(argv)
     settings = get_settings()
-    if settings.mock_live or not settings.gcp_project:
-        print("Set MOCK_LIVE=0 and GOOGLE_CLOUD_PROJECT first.", file=sys.stderr)
+    problems = [p for p in settings.validate() if "WEBHOOK_SECRET" not in p]
+    if settings.mock_live or problems:
+        print("Set MOCK_LIVE=0 and " + ("; ".join(problems) or "credentials"), file=sys.stderr)
         return 2
-    report: dict[str, Any] = {"project": settings.gcp_project, "location": settings.gcp_location}
+    report: dict[str, Any] = {
+        "endpoint": settings.live_endpoint,
+        "project": settings.gcp_project if settings.use_vertexai else None,
+        "location": settings.gcp_location if settings.use_vertexai else None,
+    }
     for name, check in (
         ("live", lambda: live_check(settings, args.audio, args.timeout)),
         ("text", lambda: text_check(settings)),

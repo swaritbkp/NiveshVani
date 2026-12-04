@@ -31,6 +31,15 @@ def _float(name: str, default: float) -> float:
         return default
 
 
+def _optional(name: str, default: str, alias: str = "") -> str:
+    """Env string where an empty value (or "off"/"none") means "omit this field"."""
+    raw = os.getenv(name)
+    if raw is None and alias:
+        raw = os.getenv(alias)
+    raw = default if raw is None else raw.strip()
+    return "" if raw.lower() in {"", "off", "none"} else raw
+
+
 def _int(name: str, default: int) -> int:
     try:
         return int(os.getenv(name, default))
@@ -53,9 +62,19 @@ class Settings:
     live_model: str = "gemini-3.8-live"
     live_voice: str = "Despina"
     live_custom_vocabulary: bool = True
+    use_vertexai: bool = True
+    gemini_api_key: str = field(default="", repr=False)
+    thinking_level: str = ""
+    live_language: str = "en-IN"
+    live_enable_vad_tuning: bool = True
+    vad_start_sensitivity: str = "LOW"
+    vad_end_sensitivity: str = "LOW"
+    vad_prefix_padding_ms: int = 200
+    vad_silence_duration_ms: int = 800
+    live_enable_context_updates: bool = True
+    live_enable_non_blocking_tools: bool = True
     text_model: str = "gemini-3.8-flash"
     adk_model: str = "gemini-3.8-flash"
-    prompt_card_mode: str = "client_content"
     vertex_search_serving_config: str = ""
     search_sla_s: float = 1.5
     search_fallback_reserve_s: float = 0.25
@@ -79,6 +98,10 @@ class Settings:
     log_level: str = "INFO"
 
     @property
+    def live_endpoint(self) -> str:
+        return "vertexai" if self.use_vertexai else "gemini-api"
+
+    @property
     def search_remote_timeout_s(self) -> float:
         """Time budget for Vertex AI Search, leaving room for the local fallback."""
         return max(0.1, self.search_sla_s - self.search_fallback_reserve_s)
@@ -97,8 +120,10 @@ class Settings:
     def validate(self) -> list[str]:
         """Return a list of configuration problems (empty when ready)."""
         problems: list[str] = []
-        if not self.mock_live and not self.gcp_project:
+        if not self.mock_live and self.use_vertexai and not self.gcp_project:
             problems.append("GOOGLE_CLOUD_PROJECT is required when MOCK_LIVE=0")
+        if not self.mock_live and not self.use_vertexai and not self.gemini_api_key:
+            problems.append("GEMINI_API_KEY is required when USE_VERTEXAI=false")
         if not self.mock_live and len(self.webhook_secret) < 16:
             problems.append("WEBHOOK_SECRET must be at least 16 characters when MOCK_LIVE=0")
         if self.max_session_seconds <= 0 or self.max_session_cost_inr <= 0:
@@ -119,13 +144,23 @@ def get_settings() -> Settings:
         mock_live=mock,
         use_local_store=_bool("USE_LOCAL_STORE", mock),
         gcp_project=os.getenv("GOOGLE_CLOUD_PROJECT", ""),
-        gcp_location=os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1"),
+        gcp_location=os.getenv("GOOGLE_CLOUD_LOCATION") or os.getenv("GCP_LOCATION", "us-central1"),
         live_model=os.getenv("GEMINI_LIVE_MODEL", "gemini-3.8-live"),
         live_voice=os.getenv("GEMINI_LIVE_VOICE", "Despina"),
         live_custom_vocabulary=_bool("LIVE_CUSTOM_VOCABULARY", True),
+        use_vertexai=_bool("USE_VERTEXAI", True),
+        gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
+        thinking_level=_optional("GEMINI_THINKING_LEVEL", "").upper(),
+        live_language=_optional("GEMINI_LIVE_LANGUAGE", "en-IN", alias="LIVE_LANGUAGE_CODE"),
+        live_enable_vad_tuning=_bool("LIVE_ENABLE_VAD_TUNING", True),
+        vad_start_sensitivity=os.getenv("VAD_START_SENSITIVITY", "LOW").strip().upper(),
+        vad_end_sensitivity=os.getenv("VAD_END_SENSITIVITY", "LOW").strip().upper(),
+        vad_prefix_padding_ms=_int("VAD_PREFIX_PADDING_MS", 200),
+        vad_silence_duration_ms=_int("VAD_SILENCE_DURATION_MS", 800),
+        live_enable_context_updates=_bool("LIVE_ENABLE_CONTEXT_UPDATES", True),
+        live_enable_non_blocking_tools=_bool("LIVE_ENABLE_NON_BLOCKING_TOOLS", True),
         text_model=os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash"),
         adk_model=os.getenv("ADK_MODEL", os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash")),
-        prompt_card_mode=os.getenv("PROMPT_CARD_MODE", "client_content"),
         vertex_search_serving_config=os.getenv("VERTEX_SEARCH_SERVING_CONFIG", ""),
         search_sla_s=_float("SEARCH_SLA_S", 1.5),
         max_session_seconds=_int("MAX_SESSION_SECONDS", 720),

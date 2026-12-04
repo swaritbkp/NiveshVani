@@ -155,17 +155,37 @@ async def test_engine_lifecycle_and_messages(runtime) -> None:  # type: ignore[n
     assert captured["cm"].exited
 
 
-async def test_context_update_mode(runtime, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
-    from tests.conftest import make_settings
-
-    rt, _ = runtime
-    rt.ctx.settings = make_settings(monkeypatch, PROMPT_CARD_MODE="context_update")
+async def test_context_update_only_on_macro_phase(runtime) -> None:  # type: ignore[no-untyped-def]
+    rt, ws = runtime
     session = FakeSession()
     engine = GeminiLiveEngine(rt, fake_client(session, {}))
     engine.session = session
-    await engine.on_stage("N")
+    for stage in ("P", "I", "N"):  # all DISCOVERY_SPIN: append-only cards, cache kept
+        await engine.on_stage(stage)
+    assert [k for k, _ in session.sent] == ["content"] * 3
+    await engine.on_stage("OBJECTION")
+    await engine.on_stage("OBJECTION")
+    await engine.on_stage("READBACK")
+    contexts = [kw for k, kw in session.sent if k == "context"]
+    assert len(contexts) == 2
+    assert "Phase: objection" in contexts[0]["system_instruction"]
+    assert [e["phase"] for e in ws.of("context_update")] == [
+        "OBJECTION_COACHING",
+        "POST_MEETING_READBACK",
+    ]
+
+
+async def test_context_updates_switch_off(runtime, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    from tests.conftest import make_settings
+
+    rt, _ = runtime
+    rt.ctx.settings = make_settings(monkeypatch, LIVE_ENABLE_CONTEXT_UPDATES="0")
+    session = FakeSession()
+    engine = GeminiLiveEngine(rt, fake_client(session, {}))
+    engine.session = session
+    await engine.on_stage("OBJECTION")
     kind, kw = session.sent[-1]
-    assert kind == "context" and "[COACH CARD]" in kw["system_instruction"]
+    assert kind == "content" and "[COACH CARD]" in kw["turns"].parts[0].text
 
 
 async def test_read_loop_reports_drop(runtime) -> None:  # type: ignore[no-untyped-def]

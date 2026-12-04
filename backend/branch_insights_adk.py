@@ -163,7 +163,9 @@ async def answer_question(
     engine = "offline_router"
     answer, used = route_offline(question, tools)
     if not settings.mock_live:  # pragma: no cover - needs Vertex AI
-        os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "TRUE")
+        os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", str(settings.use_vertexai).upper())
+        if not settings.use_vertexai and settings.gemini_api_key:
+            os.environ.setdefault("GOOGLE_API_KEY", settings.gemini_api_key)
         os.environ.setdefault("GOOGLE_CLOUD_PROJECT", settings.gcp_project)
         os.environ.setdefault("GOOGLE_CLOUD_LOCATION", settings.gcp_location)
         try:

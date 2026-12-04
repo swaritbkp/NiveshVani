@@ -11,7 +11,7 @@ from starlette.websockets import WebSocketState
 
 from backend.guardrails import compliance_screen, detect_injection
 from backend.observability import METRICS, get_logger
-from backend.prompt_cards import enforce_whisper, should_whisper
+from backend.prompt_cards import enforce_whisper, macro_phase, should_whisper
 from backend.security import SessionBudget
 from backend.tools import SessionContext
 
@@ -43,6 +43,7 @@ class SessionRuntime:
         self.resumption_handle: str | None = None
         self.closed = False
         self.speaking_until = 0.0
+        self.phase = "DISCOVERY_SPIN"
         self._send_lock = asyncio.Lock()
         ctx.emit = self.emit
 
@@ -99,6 +100,14 @@ class SessionRuntime:
         latency = round((time.perf_counter_ns() - started_ns) / 1e6, 2)
         METRICS.inc("barge_in_total")
         await self.emit({"type": "barge_in", "latency_ms": latency})
+
+    def advance_phase(self, stage: str) -> str | None:
+        """Return the new macro phase when `stage` crosses one, else None (no-op)."""
+        phase = macro_phase(stage)
+        if phase == self.phase:
+            return None
+        self.phase = phase
+        return phase
 
     @property
     def coach_speaking(self) -> bool:

@@ -53,6 +53,13 @@ class MockLiveEngine:
 
     async def on_stage(self, stage: str) -> None:
         await run_tool(self.rt.ctx, "update_session_ui", {"spin_stage": stage})
+        await self._sync_phase()
+
+    async def _sync_phase(self) -> None:
+        """Mirror the live engine's macro-phase context update (simulated, no model call)."""
+        phase = self.rt.advance_phase(self.rt.ctx.ui_state.get("spin_stage", "S"))
+        if phase:
+            await self.rt.emit({"type": "context_update", "phase": phase, "simulated": True})
 
     async def close(self) -> None:
         return None
@@ -67,12 +74,22 @@ class MockLiveEngine:
         if self.rt.coach_speaking:
             await self.rt.barge_in(started)
         utterance = BEATS.get(beat or 0, text)
+        emit = self.rt.emit
+        await emit({"type": "speech_state", "state": "SPEECH"})
+        words = utterance.split()
+        if len(words) > 3:  # rolling caption, replaced by the final transcript below
+            await emit({"type": "interim_input_transcription", "text": " ".join(words[:3]) + "…"})
         await self.rt.transcript("client", utterance)
+        await emit({"type": "speech_state", "state": "NON_SPEECH"})
         if not await self.rt.screen_client_text(utterance):
+            await emit({"type": "interaction_status", "status": "IDLE"})
             return
+        await emit({"type": "interaction_status", "status": "IN_PROGRESS"})
         async with self.lock:
             await self._respond(utterance, started)
             await self.rt.record_usage(*TOKENS_PER_BEAT)
+        await self._sync_phase()
+        await emit({"type": "interaction_status", "status": "IDLE"})
 
     def _ttft(self, started: int) -> float:
         return round((time.perf_counter_ns() - started) / 1e6, 2)
