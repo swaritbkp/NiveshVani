@@ -210,4 +210,6 @@ async def _control(rt: SessionRuntime, engine: Engine | None, raw: str) -> None:
                 }
             )
             return
+        if msg.type == "sim_beat" and engine.name != "mock":
+            return  # the live engine hears the simulator WAV through the audio mixer
         await engine.on_text(msg.text or "", msg.beat)

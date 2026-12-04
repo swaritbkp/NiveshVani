@@ -89,6 +89,7 @@ class Metrics:
             self.samples: dict[str, dict[tuple[tuple[str, str], ...], deque[float]]] = defaultdict(
                 dict
             )
+            self.counts: dict[str, dict[tuple[tuple[str, str], ...], int]] = defaultdict(dict)
 
     def inc(self, name: str, value: float = 1.0, **labels: str) -> None:
         key = tuple(sorted(labels.items()))
@@ -104,6 +105,7 @@ class Metrics:
         with self._lock:
             bucket = self.samples[name].setdefault(key, deque(maxlen=self._sample_size))
             bucket.append(value)
+            self.counts[name][key] = self.counts[name].get(key, 0) + 1
 
     def counter_value(self, name: str, **labels: str) -> float:
         return self.counters.get(name, {}).get(tuple(sorted(labels.items())), 0.0)
@@ -123,7 +125,7 @@ class Metrics:
             out[_label_str(key) or "all"] = {
                 "p50": self._pct(vals, 50),
                 "p95": self._pct(vals, 95),
-                "count": float(len(vals)),
+                "count": float(self.counts[name].get(key, len(vals))),
             }
         return out
 
@@ -156,7 +158,8 @@ class Metrics:
                 for q, pct in (("0.5", 50), ("0.95", 95)):
                     labels = tuple(sorted((*key, ("quantile", q))))
                     lines.append(f"nivesh_{name}{_label_str(labels)} {self._pct(vals, pct)}")
-                lines.append(f"nivesh_{name}_count{_label_str(key)} {len(vals)}")
+                total = self.counts[name].get(key, len(vals))
+                lines.append(f"nivesh_{name}_count{_label_str(key)} {total}")
         return "\n".join(lines) + "\n"
 
 

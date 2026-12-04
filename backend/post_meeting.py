@@ -117,7 +117,12 @@ async def build_draft(
     client = await store.get_client(req.client_id)
     if client is None:
         raise ValueError("unknown client")
-    doc = next((d for d in knowledge.docs if d.doc_id == req.product_doc_id), knowledge.docs[0])
+    doc = next(
+        (d for d in knowledge.docs if d.doc_id == req.product_doc_id and d.category == "factsheet"),
+        None,
+    )
+    if doc is None:
+        raise ValueError("unknown product factsheet")
     product = _factsheet_field(doc.text, "Scheme")
     riskometer = _factsheet_field(doc.text, "Riskometer")
     joined = " ".join(line.text for line in req.transcript)

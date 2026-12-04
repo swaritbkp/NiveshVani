@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import mimetypes
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -32,6 +33,11 @@ from backend.ws_handler import (
 )
 
 log = get_logger("main")
+
+
+# Windows registries can map .js to text/plain, which module scripts reject under nosniff.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 
 def create_app(
@@ -75,7 +81,9 @@ def create_app(
     app.state.api_limiter = TokenBucketLimiter(
         settings.rate_limit_per_min, settings.rate_limit_burst
     )
-    app.state.ws_limiter = TokenBucketLimiter(max(6, settings.rate_limit_per_min // 10), 6)
+    app.state.ws_limiter = TokenBucketLimiter(
+        max(6, settings.rate_limit_per_min // 10), max(6, settings.rate_limit_burst // 4)
+    )
     app.state.engine_factory = engine_factory or default_engine_factory(settings)
     app.state.http_client_factory = http_client_factory or (
         lambda: httpx.AsyncClient(follow_redirects=False)
