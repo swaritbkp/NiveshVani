@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f4d3a">
+  <meta name="description" content="Nivesh Vaani: Punjabi-first in-ear AI sales coach for mutual fund distributors.">
+  <title>Nivesh Vaani · In-ear SPIN coach</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="brand">
+      <h1>Nivesh Vaani <span lang="pa">ਨਿਵੇਸ਼ ਵਾਣੀ</span></h1>
+      <p class="dek">In-ear SPIN coach for mutual fund distributors · Punjabi-first</p>
+    </div>
+    <div class="hud" aria-label="Session status">
+      <span id="mode-badge" class="badge">Connecting…</span>
+      <span class="hud-item">Cost <strong id="cost-hud">₹0.00</strong> / <span id="cost-cap">₹60</span></span>
+      <span class="hud-item">Time <strong id="time-hud">0:00</strong></span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Workflow">
+    <button role="tab" id="tab-live-btn" aria-controls="tab-live" aria-selected="true" tabindex="0">1 · Live Coach</button>
+    <button role="tab" id="tab-readback-btn" aria-controls="tab-readback" aria-selected="false" tabindex="-1">2 · Read-Back &amp; Approve</button>
+    <button role="tab" id="tab-insights-btn" aria-controls="tab-insights" aria-selected="false" tabindex="-1">3 · Branch Insights</button>
+  </nav>
+
+  <main id="main">
+    <section id="tab-live" role="tabpanel" aria-labelledby="tab-live-btn" class="panel">
+      <div class="row setup">
+        <label>Client <select id="client-select"></select></label>
+        <label>Coach language
+          <select id="lang-select">
+            <option value="pa" selected>Punjabi</option>
+            <option value="hi-en">Hinglish</option>
+          </select>
+        </label>
+        <button id="end-btn" class="ghost" type="button" disabled>End meeting</button>
+      </div>
+
+      <div id="consent-gate" class="card consent" role="region" aria-labelledby="consent-title">
+        <h2 id="consent-title">Client consent (DPDP)</h2>
+        <p>Ask the client: <em>“Kya main is meeting vich AI coach di madad lai sakda haan? Audio save nahi hunda.”</em>
+          No raw audio is stored. Without consent the microphone stays off and you get Silent Quick-Tap coaching.</p>
+        <div class="row">
+          <button id="consent-yes" class="primary" type="button">Client agrees · start live coach</button>
+          <button id="consent-no" class="ghost" type="button">Client declines · Silent Quick-Tap</button>
+        </div>
+      </div>
+
+      <div id="coach" class="coach" hidden>
+        <ol class="spin" aria-label="SPIN stage">
+          <li data-stage="S"><b>S</b> Situation</li>
+          <li data-stage="P"><b>P</b> Problem</li>
+          <li data-stage="I"><b>I</b> Implication</li>
+          <li data-stage="N"><b>N</b> Need-payoff</li>
+          <li data-stage="READBACK"><b>R</b> Read-back</li>
+        </ol>
+
+        <div class="grid">
+          <div class="col-main">
+            <div class="whisper card" aria-live="polite" aria-atomic="true">
+              <div class="whisper-head">
+                <span class="eyebrow">Whisper</span>
+                <span id="prompt-pill" class="pill">Card · S</span>
+              </div>
+              <p id="whisper-text" class="whisper-text">Listening. The coach speaks only when needed.</p>
+              <p id="whisper-meta" class="meta"></p>
+            </div>
+            <div class="badges">
+              <div class="kv"><span>Need</span><strong id="need-badge">—</strong></div>
+              <div class="kv"><span>Objection</span><strong id="objection-badge">—</strong></div>
+              <div class="kv"><span>Suitability</span><strong id="suit-badge">—</strong></div>
+            </div>
+            <div class="card">
+              <h2 class="eyebrow">Captions</h2>
+              <ol id="captions" class="captions" aria-live="polite"></ol>
+            </div>
+          </div>
+          <aside class="col-side">
+            <div class="card">
+              <h2 class="eyebrow">Quick-Tap cards</h2>
+              <div class="quick" role="group" aria-label="Quick-tap coaching cards">
+                <button type="button" data-card="OBJECTION_FD">FD is enough</button>
+                <button type="button" data-card="OBJECTION_MARKET_FALL">Market fall fear</button>
+                <button type="button" data-card="OBJECTION_LOCK_IN">Lock-in worry</button>
+                <button type="button" data-card="OBJECTION_FEES">Fees question</button>
+                <button type="button" data-card="STAGE_NEXT">Next SPIN step</button>
+              </div>
+            </div>
+            <div class="card">
+              <h2 class="eyebrow">Action log</h2>
+              <ol id="action-log" class="log" aria-live="polite"></ol>
+            </div>
+          </aside>
+        </div>
+
+        <details id="sim" class="sim card">
+          <summary>Client Voice Simulator <span class="meta">hotkeys 1–4, T for traffic</span></summary>
+          <div class="row">
+            <button type="button" data-beat="1">1 · Goal (Punjabi)</button>
+            <button type="button" data-beat="2">2 · “FD hi theek hai”</button>
+            <button type="button" data-beat="3">3 · PMS ₹50L</button>
+            <button type="button" data-beat="4">4 · SIP ₹2,500 read-back</button>
+            <button type="button" id="traffic-btn" aria-pressed="false">T · Ludhiana traffic</button>
+          </div>
+          <form id="cue-form" class="row">
+            <label class="grow">Type a client line
+              <input id="cue-input" maxlength="500" autocomplete="off" placeholder="e.g. Market gir gaya toh?">
+            </label>
+            <button class="ghost" type="submit">Send</button>
+          </form>
+          <p id="mic-status" class="meta"></p>
+        </details>
+      </div>
+    </section>
+
+    <section id="tab-readback" role="tabpanel" aria-labelledby="tab-readback-btn" class="panel" hidden>
+      <div class="row">
+        <button id="draft-btn" class="primary" type="button">Draft read-back from this meeting</button>
+        <label>Recap language
+          <select id="recap-lang"><option value="pa">Punjabi</option><option value="hi">Hindi</option></select>
+        </label>
+        <label>Script
+          <select id="recap-script"><option value="romanized">Romanized</option><option value="native">Gurmukhi / Devanagari</option></select>
+        </label>
+      </div>
+      <div class="grid">
+        <div class="col-main">
+          <div class="card">
+            <h2 class="eyebrow">Suitability &amp; execution summary</h2>
+            <pre id="summary" class="summary">No draft yet.</pre>
+          </div>
+          <div class="card">
+            <h2 class="eyebrow">WhatsApp recap (draft for your review, never auto-sent)</h2>
+            <p id="recap" class="recap">—</p>
+          </div>
+        </div>
+        <aside class="col-side">
+          <div class="card">
+            <h2 class="eyebrow">Corrections</h2>
+            <form id="correction-form" class="stack">
+              <label>Monthly SIP (₹) <input id="sip-input" type="number" min="100" max="10000000" step="100" value="3000"></label>
+              <label>Voice correction <input id="voice-input" maxlength="300" placeholder="3000 nahi 2500 karo"></label>
+              <button class="ghost" type="submit">Apply correction</button>
+            </form>
+            <ul id="diffs" class="diffs" aria-live="polite"></ul>
+          </div>
+          <div class="card stack">
+            <button id="escalate-btn" class="ghost" type="button">Escalate to Branch Head</button>
+            <button id="approve-btn" class="primary" type="button" disabled>Approve &amp; Sync to CRM</button>
+            <p id="ack" class="meta" aria-live="polite"></p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="tab-insights" role="tabpanel" aria-labelledby="tab-insights-btn" class="panel" hidden>
+      <div class="chips" role="group" aria-label="Quick questions">
+        <button type="button" class="chip">What are the top objections this month?</button>
+        <button type="button" class="chip">Which follow-ups are overdue?</button>
+        <button type="button" class="chip">How should we handle the FD objection?</button>
+      </div>
+      <form id="insights-form" class="row">
+        <label class="grow">Ask the branch agent <input id="insights-input" maxlength="400" autocomplete="off"></label>
+        <button class="primary" type="submit">Ask</button>
+      </form>
+      <div class="grid">
+        <div class="col-main card">
+          <h2 class="eyebrow">Answer <span id="insights-engine" class="meta"></span></h2>
+          <p id="insights-answer" aria-live="polite">Ask a question to see branch insights.</p>
+          <h2 class="eyebrow">Top objections</h2>
+          <div id="chart" class="chart" role="img" aria-label="Bar chart of top objections"></div>
+        </div>
+        <aside class="col-side card">
+          <h2 class="eyebrow">Overdue follow-ups</h2>
+          <ol id="followups" class="log"></ol>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">Synthetic demo data only · Mutual fund investments are subject to market risks · Distributor execution, not investment advice.</footer>
+</body>
+</html>

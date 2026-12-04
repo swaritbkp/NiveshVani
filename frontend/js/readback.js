@@ -1,0 +1,116 @@
+// Tab 2: read-back draft, inline/voice corrections with diff highlight, escalate, approve & sync.
+const $ = (id) => document.getElementById(id);
+
+async function postJson(url, body) {
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.detail ? JSON.stringify(data.detail) : `HTTP ${resp.status}`);
+  return data;
+}
+
+export function initReadback(meeting) {
+  let draft = null;
+  let voiceText = "";
+
+  const renderRecap = () => {
+    if (!draft) return;
+    const key = `${$("recap-lang").value}_${$("recap-script").value}`;
+    const recap = $("recap");
+    recap.textContent = draft.whatsapp_recap[key] || "—";
+    recap.lang = key.startsWith("pa") ? "pa" : "hi";
+  };
+
+  const renderDiffs = (diffs) => {
+    const list = $("diffs");
+    list.replaceChildren();
+    for (const d of diffs) {
+      const item = document.createElement("li");
+      const del = document.createElement("del");
+      const ins = document.createElement("ins");
+      del.textContent = d.old;
+      ins.textContent = d.new;
+      item.append(`${d.field.replace(/_/g, " ")} (${d.source}): `, del, " → ", ins);
+      list.append(item);
+    }
+  };
+
+  const requestDraft = async () => {
+    $("ack").textContent = "Drafting…";
+    $("approve-btn").disabled = true;
+    try {
+      draft = await postJson("/api/post-meeting", {
+        client_id: meeting.clientId,
+        session_id: meeting.sessionId.slice(0, 64),
+        language: $("recap-lang").value,
+        transcript: meeting.transcript.slice(-200),
+        goal_amount_inr: meeting.goalAmount,
+        years: meeting.years,
+        sip_amount_inr: meeting.sipAmount,
+        corrections: meeting.corrections.slice(0, 10),
+        voice_correction_text: voiceText,
+      });
+      $("summary").textContent = draft.summary_en;
+      renderRecap();
+      renderDiffs(draft.corrections);
+      $("sip-input").value = draft.fields.sip_amount_inr;
+      const flags = draft.compliance.rules || [];
+      $("ack").textContent = flags.length
+        ? `Review needed: ${flags.join(", ")}. Nothing is sent until you approve.`
+        : "Draft ready. Nothing is sent until you approve.";
+      $("approve-btn").disabled = false;
+      if (draft.escalate) $("escalate-btn").classList.add("primary");
+    } catch (err) {
+      $("ack").textContent = `Draft failed: ${err.message}`;
+    }
+  };
+
+  $("draft-btn").addEventListener("click", requestDraft);
+  $("recap-lang").addEventListener("change", () => (draft ? requestDraft() : null));
+  $("recap-script").addEventListener("change", renderRecap);
+
+  $("correction-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const typed = Number($("sip-input").value);
+    const current = draft ? draft.fields.sip_amount_inr : meeting.sipAmount;
+    if (Number.isFinite(typed) && typed >= 100 && typed !== current) {
+      meeting.corrections = meeting.corrections.filter((c) => c.field !== "sip_amount_inr");
+      meeting.corrections.push({ field: "sip_amount_inr", old: String(meeting.sipAmount), new: String(typed) });
+    }
+    voiceText = $("voice-input").value.trim().slice(0, 300);
+    requestDraft();
+  });
+
+  $("escalate-btn").addEventListener("click", async () => {
+    try {
+      const res = await postJson("/api/escalate", {
+        client_id: meeting.clientId,
+        reason: "Client asked about PMS / advisory beyond MFD scope",
+        product_requested: "PMS",
+      });
+      $("ack").textContent = `Escalated to Branch Head · task ${res.task_id}`;
+    } catch (err) {
+      $("ack").textContent = `Escalation failed: ${err.message}`;
+    }
+  });
+
+  $("approve-btn").addEventListener("click", async () => {
+    if (!draft) return;
+    $("approve-btn").disabled = true;
+    $("ack").textContent = "Syncing to CRM…";
+    try {
+      const ack = await postJson("/api/post-meeting/approve", { draft_id: draft.draft_id });
+      const replay = ack.idempotent_replay ? " (idempotent replay)" : "";
+      $("ack").textContent =
+        `CRM ${ack.status} · record ${ack.record_id} · HMAC ${ack.signature_verified ? "verified" : "unverified"}` +
+        ` · ${ack.webhook_latency_ms} ms${replay}. Send the WhatsApp recap yourself; it is never auto-sent.`;
+      navigator.clipboard?.writeText($("recap").textContent).catch(() => {});
+    } catch (err) {
+      $("ack").textContent = `Sync failed: ${err.message}`;
+      $("approve-btn").disabled = false;
+    }
+  });
+}

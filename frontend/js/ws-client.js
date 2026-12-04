@@ -1,0 +1,65 @@
+// Resilient WebSocket client: jittered exponential backoff + Gemini session resumption.
+const FINAL_CODES = new Set([1000, 1008, 1009]);
+
+export class LiveSocket {
+  constructor({ params, onEvent, onAudio, onState }) {
+    this.params = params;
+    this.onEvent = onEvent;
+    this.onAudio = onAudio;
+    this.onState = onState;
+    this.resumeHandle = null;
+    this.attempt = 0;
+    this.maxAttempts = 6;
+    this.closedByUser = false;
+    this.ws = null;
+  }
+
+  url() {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    const q = new URLSearchParams(this.params);
+    if (this.resumeHandle) q.set("resume", this.resumeHandle);
+    return `${proto}://${location.host}/ws/live?${q.toString()}`;
+  }
+
+  connect() {
+    this.onState("connecting");
+    const ws = new WebSocket(this.url());
+    ws.binaryType = "arraybuffer";
+    ws.onopen = () => { this.attempt = 0; this.onState("open"); };
+    ws.onmessage = (msg) => {
+      if (typeof msg.data !== "string") { this.onAudio(msg.data); return; }
+      let event;
+      try { event = JSON.parse(msg.data); } catch { return; }
+      if (event.type === "resumption" && event.handle) this.resumeHandle = event.handle;
+      if (event.type === "session_end" && event.reason !== "server_shutdown") this.closedByUser = true;
+      this.onEvent(event);
+    };
+    ws.onclose = (ev) => {
+      this.onState("closed");
+      if (this.closedByUser || FINAL_CODES.has(ev.code)) return;
+      this.scheduleReconnect();
+    };
+    this.ws = ws;
+  }
+
+  scheduleReconnect() {
+    if (this.attempt >= this.maxAttempts) { this.onState("failed"); return; }
+    const base = Math.min(8000, 500 * 2 ** this.attempt);
+    const delay = base * (0.7 + Math.random() * 0.6);
+    this.attempt += 1;
+    this.onState(`reconnecting in ${Math.round(delay / 100) / 10}s`);
+    setTimeout(() => this.connect(), delay);
+  }
+
+  get open() { return this.ws && this.ws.readyState === WebSocket.OPEN; }
+
+  send(obj) { if (this.open) this.ws.send(JSON.stringify(obj)); }
+
+  sendBinary(buf) { if (this.open) this.ws.send(buf); }
+
+  close() {
+    this.closedByUser = true;
+    if (this.open) this.send({ type: "end" });
+    if (this.ws) this.ws.close(1000);
+  }
+}

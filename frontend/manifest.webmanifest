@@ -1,0 +1,11 @@
+{
+  "name": "Nivesh Vaani",
+  "short_name": "NiveshVaani",
+  "description": "Punjabi-first in-ear SPIN coach for mutual fund distributors (synthetic demo).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#1f4d3a",
+  "icons": [{ "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
