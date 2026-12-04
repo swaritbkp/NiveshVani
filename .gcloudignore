@@ -1,0 +1,21 @@
+# Files Cloud Build never needs (gcloud run deploy --source .)
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+tests/
+eval_report.*
+*.key
+*.pem
+service-account*.json
+credentials*.json
