@@ -222,6 +222,16 @@ FUNCTION_DECLARATIONS: list[dict[str, Any]] = [
 ]
 
 
+def structured(payload: dict[str, Any], status: str, message: str) -> dict[str, Any]:
+    """Never hand the Live model an empty payload (it can loop): always status/retryable/message."""
+    body = dict(payload)
+    if "status" in body:  # e.g. an escalation task's own "open" status
+        body["record_status"] = body.pop("status")
+    if status == "ok" and (not body or body.get("citations") == [] or body.get("results") == []):
+        status = "no_results"
+    return {**body, "status": status, "retryable": False, "message": message or status}
+
+
 async def run_tool(ctx: SessionContext, name: str, args: dict[str, Any]) -> dict[str, Any]:
     """Run one tool inside the timed telemetry wrapper.
 
@@ -244,6 +254,8 @@ async def run_tool(ctx: SessionContext, name: str, args: dict[str, Any]) -> dict
         status, summary = "error", f"internal error: {type(exc).__name__}"
         payload = {"error": summary}
         log.exception("tool %s failed", name)
+    payload = structured(payload, status, summary)
+    status = payload["status"]
     latency_ms = round((time.perf_counter_ns() - start) / 1e6, 2)
     entry = {
         "tool": name,

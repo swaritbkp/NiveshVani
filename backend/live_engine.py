@@ -22,6 +22,30 @@ from backend.tools import FUNCTION_DECLARATIONS, run_tool
 
 log = get_logger("live_engine")
 PCM_MIME = "audio/pcm;rate=16000"
+DOMAIN_VOCABULARY = (
+    "Nivesh Vaani",
+    "SIP",
+    "AMFI",
+    "ARN",
+    "EUIN",
+    "SEBI",
+    "FD",
+    "PMS",
+    "Gurpreet",
+    "Ludhiana",
+)
+
+
+def input_transcription_config(settings: Settings) -> types.AudioTranscriptionConfig:
+    """Input transcription biased to domain terms when the installed SDK supports it.
+
+    `custom_vocabulary` is only set if the SDK model has the field (older google-genai
+    versions lack it) and LIVE_CUSTOM_VOCABULARY is on (turn off if the endpoint rejects it).
+    """
+    fields = getattr(types.AudioTranscriptionConfig, "model_fields", {})
+    if settings.live_custom_vocabulary and "custom_vocabulary" in fields:
+        return types.AudioTranscriptionConfig(custom_vocabulary=list(DOMAIN_VOCABULARY))
+    return types.AudioTranscriptionConfig()
 
 
 def build_live_config(
@@ -39,7 +63,7 @@ def build_live_config(
                 prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=settings.live_voice)
             )
         ),
-        input_audio_transcription=types.AudioTranscriptionConfig(),
+        input_audio_transcription=input_transcription_config(settings),
         output_audio_transcription=types.AudioTranscriptionConfig(),
         realtime_input_config=types.RealtimeInputConfig(
             automatic_activity_detection=types.AutomaticActivityDetection(

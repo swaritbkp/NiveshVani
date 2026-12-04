@@ -15,7 +15,7 @@ python scripts/run_eval_suite.py --base-url https://<service-url>              #
 python scripts/smoke_test_live.py [--audio]                                    # verifies model/voice names on GCP
 python scripts/generate_sim_audio.py [--offline]                               # simulator WAVs (16 kHz mono)
 python scripts/seed_gcp.py [--dry-run|--create-datastore]                      # Firestore + Vertex AI Search
-python scripts/gcp_up.py setup|deploy --project P [--loop-minutes 30]          # bring-up + deploy
+python scripts/gcp_up.py setup|deploy --project P [--location us-central1]      # bring-up + deploy (runs once)
 ```
 
 ## Cloud Run deploy flags (do not drop any)
@@ -45,8 +45,11 @@ compression and session resumption are on. **Never set `enable_affective_dialog`
 mid-session (`PROMPT_CARD_MODE=client_content` appends; `context_update` replaces the system instruction).
 Whispers: ≤ 12 words, only on the triggers in `prompt_cards.WHISPER_TRIGGERS`.
 
-Model and voice names (`gemini-3.8-live`, `Despina`, `gemini-2.5-flash`, `pa-IN-Wavenet-A`) are env-configurable
+Model and voice names (`gemini-3.8-live`, `Despina`, `gemini-3.8-flash`, `pa-IN-Chirp3-HD-Achird`) are env-configurable
 and were **not verified** against a live project when written. Run `smoke_test_live.py` before trusting them.
+Input transcription gets `custom_vocabulary` (domain terms) only when the SDK has the field and
+`LIVE_CUSTOM_VOCABULARY=1`. Every tool response carries `status` (ok/no_results/error), `retryable` and `message`.
+`gcp_up.py deploy` runs once by default; looping is capped by `--max-loops` (3) to protect credits.
 
 ## Non-negotiables
 

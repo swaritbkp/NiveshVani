@@ -64,7 +64,7 @@ async def test_search_and_sip_tools(ctx: SessionContext) -> None:
     assert hit["citations"]
     sip = await run_tool(ctx, "calc_goal_sip", {"target_amount_inr": 1_400_000, "years": 15})
     assert sip["monthly_sip_rounded_inr"] == 3000
-    assert ctx.last_sip == sip
+    assert ctx.last_sip.items() <= sip.items()
     bad = await run_tool(ctx, "calc_goal_sip", {"target_amount_inr": 1, "years": 15})
     assert "target_amount_inr" in bad["error"]
 

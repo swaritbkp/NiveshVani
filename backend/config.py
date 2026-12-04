@@ -52,8 +52,9 @@ class Settings:
     gcp_location: str = "us-central1"
     live_model: str = "gemini-3.8-live"
     live_voice: str = "Despina"
-    text_model: str = "gemini-2.5-flash"
-    adk_model: str = "gemini-2.5-flash"
+    live_custom_vocabulary: bool = True
+    text_model: str = "gemini-3.8-flash"
+    adk_model: str = "gemini-3.8-flash"
     prompt_card_mode: str = "client_content"
     vertex_search_serving_config: str = ""
     search_sla_s: float = 1.5
@@ -121,8 +122,9 @@ def get_settings() -> Settings:
         gcp_location=os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1"),
         live_model=os.getenv("GEMINI_LIVE_MODEL", "gemini-3.8-live"),
         live_voice=os.getenv("GEMINI_LIVE_VOICE", "Despina"),
-        text_model=os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash"),
-        adk_model=os.getenv("ADK_MODEL", os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash")),
+        live_custom_vocabulary=_bool("LIVE_CUSTOM_VOCABULARY", True),
+        text_model=os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash"),
+        adk_model=os.getenv("ADK_MODEL", os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash")),
         prompt_card_mode=os.getenv("PROMPT_CARD_MODE", "client_content"),
         vertex_search_serving_config=os.getenv("VERTEX_SEARCH_SERVING_CONFIG", ""),
         search_sla_s=_float("SEARCH_SLA_S", 1.5),

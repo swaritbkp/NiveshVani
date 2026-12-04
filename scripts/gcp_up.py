@@ -1,11 +1,16 @@
 """One-shot Google Cloud bring-up for Nivesh Vaani (cross-platform: Windows, macOS, Linux).
 
     python scripts/gcp_up.py setup  --project MY_PROJECT   # auth, APIs, Firestore, secret, SA, seed
-    python scripts/gcp_up.py deploy --project MY_PROJECT   # Cloud Run deploy + smoke + live eval
-    python scripts/gcp_up.py deploy --project MY_PROJECT --loop-minutes 30   # overnight eval loop
+    python scripts/gcp_up.py deploy --project MY_PROJECT   # deploy + one smoke test + one live eval
+    python scripts/gcp_up.py deploy --project MY_PROJECT --loop-minutes 30   # re-eval, max 3 loops
+
+Location: --location (or GCP_LOCATION) sets the Vertex AI location, default us-central1;
+asia-south1 and the "us" multi-region are also accepted. Cloud Run and Firestore use the
+same region, except for "us", where they stay in us-central1.
 
 Every gcloud command is printed before it runs. Nothing here spends beyond normal
 pay-as-you-go usage of the enabled APIs; Cloud Run scales to zero (min instances 0).
+By default deploy runs once and exits; a loop is opt-in and capped by --max-loops (3).
 """
 
 from __future__ import annotations
@@ -21,7 +26,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REGION = "us-central1"
+DEFAULT_LOCATION = "us-central1"
+LOCATIONS = ("us-central1", "asia-south1", "us")
+DEFAULT_MAX_LOOPS = 3
 SERVICE = "nivesh-vaani"
 SA_NAME = "nivesh-vaani-run"
 SECRET = "nivesh-webhook-secret"  # noqa: S105 - Secret Manager name, not a value
@@ -60,20 +67,26 @@ def py(*args: str, env: dict[str, str] | None = None) -> int:
     return subprocess.run([sys.executable, *args], check=False, cwd=ROOT, env=env).returncode
 
 
-def setup(project: str) -> None:
+def run_region(location: str) -> str:
+    """Cloud Run / Firestore region for a Vertex AI location (multi-regions map to us-central1)."""
+    return location if "-" in location else DEFAULT_LOCATION
+
+
+def setup(project: str, location: str) -> None:
+    region = run_region(location)
     if not gcloud(
         "auth", "list", "--filter=status:ACTIVE", "--format=value(account)", capture=True
     ):
         gcloud("auth", "login", "--update-adc")
     gcloud("config", "set", "project", project)
-    gcloud("config", "set", "run/region", REGION)
+    gcloud("config", "set", "run/region", region)
     gcloud("auth", "application-default", "set-quota-project", project, check=False)
     gcloud("services", "enable", *APIS)
     gcloud(
         "firestore",
         "databases",
         "create",
-        f"--location={REGION}",
+        f"--location={region}",
         "--type=firestore-native",
         check=False,
     )
@@ -125,12 +138,13 @@ def serving_config(project: str) -> str:
     )
 
 
-def deploy(project: str, live_model: str, text_model: str) -> str:
+def deploy(project: str, location: str, live_model: str, text_model: str) -> str:
+    region = run_region(location)
     env_vars = {
         "MOCK_LIVE": "0",
         "USE_LOCAL_STORE": "0",
         "GOOGLE_CLOUD_PROJECT": project,
-        "GOOGLE_CLOUD_LOCATION": REGION,
+        "GOOGLE_CLOUD_LOCATION": location,
         "GEMINI_LIVE_MODEL": live_model,
         "GEMINI_TEXT_MODEL": text_model,
         "ADK_MODEL": text_model,
@@ -144,7 +158,7 @@ def deploy(project: str, live_model: str, text_model: str) -> str:
         SERVICE,
         "--source",
         str(ROOT),
-        f"--region={REGION}",
+        f"--region={region}",
         f"--project={project}",
         f"--service-account={SA_NAME}@{project}.iam.gserviceaccount.com",
         "--allow-unauthenticated",
@@ -165,7 +179,7 @@ def deploy(project: str, live_model: str, text_model: str) -> str:
         "services",
         "describe",
         SERVICE,
-        f"--region={REGION}",
+        f"--region={region}",
         "--format=value(status.url)",
         capture=True,
     )
@@ -174,19 +188,19 @@ def deploy(project: str, live_model: str, text_model: str) -> str:
         "services",
         "update",
         SERVICE,
-        f"--region={REGION}",
+        f"--region={region}",
         "--quiet",
         f"--update-env-vars=ALLOWED_ORIGINS={url},SELF_BASE_URL={url}",
     )
     return url
 
 
-def verify(project: str, url: str) -> int:
+def verify(project: str, location: str, url: str) -> int:
     env = {
         **os.environ,
         "MOCK_LIVE": "0",
         "GOOGLE_CLOUD_PROJECT": project,
-        "GOOGLE_CLOUD_LOCATION": REGION,
+        "GOOGLE_CLOUD_LOCATION": location,
         "VERTEX_SEARCH_SERVING_CONFIG": serving_config(project),
     }
     py("scripts/smoke_test_live.py", env=env)
@@ -203,23 +217,37 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Nivesh Vaani GCP bring-up")
     parser.add_argument("action", choices=["setup", "deploy"])
     parser.add_argument("--project", default=os.getenv("GOOGLE_CLOUD_PROJECT", ""), required=False)
-    parser.add_argument("--live-model", default=os.getenv("GEMINI_LIVE_MODEL", "gemini-3.8-live"))
-    parser.add_argument("--text-model", default=os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash"))
     parser.add_argument(
-        "--loop-minutes", type=int, default=0, help="re-run live eval every N minutes"
+        "--location", default=os.getenv("GCP_LOCATION", DEFAULT_LOCATION), choices=LOCATIONS
+    )
+    parser.add_argument("--live-model", default=os.getenv("GEMINI_LIVE_MODEL", "gemini-3.8-live"))
+    parser.add_argument("--text-model", default=os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash"))
+    parser.add_argument(
+        "--loop-minutes",
+        type=int,
+        default=0,
+        help="re-run the live eval every N minutes (default 0: run once and exit)",
+    )
+    parser.add_argument(
+        "--max-loops",
+        type=int,
+        default=DEFAULT_MAX_LOOPS,
+        help=f"hard cap on extra eval runs when looping (default {DEFAULT_MAX_LOOPS})",
     )
     args = parser.parse_args(argv)
     if not args.project:
         parser.error("--project (or GOOGLE_CLOUD_PROJECT) is required")
     if args.action == "setup":
-        setup(args.project)
+        setup(args.project, args.location)
         return 0
-    url = deploy(args.project, args.live_model, args.text_model)
+    url = deploy(args.project, args.location, args.live_model, args.text_model)
     print(f"\nDeployed: {url}\n")
-    code = verify(args.project, url)
-    while args.loop_minutes > 0:
+    code = verify(args.project, args.location, url)
+    loops = max(0, args.max_loops) if args.loop_minutes > 0 else 0
+    for i in range(loops):
+        print(f"next live eval in {args.loop_minutes} min (loop {i + 1}/{loops})", flush=True)
         time.sleep(args.loop_minutes * 60)
-        code = verify(args.project, url)
+        code = verify(args.project, args.location, url)
     return code
 
 

@@ -68,8 +68,8 @@ python scripts/run_eval_suite.py --offline
 
 ```bash
 python scripts/gcp_up.py setup --project YOUR_PROJECT_ID     # auth, APIs, Firestore, secret, SA, seed data + Vertex AI Search
-python scripts/generate_sim_audio.py                         # real Punjabi Cloud TTS simulator WAVs
-python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID --loop-minutes 30   # deploy, smoke test, live eval every 30 min
+python scripts/generate_sim_audio.py                         # male Punjabi Cloud TTS client voice (Chirp 3 HD, Wavenet fallback)
+python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID    # deploy, one smoke test, one live 8-scenario eval, exit
 ```
 
 `deploy` runs exactly this (WebSockets need HTTP/1.1, long timeouts and sticky sessions):
@@ -84,11 +84,13 @@ gcloud run deploy nivesh-vaani --source . --region=us-central1 \
 ```
 
 then sets `ALLOWED_ORIGINS` and `SELF_BASE_URL` to the service URL, runs `scripts/smoke_test_live.py` and
-`scripts/run_eval_suite.py --base-url <URL>` (reports in `build/eval_history/`).
+`scripts/run_eval_suite.py --base-url <URL>` once (reports in `build/eval_history/`) and exits.
+`--loop-minutes N` re-runs the eval, capped at `--max-loops 3` so a forgotten run can't drain credits.
+`--location` (or `GCP_LOCATION`) picks `us-central1` (default), `asia-south1` or `us`.
 
 **Model names are configuration, not facts.** `GEMINI_LIVE_MODEL=gemini-3.8-live`, voice `Despina`,
-`GEMINI_TEXT_MODEL=gemini-2.5-flash` and the `pa-IN` TTS voice were not verified against a live project while
-building. `smoke_test_live.py` is the first thing to run; if a name is rejected, change the env var (or
+`GEMINI_TEXT_MODEL=gemini-3.8-flash` and the `pa-IN-Chirp3-HD-Achird` TTS voice were not verified against a live
+project while building. `smoke_test_live.py` is the first thing to run; if a name is rejected, change the env var (or
 `--live-model`) and redeploy. No code change needed.
 
 ## Security and guardrails
