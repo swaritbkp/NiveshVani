@@ -1,0 +1,59 @@
+# CLAUDE.md · working notes for agents in this repo
+
+Nivesh Vaani: Punjabi-first in-ear SPIN coach for mutual fund distributors. One Cloud Run service
+(`nivesh-vaani`, us-central1) = FastAPI backend + static PWA. See README.md for the product story.
+
+## Commands
+
+```bash
+pip install -r requirements-dev.txt
+MOCK_LIVE=1 USE_LOCAL_STORE=1 uvicorn backend.main:app --port 8080 --reload   # offline dev server
+ruff check . && ruff format --check .                                          # lint gate (zero errors)
+MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing   # tests, keep ≥ 85% (now 99%)
+python scripts/run_eval_suite.py --offline                                     # must stay 8/8
+python scripts/run_eval_suite.py --base-url https://<service-url>              # live eval
+python scripts/smoke_test_live.py [--audio]                                    # verifies model/voice names on GCP
+python scripts/generate_sim_audio.py [--offline]                               # simulator WAVs (16 kHz mono)
+python scripts/seed_gcp.py [--dry-run|--create-datastore]                      # Firestore + Vertex AI Search
+python scripts/gcp_up.py setup|deploy --project P [--loop-minutes 30]          # bring-up + deploy
+```
+
+## Cloud Run deploy flags (do not drop any)
+
+`--region=us-central1 --timeout=3600 --session-affinity --concurrency=200 --no-use-http2
+--min-instances=0 --max-instances=3 --set-secrets=WEBHOOK_SECRET=nivesh-webhook-secret:latest`.
+WebSockets need HTTP/1.1 (`--no-use-http2`), long request timeouts and sticky sessions for resumption.
+After deploy set `ALLOWED_ORIGINS` and `SELF_BASE_URL` to the service URL (gcp_up.py does this).
+
+## Layout and boundaries
+
+- `backend/config.py` is the only place that reads env vars (`get_settings()`, lru-cached; tests call
+  `get_settings.cache_clear()`).
+- Engines implement the `Engine` protocol in `session.py`: `GeminiLiveEngine` (google-genai, Vertex AI) and
+  `MockLiveEngine` (deterministic, MOCK_LIVE=1). `ws_handler.py` owns the socket, consent and budget watchdog.
+- Tools live in `tools.py` and always run through `run_tool()` (injection screen on args, telemetry event,
+  metrics). Add a tool = function + `TOOLS` entry + `FUNCTION_DECLARATIONS` entry + test.
+- Every number shown to a client comes from structured fields or `goal_sip()`, never from model text.
+- Guardrails (`guardrails.py`) screen client text, tool args and coach output. Keep new rules there.
+- External calls have a local fallback: Firestore ⇢ `LocalJsonStore`, Vertex AI Search ⇢ BM25 within
+  `SEARCH_SLA_S`, ADK ⇢ offline router, Gemini text ⇢ deterministic highlights.
+
+## Gemini Live config rules
+
+AUDIO modality, input + output transcription, built-in automatic activity detection, context-window
+compression and session resumption are on. **Never set `enable_affective_dialog`.** Prompt cards are pushed
+mid-session (`PROMPT_CARD_MODE=client_content` appends; `context_update` replaces the system instruction).
+Whispers: ≤ 12 words, only on the triggers in `prompt_cards.WHISPER_TRIGGERS`.
+
+Model and voice names (`gemini-3.8-live`, `Despina`, `gemini-2.5-flash`, `pa-IN-Wavenet-A`) are env-configurable
+and were **not verified** against a live project when written. Run `smoke_test_live.py` before trusting them.
+
+## Non-negotiables
+
+- Synthetic data only (seed 42, fund house "Panj Darya"). No real company, employer or person.
+- Never commit `.env`, keys, service-account JSON or tokens. `WEBHOOK_SECRET` lives in Secret Manager.
+- No raw audio persisted anywhere. Declined consent = no audio frames accepted.
+- WhatsApp recaps are drafts; nothing is auto-sent. CRM writes only after explicit approval.
+- Python modules ≤ 280 lines, full type hints, concise docstrings, conventional commits.
+- Frontend: no inline scripts or styles (CSP), DOM writes via `textContent`, keyboard reachable, aria-live
+  on whisper, captions and action log.
