@@ -96,12 +96,32 @@ Cloud Run it needs `EVAL_DEMO_RESET_TOKEN`.
 
 ## Open for you
 
-1. **Beat [4] (needs your call).** With Beat [1] at 8L / 5y the whisper suggests about ₹9,900/mo, but
-   Beat [4] still confirms "3,000 di thaan 2,500" and its label says SIP 2500. Say the word and I'll
-   move Beat [4], its TTS line, label and tests to a matching figure; otherwise it stays as a
-   deliberate "starter SIP" story.
+1. Beat [4] is settled; see the follow-up below.
 2. The walk-in brief shows "FD above DICGC ₹5L at one bank" because the single FD row has no issuer
    split. Accepted as a conservative flag.
-3. Tonight: rerun `scripts/generate_sim_audio.py` (Beat [1] text changed), then deploy and smoke-test.
-   Soften the deck slide "Client details never leave" at the rebuild.
+3. Tonight: rerun `scripts/generate_sim_audio.py` (Beat [1] and Beat [4] text changed), then deploy and
+   smoke-test. At the deck and cue-sheet refresh: soften the slide "Client details never leave", and
+   change "3,000 to 2,500" (`scripts/deck_content.py`) and "SIP ₹2,500" (`docs/DEMO_CUE_SHEET.md`) to
+   "₹9,900 to a ₹5,000 starter SIP, +10% a year". Both files were scope-locked in this run.
 4. Flip the repo public, post on LinkedIn and submit (all yours).
+
+## Follow-up: Beat [4] (`2e8142a`)
+
+You left the call to me. Beat [4] now has Gurpreet answer the coach's ₹9,900 with "9,900 di thaan 5,000
+di SIP rakho, har saal 10% vadhaange, har mahine 5 tarikh": a ₹5,000 starter SIP rising 10% a year. That
+is the same plan the closure card proposes and the NV receipt records (SIP 5000, step-up 10), so the
+demo tells one story from goal to receipt.
+
+Changed: the mock beat and its English gloss, the Punjabi TTS line in `scripts/generate_sim_audio.py`,
+the cue label "[4] Confirm (SIP 5000)", the Tab 2 starting SIP (9,900) and voice placeholder, the
+READBACK prompt card, s27's confirm cue, `test_ws` (correction 9900 → 5000), README beats, the service
+worker cache (v10), and a new test that checks beat, gloss, TTS, label and app default agree.
+
+| Gate | Result |
+|---|---|
+| `ruff check .` / `ruff format --check .` | All checks passed! / 165 files already formatted |
+| `pytest --cov=backend` | **331 passed in 14.08s**; `TOTAL 4929 72 99%` |
+| `run_eval_suite.py --offline` | **38/38 passed**; s1 now reports "SIP ₹9,900/mo" |
+| `ui_smoke.py` | **45/45**, problems `[]` |
+| `node --check` | 21 files clean |
+| Locked files, `gcp_up.py`, `requirements.txt`, `Dockerfile`, protected modules | no diff since `fd1cafb` |
