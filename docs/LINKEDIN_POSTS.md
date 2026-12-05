@@ -1,57 +1,57 @@
 # LinkedIn drafts (not posted)
 
-Drafts only. Nothing here goes out until Swarit reads it and posts it himself. Check two things
-before posting: the repo link (the repo stays private until the live run passes) and every number
-in brackets, which must come from tonight's live run, not from the mock.
+Drafts only. Nothing here goes out until Swarit reads it and posts it himself. LinkedIn shows plain
+text, so the posts use no Markdown. Post #1 makes no live-latency claim; Post #2 has `[STAMP]` slots
+that must be filled from tonight's Cloud Run run, not from the mock.
 
 ---
 
 ## Post #1 · Saturday · build in public
 
-Most mutual fund distributors in Punjab sell in Punjabi, across a shop counter, with traffic outside.
-Sales training is in English, and it happens in a classroom.
+```text
+A mutual fund distributor in a Punjab town doesn't sell in a conference room. They sell across a shop counter, in Punjabi, with traffic outside and a client who trusts FDs and LIC more than any fund.
 
-This week I'm building **Nivesh Vaani** for the Build with Google Gemini hackathon: an in-ear coach
-that listens to a client meeting and whispers a cue of 12 words or fewer, only when it matters.
+For the Build with Google Gemini hackathon I'm building Nivesh Vaani: an in-ear coach for that meeting, on the Gemini Live API and Google Cloud.
 
-What I've learnt building it so far:
+What I've learnt so far:
 
-- Barge-in is a systems problem, not a model problem. When the client interrupts, every queued audio
-  frame from the old turn has to die. I stamp each frame with a turn number and drop stale ones before
-  they reach the earbud.
-- Compliance has to sit in the loop, not in a disclaimer. A ₹50 lakh PMS request is outside a mutual
-  fund distributor's licence, so a guardrail forces an escalation before the model can pitch anything.
-- Maths never goes to the model. SIP numbers are computed in Python and the model only says them.
+1. Two channels beat one. The distributor hears a whisper of 12 words or fewer. When it's time to show the client something, they turn the laptop and the screen shows only the client-safe half of the card: plain words, Gurmukhi with a roman line, and sliders for SIP, step-up and years.
 
-Stack: Gemini Live API on Vertex AI, Google ADK for branch insights, Cloud Run, Firestore.
-All client data is synthetic.
+2. The model never does the maths. A deterministic engine handles goal SIPs, risk as the lower of capacity and tolerance, and Indian product rules from FDs to SIF, PMS and AIF, plus the things a veteran checks: keeping a shop's working capital out of volatile funds, a safe SWP withdrawal rate, the "₹10 NAV is cheap" myth.
 
-Demo video tomorrow.
+3. Client details never leave. Names, phone numbers and PAN become tokens before any call to Gemini, Vertex AI Search or ADK, and the name comes back only on the local screen.
+
+4. Compliance sits in the loop. Ask for ₹50 lakh in PMS and the coach escalates to the branch head instead of pitching.
+
+Offline today: 30 of 30 evaluation scenarios pass. The live run on Cloud Run is tonight, and I'll share real numbers after it. Everything in the demo is synthetic data.
+
+Stack: Gemini Live API on Vertex AI, Google ADK, Vertex AI Search, Cloud Run, Firestore.
 
 @Google Cloud @YourStory @Hack2skill
-#BuildwithGemini #GeminiLiveAPI #FinTech #VoiceAI
+#BuildwithGemini
+```
 
 ---
 
 ## Post #2 · Sunday · video launch
 
-Here's **Nivesh Vaani** in 110 seconds. [VIDEO]
+```text
+Here's Nivesh Vaani in under two minutes: [STAMP: VIDEO URL]
 
 One client meeting, in Punjabi:
 
-1. She states a goal. The coach moves the conversation to the right SPIN stage and works out a
-   ₹[X] monthly SIP.
-2. She says "FD hi theek hai" and cuts the coach off. It stops in [Y] ms and answers from a cited
-   playbook card.
-3. She asks for ₹50 lakh in PMS. It escalates to the branch head instead of pitching.
-4. She changes the SIP. The read-back catches it, and nothing reaches the CRM until the distributor
-   approves.
+1. Before she sits down, the distributor reads a three-line brief.
+2. She states a goal. The coach works out a ₹[STAMP] monthly SIP in Python, and the laptop shows her the plan with sliders.
+3. She cuts the coach off. It stops, drops the stale audio and answers from a cited playbook card.
+4. She asks for ₹50 lakh in PMS. It escalates to the branch head instead of pitching.
+5. She changes the SIP by voice. Nothing reaches the CRM until the distributor approves, and the meeting leaves a one-click audit packet.
 
-Under the hood: Gemini Live ([MODEL]) on Vertex AI, ADK, Cloud Run. [14/14] evaluation scenarios
-pass, including prompt injection, a Vertex AI Search outage and a replayed webhook.
+Live on Cloud Run tonight: [STAMP: median latency] and about ₹[STAMP] per meeting. [STAMP: live eval result] scenarios pass against the deployed service, including prompt injection, a search outage and a replayed webhook.
 
-Code: [REPO LINK once public]
+Try it: [STAMP: CLOUD RUN URL]
+Code: [STAMP: PUBLIC GITHUB URL]
 
 Thanks @Google Cloud, @YourStory and @Hack2skill for the Build with Google Gemini programme.
 
-#BuildwithGemini #GeminiLiveAPI #FinTech #VoiceAI
+#BuildwithGemini
+```

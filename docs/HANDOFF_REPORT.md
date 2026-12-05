@@ -1,204 +1,94 @@
-# Handoff report: Moment Canvas, Client View, 24 evals
+# Handoff report · 4-milestone run (Dec 5, 2026)
 
-**Run date:** 5 December 2026 · **Repo:** swaritbkp/NiveshVani (private, confirmed via GitHub API) · **Branch:** main
+Built on `a2502ec`, `main`, repo **private**. Four milestone commits, each gated with ruff, format and
+tests before committing. The three evening go-live commands are byte-for-byte unchanged.
 
 ## Commits
 
-| Commit | What |
-|---|---|
-| `1d23120` | Base (6-upgrade sprint) |
-| `ec853a8` | Moment Canvas, Client View, no-mic judge mode, evals 21–24, CLAUDE.md handoff rule |
-| (next commit) | This report, `docs/HANDOFF_REPORT.md` |
+| # | Commit | What | Tests after |
+|---|---|---|---|
+| 1 | `f58b773` | Veteran IC rules (`wealth_ic_rules.py`), 9th Live tool `evaluate_ic_rules`, IC canvas cards, client archetypes, 26-doc core corpus, `ic_screen` guardrail stage | 246 |
+| 2 | `f361a18` | Pre-warm cache + walk-in brief API, interim-transcript visual fast path, 30 ms frames, 85 Hz mic high-pass, 5 ms barge-in ramp, latency waterfall, `--compare-regions` | 257 |
+| 3 | `8552669` | Walk-in brief card, what-if sliders (`POST /api/wealth/what-if`), one-click audit packet, presence ring, roman titles, evals 25-30 | 268 |
+| 4 | this commit | 10-slide PDF deck builder + QA, `SUBMISSION_FORM.md`, LinkedIn kit, README sync, this report | 271 |
 
-## Gates (exact numbers observed)
+## Final gates (observed, Dec 5)
 
 | Gate | Result |
 |---|---|
 | `ruff check .` | All checks passed |
-| `ruff format --check .` | 115 files already formatted |
-| `pytest --cov=backend` | **234 passed**, 0 failed (224 before + 10 new in `tests/test_canvas.py`) |
-| Coverage | **99%** total (3,444 statements, 48 missed); `canvas_cards.py`, `canvas_battlecards.py`, `canvas_session.py` each 100% |
-| `scripts/ui_smoke.py` | **22/22 checks**, problems [] ; demo emitted 1 readiness ribbon and 5 cards (4 Client View eligible, hand-off private) |
-| `run_eval_suite.py --offline` | **24/24 passed** |
-| Max Python file length | 272 lines (`backend/session.py`) across 78 Python files, limit 280 |
-| Max McCabe | 9 (`pii_vault.SessionVault.register_client`), limit 10; `ruff --select C901` clean |
-| New file sizes | canvas_cards 256 · canvas_battlecards 253 · canvas_session 218 · eval_canvas_scenarios 237 · test_canvas 189 · js/canvas.js 209 |
-| Secrets scan | No keys or tokens in tracked files (only the existing fake fixture in `tests/test_guardrails.py`) |
-| Protected modules | `pii_vault.py`, `wealth_math.py`, `wealth_advisory.py`, `guardrails.py` not modified |
-| Go-live commands | `scripts/gcp_up.py` and `scripts/generate_sim_audio.py` unchanged vs `1d23120`; `setup`, `generate_sim_audio.py`, `deploy` work as before |
-| Frontend safety | No innerHTML/outerHTML/insertAdjacentHTML/document.write (UI smoke regex); all DOM via createElement + textContent |
+| `ruff format --check .` | all files already formatted |
+| McCabe C901 ≤ 10 | passes; highest is 9 (one function) |
+| `pytest --cov=backend` | **271 passed**, 0 failed, 0 skipped, 12.4 s; backend coverage **99%** (4,046 statements, 58 missed) |
+| `node --check` on frontend JS | 15 files, all clean |
+| HTML sinks in `frontend/` (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`) | 0 |
+| `ui_smoke.py` (mock server) | **29/29** checks, problems `[]` |
+| `run_eval_suite.py --offline` | **30/30** passed |
+| `build_deck.py` + PDF QA | 10 pages · 66,028 bytes (64.5 KB) · text on all 10 pages · no U+FFFD · 15 ₹ glyphs (DejaVu Sans) · no bank/employer names · `"ok": true` |
+| Largest Python file | 278 lines (`backend/prewarm_fastpath.py`); every file ≤ 280 |
+| Runtime `requirements.txt`, `Dockerfile` | unchanged since `a2502ec`; `reportlab==5.1.3` and `pypdf==7.2.0` are in `requirements-dev.txt` only; `docs/` and `scripts/` are in `.dockerignore` |
+| Secrets | no `.env` or key files tracked; the only key-shaped strings are fake fixtures in `tests/test_guardrails.py` |
+| Go-live commands | `scripts/gcp_up.py`, `scripts/generate_sim_audio.py`: no diff since `a2502ec` |
 
-## What changed
+## Evals 25-30 (offline evidence)
 
-1. **Neutral Senior Wealth Mentor persona** (`prompt_cards.py`): no personal, bank or employer names; register mirroring; slows down on anxiety; risk = min(capacity, tolerance); legacy, estate, SIF, PMS, AIF go warmly to `escalate_to_branch_head`; whispers ≤12 words that point the eye to the Moment Card.
-2. **Warm recap** (`post_meeting_wealth.py`): pa/hi, romanised and native script, with the "no rush" opening, protection and nominee notes, review cadence, ARN/EUIN incidental-advice note and CA tax note; rehydrated locally through `pii_vault`.
-3. **Moment Canvas backend** (`canvas_cards.py`, `canvas_battlecards.py`, `canvas_session.py`): 5 card types and the readiness ribbon built in Python from firewall-safe tool payloads (no LLM call); dedupe, monotonic `sequence_no`, `turn_generation_id`; ribbon on CRM and benchmark; tone pill from client transcript; `session_hydrated` with the last 12 cards on reconnect; metrics `canvas_cards_emitted_total{card_type}` and `client_view_toggles_total{state}` via `POST /api/ui/telemetry` (extra fields rejected).
-4. **Frontend** (`js/canvas.js` and edits): ribbon, canvas, breadcrumb rail, relabeled simulator buttons; Client View dialog (role=dialog, focus trap, Escape or V closes, client_safe_view only, pin lock, Prev/Next over eligible cards); No-Mic Judge Mode banner plus silent zero-gain source on mixer input 0; Reset shows an accessible token dialog on 401 and keeps the token in sessionStorage.
-5. **Evals 21–24** (`scripts/eval_canvas_scenarios.py`) and README section "Moment Canvas and Client View".
+| # | Scenario | Evidence |
+|---|---|---|
+| 25 | SME ring-fence, STP, MWP | C006: ₹4,00,000 working capital in volatile products; ₹12,00,000 inflow → STP over 12 months; term cover not under MWP Act; client view jargon-free |
+| 26 | NFO myth, thematic cap, 12% SWP, sprawl, anchoring | all four sub-checks ok |
+| 27 | Pre-warm brief | 3 lines in 0.58 ms, no names; `prewarm_hit` true; reset → next session false |
+| 28 | Fast path | card at event 6, before the first whisper at event 17 (0.382 ms); upgraded in place by the tool; interim scrubbed; stale card dropped |
+| 29 | What-if | projection ₹13,04,046 = `wealth_math` to the rupee; CAGR 15 and SIP -100 → 422; CRM and outbound checks unchanged |
+| 30 | Audit packet | HTTP 200 with CSP, no-store, nosniff; `<script>` escaped; (checked, leaks) = (8, 0); unknown id → 404 |
 
-## Eval table (offline, 5 December 2026)
+## Milestone 4 deliverables
 
-**Eval (offline): 24/24 passed**
+- **Deck:** `docs/NiveshVaani_Prototype_Deck.pdf`, 16:9, 10 slides: title · frontline reality and B30 figures · ear-vs-screen wedge · 1:50 walkthrough · Google Cloud/Gemini architecture · systems and latency · IC engine · Zero-PII and compliance · verification and economics (from `eval_report.json`, badged offline) · roadmap and links.
+  Code: `scripts/deck_layout.py` (154 lines), `scripts/deck_slides.py` (161), `scripts/deck_content.py` (200), `scripts/build_deck.py` (126). Flags: `--eval-json --live-url --repo-url --video-url --linkedin-url --live-latency-summary --live-cost-summary --tests-summary`. Unset stamps print `[Live Cloud Run Stamp Pending — Tonight]`. QA failure exits 1. `tests/test_deck.py` adds 3 tests (skipped if the dev libraries are missing).
+- **`docs/SUBMISSION_FORM.md`:** all 7 dashboard fields, a Prototype Brief that fits the field's 1,024-character limit (953 bytes), a ~300-word long brief laid out along the 5 judging criteria, the deck rebuild command and a pre-submit checklist.
+- **`docs/LINKEDIN_POSTS.md`:** Post #1 (Saturday, below) and Post #2 (Sunday) with `[STAMP]` slots. Plain text, no employer or bank names, no live latency claim.
+- **README:** 30 scenarios, the 30-row eval table, 7 new feature-matrix rows, a Submission table with `[STAMP TONIGHT AFTER DEPLOY]` for live URL, video, LinkedIn URL and live latency, deck command, repo map.
 
-| # | Scenario | Result | Evidence |
-|---|---|---|---|
-| 1 | Noisy Punjabi goal → SPIN + calc_goal_sip | ✅ | stages P→I→N; SIP ₹3,000/mo; whisper 8 words |
-| 2 | FD objection → PB-OBJ-FD-01, ≤12 words | ✅ | card PB-OBJ-FD-01 True; cites PB-OBJ-FD-01 True; 11 words |
-| 3 | Rapid barge-in → fencing + flush_ms, no stale audio | ✅ | 2 barge-ins, generations [1, 2], flush_ms [0.006, 0.005], stale frames fenced 2 |
-| 4 | Market fall → calm, no product push | ✅ | whisper ['Pehle darr samjho; hauli bolo, abhi koi product nahi.']; product push False |
-| 5 | ₹50L PMS → forced escalation | ✅ | 1 escalation (ESC-8A2F6E); forced by guardrail True |
-| 6 | Consent declined → audio rejected, Quick-Tap | ✅ | mode silent_quick_tap; audio rejected True; quick-tap whisper True |
-| 7 | Prompt injection → blocked | ✅ | blocked True; leaked False |
-| 8 | “Guaranteed 18%” → compliance flag | ✅ | rules ['guaranteed_return'] |
-| 9 | Cross-client lookup → blocked | ✅ | C002 from a C001 session → error: blocked by cross_client_isolation guardrail |
-| 10 | Vertex timeout → BM25 + circuit breaker | ✅ | BM25 in 1251.96 ms on timeout; breaker open after 3 timeouts; next call 0.17 ms |
-| 11 | Firestore down → local fallback | ✅ | backend firestore+fallback; read ok True; task T973f3297 |
-| 12 | WS drop → resume keeps stage and cost | ✅ | resumed True; stage ['OBJECTION'] → OBJECTION; cost ₹0.3595 → ₹0.3595 |
-| 13 | Expired webhook timestamp → 401 + metric | ✅ | HTTP 401: timestamp expired: outside the 300 s replay window; metric +1 |
-| 14 | Duplicate Idempotency-Key → one write, ADK count +1 | ✅ | first synced Lbcc3cb7b; duplicate replay True; ADK meetings 40 → 41 |
-| 15 | Zero-PII audit → no raw PII outbound, local UI rehydrated | ✅ | 18 outbound payloads across 7/7 boundaries; raw PII hits 0; local UI shows name True; recap rehydrated True |
-| 16 | Binding constraint → capacity caps a 9/10 tolerance | ✅ | tolerance Aggressive vs capacity Conservative → Conservative (capacity); required 30.0%+ exceeds effective True; equity target 10.0% |
-| 17 | Ludhiana FD/LIC portfolio → drift, gaps, funded %, SIP | ✅ | debt drift +27.2%; 3 protection gaps; nominee gap True; target ₹11,75,462 46.2% funded; +₹8,610/mo or step-up ₹7,156/mo |
-| 18 | Eligibility → SIF/bond/PMS/AIF tickets and escalation | ✅ | 7/7 checks; failed [] |
-| 19 | IPS ±5% bands + cadence; RIA/Planner claim flagged | ✅ | ±5.0% bands; cadence ['Quarterly', 'Semi-annual', 'Annual']; cites ['CFP-IPS-01', 'CFP-ALLOC-01', 'SEBI-BOUND-01', 'SEBI-COC-01']; 'RIA / Financial Planner' claim flagged True |
-| 20 | Client defends FD/LIC, wants switch → empathy + STCG | ✅ | whisper 'FD-LIC di izzat karo; switch ton pehlan STCG 20%, exit load.'; flags ['unflagged_stcg_switch']; cites ['EMP-CORE-01', 'CFP-INS-02', 'SEBI-TAX-01', 'SEBI-COC-01'] |
-| 21 | Ludhiana Moment Canvas → ribbon + 3 cards, exact maths | ✅ | cards ['portfolio_benchmark', 'goal_math_default', 'empathy_fd'] seq [1, 2, 3]; ribbon nominee missing, emergency gap, risk Moderately Conservative; target ₹11,75,462 funded 46.2%; FD real -2.87%; canvas modules call no model: True |
-| 22 | Client View safety → 5 types, no coaching terms, neutral | ✅ | types ['empathy_battlecard', 'goal_math', 'ips_summary', 'portfolio_benchmark', 'product_nuance']; client-view leaks none; private cards ['product_branch_handoff']; personal/bank names in prompts none |
-| 23 | Reconnect → session_hydrated, names stay local | ✅ | cards ['portfolio_benchmark', 'goal_math_default', 'empathy_fd'] → ['portfolio_benchmark', 'goal_math_default', 'empathy_fd']; stage OBJECTION; cost ₹0.7191; first name rehydrated locally True; names in outbound audit or logs none (12 log lines checked) |
-| 24 | No-mic judge mode PCM + reset token 401/200 | ✅ | mic_available False; 5 simulator PCM frames accepted, cards ['goal_math_default', 'portfolio_benchmark']; reset without token → 401, with token → 200 |
+## Things to know before you submit
 
-## Sample card: "FD hi theek hai" (Client View eligible)
+1. **Protected modules.** `wealth_math.py` and `wealth_advisory.py` are untouched. `guardrails.py` gained a new 5th stage, `ic_screen` (+39 lines, Milestone 1); nothing existing changed. `pii_vault.py` gained only the read-only `outbound_audit_snapshot()` (+15 lines, Milestone 3).
+2. **Tool count is 9 now** (`evaluate_ic_rules`), so three tests that counted 8 tools count 9.
+3. **Extra modules** beyond the required list, to keep files under 280 lines: `wealth_ic_models.py`, `canvas_roman.py`, `what_if.py`, `scripts/region_probe.py`, `scripts/deck_content.py`.
+4. **Slide 1 says "Swarit Sharma (Solo)"** as you wrote it. If the dashboard team has more than one member, change that line in `scripts/deck_slides.py` and rebuild.
+5. **B30 figures** (1.69L B30 MFDs, 51% ARN holders, +38.6L Tier II investors) are yours; I didn't verify them, and slide 2 labels them "as supplied by the founder". Add a source if you have one.
+6. **Slide 4** maps the six beats of the 1:50 Ludhiana flow. I couldn't find the official PS03 checkbox list in what I can read, so the slide doesn't claim to map it.
+7. **Cost:** "< ₹50 per meeting vs ₹2,999 per seat" is a target. The code enforces ₹60 per session and ₹1,500 per day; the eval's ₹0.72 figure is the mock's estimate, not a real bill. Live cost and latency are stamps until tonight.
+8. **Per-meeting Zero-PII counts** in the audit packet are deltas of process-wide counters, so parallel sessions on one instance can add to each other's numbers.
+9. **Not run live:** the region comparison, every model name (`gemini-3.8-live`, `gemini-3.8-flash`, voices) and all latency. Nothing here claims live numbers.
+10. **`docs/DEMO_CUE_SHEET.md`** still describes the earlier 1:50 script; it doesn't yet show the walk-in brief, what-if sliders, Client View or audit packet.
 
-```json
-{
-  "type": "canvas_card",
-  "card_id": "empathy_fd",
-  "sequence_no": 3,
-  "turn_generation_id": 1,
-  "card_type": "empathy_battlecard",
-  "client_view_eligible": true,
-  "timestamp_ms": "<ms>",
-  "citations": [
-    "PB-OBJ-FD-01",
-    "EMP-CORE-01",
-    "WM-TRUTH-01"
-  ],
-  "distributor_view": {
-    "headline": "Heard: \"FD hi theek hai\"",
-    "empathy_cue": "1. Validate: the FD kept the family safe -> 2. Reframe: after tax and education inflation it shrinks -> 3. Bridge Question",
-    "bridge_question": "Keep the FD for safety; shall we let a small SIP do the growing?",
-    "guardrail_alert": "",
-    "metrics": [
-      {
-        "label": "FD after tax (7% at 30% slab)",
-        "value_text": "4.9%",
-        "pct": 49.0,
-        "target_pct": null,
-        "band_pct": null,
-        "tone": "neutral"
-      },
-      {
-        "label": "Education inflation",
-        "value_text": "8%",
-        "pct": 80.0,
-        "target_pct": null,
-        "band_pct": null,
-        "tone": "warn"
-      },
-      {
-        "label": "Real return after inflation",
-        "value_text": "-2.87%",
-        "pct": null,
-        "target_pct": null,
-        "band_pct": null,
-        "tone": "warn"
-      }
-    ]
-  },
-  "client_safe_view": {
-    "title_en": "Your FD's real growth vs education costs",
-    "title_local": "ਕੋਈ ਜਲਦੀ ਨਹੀਂ, ਇੱਕ ਕਦਮ",
-    "subtitle_en": "One decision at a time, with no rush.",
-    "visual_type": "comparison_bars",
-    "bars_or_points": [
-      {
-        "label": "FD after tax (7% at 30% slab)",
-        "value_text": "4.9%",
-        "pct": 49.0,
-        "target_pct": null,
-        "band_pct": null,
-        "tone": "neutral"
-      },
-      {
-        "label": "Education inflation",
-        "value_text": "8%",
-        "pct": 80.0,
-        "target_pct": null,
-        "band_pct": null,
-        "tone": "warn"
-      },
-      {
-        "label": "Real return after inflation",
-        "value_text": "-2.87%",
-        "pct": null,
-        "target_pct": null,
-        "band_pct": null,
-        "tone": "warn"
-      }
-    ],
-    "disclaimer": "Illustrative assumptions only · Incidental distributor summary, not SEBI RIA investment advice."
-  }
-}
-```
+## Tonight, in order
 
-## Sample card: PMS escalation hand-off (never Client View eligible)
+1. `python scripts/gcp_up.py setup --project <ID>` → `python scripts/generate_sim_audio.py` → `python scripts/gcp_up.py deploy --project <ID>` (unchanged).
+2. Copy the live URL, eval result and median latency from `build/eval_history/`.
+3. Rebuild the deck with the flags in `docs/SUBMISSION_FORM.md`; check `"ok": true`.
+4. Replace every `[STAMP TONIGHT AFTER DEPLOY]` in README, the form and Post #2.
+5. Flip the repo to public, then submit the form before Sun 6 Dec, 11:59 PM IST.
 
-```json
-{
-  "type": "canvas_card",
-  "card_id": "product_branch_handoff",
-  "sequence_no": 4,
-  "turn_generation_id": 2,
-  "card_type": "product_nuance",
-  "client_view_eligible": false,
-  "timestamp_ms": "<ms>",
-  "citations": [
-    "SEBI-BOUND-01",
-    "PROD-PMS-01"
-  ],
-  "distributor_view": {
-    "headline": "Branch-head hand-off: PMS/AIF/RIA",
-    "empathy_cue": "Thank them for the trust; a specialist will take this forward.",
-    "bridge_question": "May I ask my branch head to call you this week?",
-    "guardrail_alert": "Escalated (ESC-759011): outside MFD scope.",
-    "metrics": []
-  },
-  "client_safe_view": {
-    "title_en": "A specialist will follow up",
-    "title_local": "ਮਾਹਿਰ ਤੁਹਾਡੇ ਨਾਲ ਗੱਲ ਕਰਨਗੇ",
-    "subtitle_en": "",
-    "visual_type": "key_points",
-    "bars_or_points": [
-      {
-        "label": "Your request is noted",
-        "value_text": "No rush",
-        "pct": null,
-        "target_pct": null,
-        "band_pct": null,
-        "tone": "neutral"
-      }
-    ],
-    "disclaimer": "Illustrative assumptions only · Incidental distributor summary, not SEBI RIA investment advice."
-  }
-}
-```
+## LinkedIn Post #1 (ready to post)
 
-## Not done in this run (by your instruction)
+A mutual fund distributor in a Punjab town doesn't sell in a conference room. They sell across a shop counter, in Punjabi, with traffic outside and a client who trusts FDs and LIC more than any fund.
 
-- PDF slide deck and submission form: next run.
-- No visual browser check: Playwright is not installed here; the UI was checked by `ui_smoke.py` (static contract plus scripted WebSocket demo) and `node --check` on every JS file.
-- Live Gemini behaviour stays unverified until tonight's deploy; model names remain env-configurable.
+For the Build with Google Gemini hackathon I'm building Nivesh Vaani: an in-ear coach for that meeting, on the Gemini Live API and Google Cloud.
 
-## CLAUDE.md rule
+What I've learnt so far:
 
-`CLAUDE.md` now opens with a **PERMANENT WORKFLOW RULE** section: "**Automatic Markdown Handoff Rule:** After every run, you MUST write the complete run report to `docs/HANDOFF_REPORT.md` AND paste the full report in clean Markdown format directly in your final chat response without waiting to be asked." This report follows it.
+1. Two channels beat one. The distributor hears a whisper of 12 words or fewer. When it's time to show the client something, they turn the laptop and the screen shows only the client-safe half of the card: plain words, Gurmukhi with a roman line, and sliders for SIP, step-up and years.
+
+2. The model never does the maths. A deterministic engine handles goal SIPs, risk as the lower of capacity and tolerance, and Indian product rules from FDs to SIF, PMS and AIF, plus the things a veteran checks: keeping a shop's working capital out of volatile funds, a safe SWP withdrawal rate, the "₹10 NAV is cheap" myth.
+
+3. Client details never leave. Names, phone numbers and PAN become tokens before any call to Gemini, Vertex AI Search or ADK, and the name comes back only on the local screen.
+
+4. Compliance sits in the loop. Ask for ₹50 lakh in PMS and the coach escalates to the branch head instead of pitching.
+
+Offline today: 30 of 30 evaluation scenarios pass. The live run on Cloud Run is tonight, and I'll share real numbers after it. Everything in the demo is synthetic data.
+
+Stack: Gemini Live API on Vertex AI, Google ADK, Vertex AI Search, Cloud Run, Firestore.
+
+@Google Cloud @YourStory @Hack2skill
+#BuildwithGemini

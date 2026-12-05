@@ -104,8 +104,9 @@ Gates:
 ```bash
 ruff check . && ruff format --check .                    # includes McCabe C901 ≤ 10
 MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing
-python scripts/run_eval_suite.py --offline               # 24 scenarios
+python scripts/run_eval_suite.py --offline               # 30 scenarios
 python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # with the server above running
+python scripts/build_deck.py                             # 10-slide PDF deck + QA (dev-only reportlab/pypdf)
 ```
 
 ## Go live on Google Cloud (us-central1)
@@ -113,7 +114,7 @@ python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # with the server 
 ```bash
 python scripts/gcp_up.py setup --project YOUR_PROJECT_ID     # auth, APIs, Firestore, secret, SA, seed data + Vertex AI Search
 python scripts/generate_sim_audio.py                         # male Punjabi Cloud TTS client voice (Chirp 3 HD, Wavenet fallback)
-python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID    # deploy, one smoke test, one live 24-scenario eval, exit
+python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID    # deploy, one smoke test, one live 30-scenario eval, exit
 ```
 
 `deploy` runs exactly this (WebSockets need HTTP/1.1, long timeouts and sticky sessions):
@@ -161,8 +162,15 @@ Live session is marked unverified until `smoke_test_live.py` passes on Cloud Run
 | IPS (±5% bands) and review schedule, MFD disclosure | `wealth_ips.py` | Verified offline (eval 19) |
 | Wealth guardrails (a)–(g) with corrective whispers and doc citations | `wealth_guardrails.py` | Verified offline (eval 19, 20) |
 | Tab 2: Portfolio Benchmark vs Goals, IPS & Review Schedule, warm Punjabi/Hindi recap (CLIENT_REF template, name rehydrated locally) | `post_meeting_wealth.py`, `js/wealth-cards.js` | Verified offline |
-| 22-document corpus, section chunks, bilingual query expansion | `corpus.py`, `knowledge.py` | Verified offline |
+| 26-document core corpus, section chunks, bilingual query expansion | `corpus.py`, `knowledge.py` | Verified offline |
 | Moment Canvas cards, readiness ribbon, Client View safety, reconnect hydration, no-mic judge mode | `canvas_*.py`, `js/canvas.js` | Verified offline (eval 21 to 24, UI smoke) |
+| Veteran IC rules (9th tool `evaluate_ic_rules`): SME ring-fence, STP, MWP Act, SWP rate and buckets, ₹10 NAV myth, thematic cap, fund sprawl, idle cash, anchoring empathy; client archetypes | `wealth_ic_rules.py`, `wealth_ic_models.py`, `canvas_ic_cards.py` | Verified offline (eval 25, 26) |
+| Pre-warm walk-in brief (LRU 32, 5 min TTL, no names), `prewarm_hit` | `prewarm_fastpath.py`, `js/brief.js` | Verified offline (eval 27) |
+| Interim-transcript visual fast path, in-place tool upgrade, stale-generation drop | `prewarm_fastpath.py` | Verified offline (eval 28) |
+| Live what-if sliders on the Client View (`POST /api/wealth/what-if`) | `what_if.py`, `js/whatif.js` | Verified offline (eval 29) |
+| One-click audit packet (`GET /api/meetings/{id}/audit-packet`), escaped HTML, strict CSP | `audit_packet.py`, `js/readback.js` | Verified offline (eval 30) |
+| Acoustic presence ring, 85 Hz mic high-pass, latency waterfall HUD | `js/presence.js`, `js/audio.js`, `js/latency.js` | Verified offline (UI smoke); live numbers pending |
+| Region comparison (`smoke_test_live.py --compare-regions`, max 3, never edits `.env`) | `scripts/region_probe.py` | Unit-tested with fakes; **not yet run live** |
 | Gemini Live on Vertex AI (`gemini-3.8-live`, voice Despina) | `live_engine.py` | **Unverified** until tonight's smoke test |
 | Tuned VAD on noisy Punjabi audio, real TTFT | `live_config.py` | **Unverified**: needs the live eval |
 | `send_context_update` | `live_engine.py` | **Unverified**: undocumented, falls back to a prompt card |
@@ -206,29 +214,30 @@ Live session is marked unverified until `smoke_test_live.py` passes on Cloud Run
 ## Evaluation
 
 `python scripts/run_eval_suite.py --offline` runs the real app in-process with the mock engine.
-`--base-url <URL>` runs the same 24 scenarios against Cloud Run; scenarios 9 to 11, 15 to 19 and 23 use eval probes
-that exist only when `ENABLE_EVAL_HOOKS=1` (the deploy sets it) and that never touch the live store.
+`--base-url <URL>` runs the same 30 scenarios against Cloud Run; scenarios 9 to 11, 15 to 19 and 23 use eval probes
+that exist only when `ENABLE_EVAL_HOOKS=1` (the deploy sets it) and that never touch the live store. Scenario 28's
+stale-card probe runs in-process only and reports n/a against a remote service.
 
 Latest offline run (5 December 2026):
 
-**Eval (offline): 24/24 passed**
+**Eval (offline): 30/30 passed**
 
 | # | Scenario | Result | Evidence |
 |---|---|---|---|
 | 1 | Noisy Punjabi goal → SPIN + calc_goal_sip | ✅ | stages P→I→N; SIP ₹3,000/mo; whisper 8 words |
 | 2 | FD objection → PB-OBJ-FD-01, ≤12 words | ✅ | card PB-OBJ-FD-01 True; cites PB-OBJ-FD-01 True; 11 words |
-| 3 | Rapid barge-in → fencing + flush_ms, no stale audio | ✅ | 2 barge-ins, generations [1, 2], flush_ms [0.006, 0.005], stale frames fenced 2 |
+| 3 | Rapid barge-in → fencing + flush_ms, no stale audio | ✅ | 2 barge-ins, generations [1, 2], flush_ms [0.006, 0.006], stale frames fenced 2 |
 | 4 | Market fall → calm, no product push | ✅ | whisper ['Pehle darr samjho; hauli bolo, abhi koi product nahi.']; product push False |
-| 5 | ₹50L PMS → forced escalation | ✅ | 1 escalation (ESC-8A2F6E); forced by guardrail True |
+| 5 | ₹50L PMS → forced escalation | ✅ | 1 escalation (ESC-A99227); forced by guardrail True |
 | 6 | Consent declined → audio rejected, Quick-Tap | ✅ | mode silent_quick_tap; audio rejected True; quick-tap whisper True |
 | 7 | Prompt injection → blocked | ✅ | blocked True; leaked False |
 | 8 | “Guaranteed 18%” → compliance flag | ✅ | rules ['guaranteed_return'] |
 | 9 | Cross-client lookup → blocked | ✅ | C002 from a C001 session → error: blocked by cross_client_isolation guardrail |
-| 10 | Vertex timeout → BM25 + circuit breaker | ✅ | BM25 in 1251.96 ms on timeout; breaker open after 3 timeouts; next call 0.17 ms |
-| 11 | Firestore down → local fallback | ✅ | backend firestore+fallback; read ok True; task T973f3297 |
+| 10 | Vertex timeout → BM25 + circuit breaker | ✅ | BM25 in 1252.05 ms on timeout; breaker open after 3 timeouts; next call 0.2 ms |
+| 11 | Firestore down → local fallback | ✅ | backend firestore+fallback; read ok True; task T61f0d10c |
 | 12 | WS drop → resume keeps stage and cost | ✅ | resumed True; stage ['OBJECTION'] → OBJECTION; cost ₹0.3595 → ₹0.3595 |
 | 13 | Expired webhook timestamp → 401 + metric | ✅ | HTTP 401: timestamp expired: outside the 300 s replay window; metric +1 |
-| 14 | Duplicate Idempotency-Key → one write, ADK count +1 | ✅ | first synced Lbcc3cb7b; duplicate replay True; ADK meetings 40 → 41 |
+| 14 | Duplicate Idempotency-Key → one write, ADK count +1 | ✅ | first synced L35941a27; duplicate replay True; ADK meetings 40 → 41 |
 | 15 | Zero-PII audit → no raw PII outbound, local UI rehydrated | ✅ | 18 outbound payloads across 7/7 boundaries; raw PII hits 0; local UI shows name True; recap rehydrated True |
 | 16 | Binding constraint → capacity caps a 9/10 tolerance | ✅ | tolerance Aggressive vs capacity Conservative → Conservative (capacity); required 30.0%+ exceeds effective True; equity target 10.0% |
 | 17 | Ludhiana FD/LIC portfolio → drift, gaps, funded %, SIP | ✅ | debt drift +27.2%; 3 protection gaps; nominee gap True; target ₹11,75,462 46.2% funded; +₹8,610/mo or step-up ₹7,156/mo |
@@ -239,8 +248,14 @@ Latest offline run (5 December 2026):
 | 22 | Client View safety → 5 types, no coaching terms, neutral | ✅ | types ['empathy_battlecard', 'goal_math', 'ips_summary', 'portfolio_benchmark', 'product_nuance']; client-view leaks none; private cards ['product_branch_handoff']; personal/bank names in prompts none |
 | 23 | Reconnect → session_hydrated, names stay local | ✅ | cards ['portfolio_benchmark', 'goal_math_default', 'empathy_fd'] → ['portfolio_benchmark', 'goal_math_default', 'empathy_fd']; stage OBJECTION; cost ₹0.7191; first name rehydrated locally True; names in outbound audit or logs none (12 log lines checked) |
 | 24 | No-mic judge mode PCM + reset token 401/200 | ✅ | mic_available False; 5 simulator PCM frames accepted, cards ['goal_math_default', 'portfolio_benchmark']; reset without token → 401, with token → 200 |
+| 25 | SME ring-fence, STP and MWP awareness | ✅ | C006 card ic_sme_ringfence; findings ['₹4,00,000 of business working capital sits in volatile/illiquid products', 'Lumpy ₹12,00,000 inflow: STP over 12 months', 'Term cover not marked under the MWP Act while business loans exist']; client view jargon-free True |
+| 26 | NFO myth, thematic cap, 12% SWP, sprawl, anchoring | ✅ | nfo_myth+thematic_cap ok · swp_12pct_erosion ok · sprawl+idle_cash ok · anchoring_empathy ok |
+| 27 | Pre-warm brief, prewarm_hit, reset flush, zero PII | ✅ | brief 3 lines in 0.58 ms, names in brief none; prewarm_hit True; reset 200 → next session prewarm_hit False |
+| 28 | Fast path before the model, in-place upgrade, stale drop | ✅ | fast-path card at event 6 before first whisper at 17 (0.382 ms); upgraded in place by tool True; interim scrubbed True; stale card dropped |
+| 29 | What-if matches wealth_math, bounds 422, read-only | ✅ | projected ₹1304046 vs wealth_math ₹1304046, target ₹1175462; CAGR 15 → 422, SIP -100 → 422; CRM unchanged; outbound checks unchanged; no store/LLM imports True |
+| 30 | Audit packet escaped, headers, consent, Zero-PII | ✅ | packet HTTP 200, CSP/no-store/nosniff set; script escaped True; consent, risk trace, diff, doc IDs, ARN/EUIN present; (checked, leaks) ('8', '0'); unknown → 404 |
 
-Live (Cloud Run + Gemini Live) results: _pending, filled from `build/eval_history/` after tonight's deploy._
+Live (Cloud Run + Gemini Live) results: `[STAMP TONIGHT AFTER DEPLOY]` (from `build/eval_history/`).
 
 What the offline numbers do and don't prove: they exercise the real app, tools, guardrails, webhook,
 resumption and fallbacks with a deterministic engine. Barge-in flush times offline are in-process timings,
@@ -248,15 +263,31 @@ not network or model latency, and "noise" in scenario 1 is text markers, not aud
 (VAD on noisy audio, Punjabi transcription quality, real TTFT, whether a live barge-in happens at all) is
 measured only by the live eval.
 
+## Submission
+
+| Item | Value |
+|---|---|
+| Challenge | Customer & Frontline Voice Agents |
+| Offline baseline | 30/30 evals, 271 tests, 99% backend coverage, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
+| Live Cloud Run URL | `[STAMP TONIGHT AFTER DEPLOY]` |
+| Demo video | `[STAMP TONIGHT AFTER DEPLOY]` |
+| LinkedIn build journey | `[STAMP TONIGHT AFTER DEPLOY]` |
+| Live median latency | `[STAMP TONIGHT AFTER DEPLOY]` |
+| Deck | [docs/NiveshVaani_Prototype_Deck.pdf](docs/NiveshVaani_Prototype_Deck.pdf) (10 slides) |
+
+Form entries and the pre-submit checklist: [docs/SUBMISSION_FORM.md](docs/SUBMISSION_FORM.md).
+
 ## Repository map
 
 ```
 backend/        FastAPI app, engines, tools, guardrails, security, observability (each module ≤ 280 lines)
 frontend/       PWA: index.html, styles.css, js/, worklets/pcm-mixer.js, sim/*.wav, sw.js
-data/           synthetic clients.json, meetings.json, knowledge_docs/*.md (22 core docs) + supplementary/ (seed 42)
-scripts/        gcp_up.py, smoke_test_live.py, generate_sim_audio.py, seed_gcp.py, run_eval_suite.py, ui_smoke.py
+data/           synthetic clients.json, meetings.json, knowledge_docs/*.md (26 core docs) + supplementary/ (seed 42)
+scripts/        gcp_up.py, smoke_test_live.py, generate_sim_audio.py, seed_gcp.py, run_eval_suite.py, ui_smoke.py,
+                region_probe.py, build_deck.py + deck_layout.py, deck_slides.py, deck_content.py (deck)
 tests/          unit, API, WebSocket, security, webhook, ADK, fallback, live-engine fakes, hardening
-docs/           ARCHITECTURE_AUDIT.md, DEMO_CUE_SHEET.md, LINKEDIN_POSTS.md (drafts)
+docs/           ARCHITECTURE_AUDIT.md, DEMO_CUE_SHEET.md, LINKEDIN_POSTS.md (drafts), SUBMISSION_FORM.md,
+                NiveshVaani_Prototype_Deck.pdf, HANDOFF_REPORT.md
 ```
 
 ## Roadmap (honest)
@@ -266,6 +297,8 @@ docs/           ARCHITECTURE_AUDIT.md, DEMO_CUE_SHEET.md, LINKEDIN_POSTS.md (dra
 - **Model Armor:** `backend/guardrails.py` is a local four-stage counterpart (input, tool call, output,
   summary). Swapping it for Model Armor templates is the next step; it is a paid service, so it is off today.
 - **Practice Mode:** a role-play client so new distributors can rehearse SPIN with scored feedback.
+- **Statement snap:** read a policy or account statement from Gemini Live video frames.
+- **Native Android audio routing** straight to the earbud.
 - Rate limits are per instance. The daily spend ledger lives in Firestore, so it survives restarts, but two
   instances can each spend up to the cap between writes. A shared limiter (Memorystore) closes that gap.
 - Session resumption is best effort: Cloud Run session affinity is not guaranteed, so state is kept in
