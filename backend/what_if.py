@@ -6,13 +6,14 @@ answer is illustrative: a constant assumed CAGR, inflation applied to today's co
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend.wealth_math import (
     _step_up_factor,
     calc_inflation_adjusted_corpus,
+    calc_post_tax_real_return,
     calc_required_monthly_sip,
     calc_step_up_sip,
     future_value,
@@ -28,6 +29,22 @@ class WhatIfRequest(BaseModel):
     step_up_pct: float = Field(default=0.0, ge=0, le=20)
     expected_cagr_pct: float = Field(default=12.0, ge=6, le=14)
     existing_earmarked_inr: float = Field(default=0.0, ge=0, le=500_000_000)
+    tax_slab_pct: Literal[0, 10, 20, 30] = 30  # illustrative marginal slab for FD maths
+    fd_rate_pct: float = Field(default=7.0, ge=5, le=8.5)
+
+
+def fd_comparison(req: WhatIfRequest) -> dict[str, Any]:
+    """What the same money earns in an FD after tax and inflation (Fisher, deterministic)."""
+    post = round(req.fd_rate_pct * (1 - req.tax_slab_pct / 100), 2)
+    real = calc_post_tax_real_return(req.fd_rate_pct, req.tax_slab_pct, req.inflation_pct)
+    return {
+        "fd_rate_pct": req.fd_rate_pct,
+        "tax_slab_pct": req.tax_slab_pct,
+        "fd_post_tax_pct": post,
+        "fd_real_return_pct": real,
+        "formula": f"FD {req.fd_rate_pct:g}% × (1 − {req.tax_slab_pct}% tax) = {post:g}% → "
+        f"{real:+g}% real after {req.inflation_pct:g}% inflation",
+    }
 
 
 def _projection(req: WhatIfRequest, step_up_pct: float) -> int:
@@ -49,11 +66,14 @@ def what_if(req: WhatIfRequest) -> dict[str, Any]:
         note = "This SIP reaches the goal."
     else:
         note = "Still short: raise the SIP, add a step-up or extend the horizon."
+    funded = projected / target if target else 0.0
     return {
         "target_inr": target,
         "projected_corpus_inr": projected,
         "flat_projection_inr": flat,
-        "funded_pct": round(min(projected / target * 100, 999.0), 1) if target else 0.0,
+        "funded_pct": round(min(funded * 100, 999.0), 1),
+        "funded_ratio": round(min(funded, 9.99), 3),
+        "fd": fd_comparison(req),
         "gap_inr": max(0, target - projected),
         "required_flat_sip_inr": calc_required_monthly_sip(*args),
         "required_step_up_sip_inr": calc_step_up_sip(*args, step_up_pct=req.step_up_pct or 10.0),
@@ -63,6 +83,7 @@ def what_if(req: WhatIfRequest) -> dict[str, Any]:
             "expected_cagr_pct": req.expected_cagr_pct,
             "inflation_pct": req.inflation_pct,
             "step_up_pct": req.step_up_pct,
+            "tax_slab_pct": req.tax_slab_pct,
         },
         "engine": "wealth_math",
         "illustrative": True,

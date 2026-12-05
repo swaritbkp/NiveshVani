@@ -64,7 +64,7 @@ CLIENT_POINTS = {
     "disposition": [
         "What we paid is history; the goal ahead decides",
         "Tax and exit charges are checked before any change",
-        "No rush: one decision at a time",
+        "One clear step at a time",
     ],
     "swp": [
         "Two to three years of income kept in steady funds",

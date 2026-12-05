@@ -5,7 +5,7 @@ from __future__ import annotations
 
 ROMAN: dict[str, str] = {
     # Punjabi (Gurmukhi)
-    "ਕੋਈ ਜਲਦੀ ਨਹੀਂ, ਇੱਕ ਕਦਮ": "Koi jaldi nahin, ikk kadam",
+    "ਪਹਿਲਾ ਛੋਟਾ ਕਦਮ": "Pehla chhota kadam",
     "ਜਾਣਨ ਯੋਗ ਗੱਲਾਂ": "Jaanan yog gallan",
     "ਮਾਹਿਰ ਤੁਹਾਡੇ ਨਾਲ ਗੱਲ ਕਰਨਗੇ": "Maahir tuhade naal gall karange",
     "ਤੁਹਾਡੀ ਯੋਜਨਾ ਅਤੇ ਸਮੀਖਿਆ": "Tuhadi yojana ate samikhia",
@@ -17,7 +17,7 @@ ROMAN: dict[str, str] = {
     "ਯੂਨਿਟ ਦੀ ਕੀਮਤ ਤੇ ਮੁੱਲ": "Unit di keemat te mull",
     "ਘੱਟ ਫ਼ੰਡ, ਸਾਫ਼ ਤਸਵੀਰ": "Ghatt fund, saaf tasveer",
     # Hindi (Devanagari)
-    "कोई जल्दी नहीं, एक कदम": "Koi jaldi nahin, ek kadam",
+    "पहला छोटा कदम": "Pehla chhota kadam",
     "जानने योग्य बातें": "Jaanne yogya baatein",
     "विशेषज्ञ आपसे बात करेंगे": "Visheshagya aapse baat karenge",
     "आपकी योजना और समीक्षा": "Aapki yojana aur sameeksha",

@@ -108,7 +108,12 @@
         "current_monthly_sip_inr": 8000
       }
     ],
-    "client_archetype": "sme_business_owner"
+    "client_archetype": "sme_business_owner",
+    "tax_slab_pct": 30,
+    "prior_notes": [
+      "Cash flow is seasonal; keep business and family money apart.",
+      "Nominee pending."
+    ]
   },
   {
     "client_id": "C002",
@@ -128,7 +133,7 @@
     "monthly_expenses_inr": 45000.0,
     "monthly_emi_inr": 15000,
     "liquid_emergency_inr": 45000,
-    "liabilities_inr": 0,
+    "liabilities_inr": 720000,
     "term_cover_inr": 10000000,
     "health_cover_inr": 0,
     "dependents": 2,
@@ -147,6 +152,11 @@
         "label": "Equity fund",
         "current_value_inr": 400000,
         "earmarked_goal": "Child education"
+      },
+      {
+        "instrument_type": "cash",
+        "label": "Savings account",
+        "current_value_inr": 45000
       }
     ],
     "goals": [
@@ -159,7 +169,12 @@
         "current_monthly_sip_inr": 2000
       }
     ],
-    "client_archetype": "salaried_affluent"
+    "client_archetype": "salaried_affluent",
+    "tax_slab_pct": 20,
+    "prior_notes": [
+      "Salaried, reviews once a year; asks about Direct vs Regular.",
+      "Nominee on file."
+    ]
   },
   {
     "client_id": "C003",
@@ -171,14 +186,14 @@
     "risk_profile": "Conservative",
     "occupation": "Retired clerk",
     "phone_masked": "XXXXXX1074",
-    "existing_fd_inr": 500000,
+    "existing_fd_inr": 4000000,
     "kyc_status": "KYC verified (synthetic)",
     "synthetic": true,
     "income_stability": "retired_pension",
-    "annual_income_inr": 600000,
-    "monthly_expenses_inr": 32000.0,
-    "monthly_emi_inr": 15000,
-    "liquid_emergency_inr": 32000,
+    "annual_income_inr": 300000,
+    "monthly_expenses_inr": 60000,
+    "monthly_emi_inr": 0,
+    "liquid_emergency_inr": 360000,
     "liabilities_inr": 0,
     "term_cover_inr": 0,
     "health_cover_inr": 1000000,
@@ -198,21 +213,37 @@
         "label": "Equity fund",
         "current_value_inr": 0,
         "earmarked_goal": "Child education"
+      },
+      {
+        "instrument_type": "bank_fd",
+        "label": "Retirement payout FD",
+        "current_value_inr": 3500000,
+        "earmarked_goal": "Monthly income"
+      },
+      {
+        "instrument_type": "cash",
+        "label": "Savings account",
+        "current_value_inr": 360000
       }
     ],
     "goals": [
       {
-        "name": "Child education",
-        "today_cost_inr": 1500000,
-        "years": 8,
-        "inflation_pct": 8,
+        "name": "Medical reserve",
+        "today_cost_inr": 500000,
+        "years": 5,
+        "inflation_pct": 10,
         "priority": 1,
-        "current_monthly_sip_inr": 3000
+        "current_monthly_sip_inr": 0
       }
     ],
     "client_archetype": "retiree_income",
     "swp_corpus_inr": 4000000,
-    "swp_monthly_need_inr": 40000
+    "swp_monthly_need_inr": 40000,
+    "tax_slab_pct": 0,
+    "prior_notes": [
+      "Needs monthly income; capital safety comes first.",
+      "Nominee pending."
+    ]
   },
   {
     "client_id": "C004",
@@ -251,6 +282,11 @@
         "label": "Equity fund",
         "current_value_inr": 0,
         "earmarked_goal": "Child education"
+      },
+      {
+        "instrument_type": "cash",
+        "label": "Savings account",
+        "current_value_inr": 408000
       }
     ],
     "goals": [
@@ -263,7 +299,12 @@
         "current_monthly_sip_inr": 2000
       }
     ],
-    "client_archetype": "salaried_affluent"
+    "client_archetype": "salaried_affluent",
+    "tax_slab_pct": 30,
+    "prior_notes": [
+      "Salaried, reviews once a year; asks about Direct vs Regular.",
+      "Nominee on file."
+    ]
   },
   {
     "client_id": "C005",
@@ -302,6 +343,11 @@
         "label": "Equity fund",
         "current_value_inr": 50000,
         "earmarked_goal": "Child education"
+      },
+      {
+        "instrument_type": "cash",
+        "label": "Savings account",
+        "current_value_inr": 588000
       }
     ],
     "goals": [
@@ -314,7 +360,12 @@
         "current_monthly_sip_inr": 5000
       }
     ],
-    "client_archetype": "first_time_b30"
+    "client_archetype": "first_time_b30",
+    "tax_slab_pct": 30,
+    "prior_notes": [
+      "First SIP conversation; prefers Punjabi, wants simple numbers.",
+      "Nominee pending."
+    ]
   },
   {
     "client_id": "C006",
@@ -359,6 +410,11 @@
         "label": "Small cap fund",
         "current_value_inr": 400000,
         "earmarked_goal": "Business working capital"
+      },
+      {
+        "instrument_type": "cash",
+        "label": "Savings account",
+        "current_value_inr": 390000
       }
     ],
     "goals": [
@@ -374,7 +430,12 @@
     "client_archetype": "sme_business_owner",
     "business_liabilities_inr": 1500000,
     "term_under_mwp": false,
-    "expected_lumpy_inflow_inr": 1200000
+    "expected_lumpy_inflow_inr": 1200000,
+    "tax_slab_pct": 20,
+    "prior_notes": [
+      "Cash flow is seasonal; keep business and family money apart.",
+      "Nominee on file."
+    ]
   },
   {
     "client_id": "C007",
@@ -393,14 +454,14 @@
     "annual_income_inr": 2400000,
     "monthly_expenses_inr": 50000,
     "monthly_emi_inr": 8000,
-    "liquid_emergency_inr": 780000,
+    "liquid_emergency_inr": 800000,
     "liabilities_inr": 300000,
     "term_cover_inr": 10000000,
     "health_cover_inr": 500000,
     "dependents": 3,
     "risk_tolerance_score": 7,
     "drawdown_comfort_pct": 5,
-    "equity_experience_years": 0,
+    "equity_experience_years": 3,
     "nominee_present": false,
     "existing_holdings": [
       {
@@ -470,7 +531,12 @@
         "current_monthly_sip_inr": 0
       }
     ],
-    "client_archetype": "salaried_affluent"
+    "client_archetype": "salaried_affluent",
+    "tax_slab_pct": 30,
+    "prior_notes": [
+      "Salaried, reviews once a year; asks about Direct vs Regular.",
+      "Nominee pending."
+    ]
   },
   {
     "client_id": "C008",
@@ -508,12 +574,17 @@
         "instrument_type": "mf_equity",
         "label": "Equity fund",
         "current_value_inr": 0,
-        "earmarked_goal": "Child education"
+        "earmarked_goal": "House down payment"
+      },
+      {
+        "instrument_type": "cash",
+        "label": "Savings account",
+        "current_value_inr": 390000
       }
     ],
     "goals": [
       {
-        "name": "Child education",
+        "name": "House down payment",
         "today_cost_inr": 1200000,
         "years": 5,
         "inflation_pct": 8,
@@ -521,7 +592,12 @@
         "current_monthly_sip_inr": 2000
       }
     ],
-    "client_archetype": "first_time_b30"
+    "client_archetype": "first_time_b30",
+    "tax_slab_pct": 20,
+    "prior_notes": [
+      "First SIP conversation; prefers Punjabi, wants simple numbers.",
+      "Nominee on file."
+    ]
   },
   {
     "client_id": "C009",
@@ -539,7 +615,7 @@
     "income_stability": "business_variable",
     "annual_income_inr": 1200000,
     "monthly_expenses_inr": 45000.0,
-    "monthly_emi_inr": 0,
+    "monthly_emi_inr": 15000,
     "liquid_emergency_inr": 360000,
     "liabilities_inr": 900000,
     "term_cover_inr": 5000000,
@@ -560,6 +636,11 @@
         "label": "Equity fund",
         "current_value_inr": 50000,
         "earmarked_goal": "Child education"
+      },
+      {
+        "instrument_type": "cash",
+        "label": "Savings account",
+        "current_value_inr": 360000
       }
     ],
     "goals": [
@@ -572,7 +653,12 @@
         "current_monthly_sip_inr": 5000
       }
     ],
-    "client_archetype": "sme_business_owner"
+    "client_archetype": "sme_business_owner",
+    "tax_slab_pct": 20,
+    "prior_notes": [
+      "Cash flow is seasonal; keep business and family money apart.",
+      "Nominee on file."
+    ]
   },
   {
     "client_id": "C010",
@@ -592,7 +678,7 @@
     "monthly_expenses_inr": 65000.0,
     "monthly_emi_inr": 15000,
     "liquid_emergency_inr": 195000,
-    "liabilities_inr": 0,
+    "liabilities_inr": 720000,
     "term_cover_inr": 0,
     "health_cover_inr": 0,
     "dependents": 1,
@@ -611,6 +697,11 @@
         "label": "Equity fund",
         "current_value_inr": 50000,
         "earmarked_goal": "Child education"
+      },
+      {
+        "instrument_type": "cash",
+        "label": "Savings account",
+        "current_value_inr": 195000
       }
     ],
     "goals": [
@@ -623,6 +714,11 @@
         "current_monthly_sip_inr": 0
       }
     ],
-    "client_archetype": "salaried_affluent"
+    "client_archetype": "salaried_affluent",
+    "tax_slab_pct": 20,
+    "prior_notes": [
+      "Salaried, reviews once a year; asks about Direct vs Regular.",
+      "Nominee on file."
+    ]
   }
 ]

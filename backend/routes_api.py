@@ -4,27 +4,31 @@ what-if, pre-warm, escalation, Branch Insights (ADK), demo reset and UI telemetr
 from __future__ import annotations
 
 import time
+from types import SimpleNamespace
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Path, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend import closure_engine as closure
 from backend import post_meeting as pm
 from backend.audit_packet import (
     PACKET_HEADERS,
     build_audit,
-    counter_delta,
     now_iso,
     render_audit_packet,
 )
 from backend.branch_insights_adk import answer_question
+from backend.client_summary import SUMMARY_HEADERS, render_client_summary
 from backend.config import Settings
+from backend.fairness_views import FAIRNESS_NOTE, TRUST_BANNER
 from backend.mock_crm_webhook import deliver
 from backend.observability import METRICS
-from backend.pii_vault import SessionVault, outbound_audit_snapshot
+from backend.pii_vault import AUDIT_SCOPE, SessionVault
 from backend.prewarm_fastpath import PREWARM, prewarm_client
 from backend.schemas import ApproveRequest, EscalateRequest, InsightsRequest, PostMeetingRequest
+from backend.session_controls import ControlsRequest, apply_controls
 from backend.what_if import WhatIfRequest, what_if
 
 router = APIRouter(prefix="/api")
@@ -51,6 +55,7 @@ async def ui_config(request: Request) -> dict[str, Any]:
         },
         "guardrails": ["prompt_injection", "sebi_mfd_boundary", "cross_client", "dpdp_consent"],
         "distributor": {"arn": s.distributor_arn, "euin": s.distributor_euin},
+        "fairness": {"trust_banner": TRUST_BANNER, "fairness_note": FAIRNESS_NOTE},
     }
 
 
@@ -65,7 +70,7 @@ async def clients(request: Request) -> list[dict[str, str]]:
 async def post_meeting(req: PostMeetingRequest, request: Request) -> dict[str, Any]:
     s, state = _settings(request), request.app.state
     vault = SessionVault()
-    before = outbound_audit_snapshot()
+    scope = AUDIT_SCOPE.set(vault)  # this draft's outbound checks only, not other sessions'
     record = await state.store.get_client(req.client_id)
     if record:
         vault.register_client(record)
@@ -74,9 +79,14 @@ async def post_meeting(req: PostMeetingRequest, request: Request) -> dict[str, A
         draft = await pm.build_draft(req, state.store, state.knowledge, s, highlights)
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
-    draft["audit"] = build_audit(
-        draft, req.session_id, counter_delta(before, outbound_audit_snapshot())
-    )
+    finally:
+        AUDIT_SCOPE.reset(scope)
+    draft["audit"] = build_audit(draft, req.session_id, dict(vault.outbound))
+    plan = closure.plan_for_draft(draft, closure.closure_for(req.session_id))
+    draft["closure_plan"] = plan
+    draft["whatsapp_recap"] = {
+        k: f"{v} {closure.recap_line(plan)}" for k, v in draft["whatsapp_recap"].items()
+    }
     return draft
 
 
@@ -88,6 +98,7 @@ async def approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
     key = req.idempotency_key or f"approve-{req.draft_id}"
     payload = pm.webhook_payload(draft, req.approved_by)
     payload["meeting"]["audit"] = {**draft.get("audit", {}), "approved_at": now_iso()}
+    payload["meeting"]["closure_plan"] = draft.get("closure_plan")
     ack = await deliver(_settings(request), payload, key, request.app.state.http_client_factory)
     return {"draft_id": req.draft_id, "idempotency_key": key, **ack}
 
@@ -102,6 +113,33 @@ async def audit_packet(
     if record is None:
         raise HTTPException(404, "meeting not found")
     return HTMLResponse(render_audit_packet(record), headers=PACKET_HEADERS)
+
+
+@router.get("/meetings/{record_id}/client-summary", response_class=HTMLResponse)
+async def client_summary(
+    request: Request, record_id: str = Path(pattern=r"^[A-Za-z0-9_-]{1,40}$")
+) -> HTMLResponse:
+    """Client Take-Home Sheet: the agreed plan, fairness note and risk line (escaped, no PII)."""
+    meetings = await request.app.state.store.list_meetings()
+    record = next((m for m in meetings if m.get("meeting_id") == record_id), None)
+    if record is None:
+        raise HTTPException(404, "meeting not found")
+    return HTMLResponse(render_client_summary(record), headers=SUMMARY_HEADERS)
+
+
+@router.post("/session/{session_id}/controls")
+async def session_controls(
+    req: ControlsRequest,
+    session_id: str = Path(pattern=r"^[A-Za-z0-9_-]{6,64}$"),
+) -> dict[str, Any]:
+    """Intensity, whisper feedback and Quick-Capture chips; chips need the live session."""
+    from backend.ws_handler import ACTIVE
+
+    rt = next((r for r in ACTIVE if r.ctx.session_id == session_id), None)
+    if req.capture and rt is None:
+        raise HTTPException(409, "Quick-Capture needs the live session")
+    ctx = rt.ctx if rt else SimpleNamespace(session_id=session_id, transcript=[])
+    return await apply_controls(rt, ctx, req)
 
 
 @router.post("/wealth/what-if")

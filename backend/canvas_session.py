@@ -28,6 +28,7 @@ from backend.canvas_cards import (
     ribbon_from_gaps,
 )
 from backend.canvas_ic_cards import ic_card
+from backend.fairness_views import with_trace
 from backend.observability import METRICS, get_logger, turn_id_var
 from backend.pii_vault import SessionVault, rehydrate_for_local_ui
 from backend.wealth_advisory import compute_risk_profile
@@ -46,6 +47,7 @@ TONE_RULES = tuple(
     for tone, pat in (("anxious", ANXIOUS), ("hesitant", HESITANT), ("calm", CALM))
 )
 Event = CanvasCardEvent | ReadinessRibbonEvent
+_SCALARS = ("ribbon", "tone", "goal", "risk", "capacity", "tolerance", "tax_slab")
 
 
 @dataclass
@@ -58,15 +60,18 @@ class CanvasState:
     tone: str = "calm"
     goal: dict[str, Any] | None = None
     risk: str = ""
+    capacity: str = ""
+    tolerance: str = ""
+    tax_slab: int = 30
     fastpath_at: dict[str, float] = field(default_factory=dict)  # card_id -> monotonic s
 
     def snapshot(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("seq", "cards", "ribbon", "tone", "goal", "risk")}
+        return {k: getattr(self, k) for k in ("seq", "cards", *_SCALARS)}
 
     @classmethod
     def restore(cls, data: dict[str, Any] | None) -> CanvasState:
         data = data or {}
-        state = cls(**{k: data[k] for k in ("seq", "ribbon", "tone", "goal", "risk") if k in data})
+        state = cls(**{k: data[k] for k in ("seq", *_SCALARS) if k in data})
         state.cards = list(data.get("cards", []))[-MAX_CARDS:]
         return state
 
@@ -105,7 +110,9 @@ def _ribbon_from_client(state: CanvasState, payload: dict[str, Any]) -> Readines
         p.dependents,
     )
     nominee_ok = p.nominee_present and all(h.nominee_present is not False for h in p.holdings)
-    state.risk = compute_risk_profile(p).effective
+    risk = compute_risk_profile(p)
+    state.risk, state.capacity, state.tolerance = risk.effective, risk.capacity, risk.tolerance
+    state.tax_slab = int(payload.get("tax_slab_pct", state.tax_slab))
     return ribbon_from_gaps(gaps, nominee_ok, state.risk, state.tone)
 
 
@@ -182,7 +189,7 @@ async def emit_ribbon(ctx: SessionContext, ribbon: dict[str, Any]) -> None:
 
 async def emit_card(ctx: SessionContext, card: CanvasCardEvent) -> None:
     state = ctx.canvas
-    body = card.model_dump()
+    body = with_trace(card, state).model_dump()
     same = ("client_view_eligible", "distributor_view", "client_safe_view", "source")
     old = next((c for c in state.cards if c["card_id"] == card.card_id), None)
     if old and all(old[k] == body[k] for k in same):

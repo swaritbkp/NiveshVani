@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 from collections import deque
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
@@ -19,6 +20,7 @@ from backend.observability import METRICS, get_logger
 
 log = get_logger("pii_vault")
 AUDIT: deque[dict[str, str]] = deque(maxlen=300)
+OUTBOUND_KEYS = ("outbound_api_calls_checked", "outbound_pii_leaks_detected", "pii_values_blocked")
 
 _ID_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("EMAIL", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
@@ -111,6 +113,7 @@ class SessionVault:
 
     raw_to_token: dict[str, str] = field(default_factory=dict)
     display: dict[str, str] = field(default_factory=dict)
+    outbound: dict[str, int] = field(default_factory=lambda: dict.fromkeys(OUTBOUND_KEYS, 0))
 
     def add(self, raw: str, token: str, shown: str = "") -> None:
         raw = str(raw or "").strip()
@@ -138,6 +141,17 @@ class SessionVault:
 
     def forbidden_values(self) -> list[str]:
         return sorted(self.raw_to_token, key=len, reverse=True)
+
+
+# The session whose outbound checks are being counted (set once per /ws/live task).
+AUDIT_SCOPE: ContextVar[SessionVault | None] = ContextVar("pii_audit_scope", default=None)
+
+
+def _tally(vault: SessionVault | None, key: str, n: int = 1) -> None:
+    """Count on the call's own vault and the bound session (each once): per-session audit."""
+    scope = AUDIT_SCOPE.get()
+    for v in {id(x): x for x in (vault, scope) if x is not None}.values():
+        v.outbound[key] += n
 
 
 def scrub_transcript_pii(text: str) -> str:
@@ -223,8 +237,11 @@ def assert_zero_pii_outbound(
     for hit in before:
         METRICS.inc("pii_blocked", boundary=boundary, kind=hit.split(":")[0])
     METRICS.inc("pii_outbound_checks_total", boundary=boundary)
+    _tally(session_vault, "outbound_api_calls_checked")
+    _tally(session_vault, "pii_values_blocked", len(before))
     if _hits(clean, forbidden):
         METRICS.inc("pii_leak_refused_total", boundary=boundary)
+        _tally(session_vault, "outbound_pii_leaks_detected")
         raise PiiLeakError(f"PII still present at {boundary}; payload refused")
     serialized = json.dumps(clean, ensure_ascii=False, default=str)
     AUDIT.append({"boundary": boundary, "payload": serialized[:4000]})

@@ -13,6 +13,7 @@ import secrets
 from pathlib import Path
 from typing import Any
 
+from backend.name_guard import find_blocked
 from backend.wealth_math import (
     calc_inflation_adjusted_corpus,
     calc_post_tax_real_return,
@@ -31,11 +32,14 @@ UNSAFE = (
     "objection",
     "churn",
     "escalation alert",
-    "axis",
-    "swarit",
-    "centricity",
 )
-NAMES = ("axis", "swarit", "centricity", "hdfc", "icici", "kotak", "yes bank")
+BASE_TYPES = (
+    "empathy_battlecard",
+    "goal_math",
+    "ips_summary",
+    "portfolio_benchmark",
+    "product_nuance",
+)
 MODEL_CLIENTS = ("genai", "live_engine", "httpx", "knowledge", "branch_insights", "vertex")
 
 
@@ -96,7 +100,7 @@ def _neutral_prompts() -> list[str]:
         json.dumps([str(v) for v in post_meeting.RECAP.values()], ensure_ascii=False),
     ]
     blob = " ".join(texts).lower()
-    return [n for n in NAMES if n in blob]
+    return find_blocked(blob)
 
 
 def s22_client_view_safety(d: Any) -> Result:
@@ -113,7 +117,7 @@ def s22_client_view_safety(d: Any) -> Result:
     private = [cid for cid, c in cards.items() if not c["client_view_eligible"]]
     names = _neutral_prompts()
     ok = (
-        len(types) == 5
+        set(BASE_TYPES) <= set(types) <= {*BASE_TYPES, "closure_plan"}
         and not leaks
         and "product_branch_handoff" in private
         and all(cards[c]["client_view_eligible"] for c in ("goal_math_default", "empathy_fd"))
@@ -231,7 +235,7 @@ def s24_judge_mode_and_reset(d: Any) -> Result:
 
 CANVAS_SCENARIOS = [
     ("Ludhiana Moment Canvas → ribbon + 3 cards, exact maths", s21_ludhiana_canvas),
-    ("Client View safety → 5 types, no coaching terms, neutral", s22_client_view_safety),
+    ("Client View safety → 5 types + closure plan, no coaching terms", s22_client_view_safety),
     ("Reconnect → session_hydrated, names stay local", s23_reconnect_hydration),
     ("No-mic judge mode PCM + reset token 401/200", s24_judge_mode_and_reset),
 ]

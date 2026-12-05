@@ -59,7 +59,7 @@ BATTLE = {
         "LIC policy di gal",
         "1. Validate: the policy protected the family -> 2. Reframe: compare surrender vs "
         "paid-up, never blind -> 3. Bridge Question",
-        "Shall we first check the policy's paid-up value together, with no rush?",
+        "Shall we first check the policy's paid-up value together today?",
     ),
 }
 PRODUCT_EDU = {
@@ -156,8 +156,8 @@ def empathy_card(kind: str, goal: dict[str, Any] | None, lang: str) -> CanvasCar
         ),
         client_safe_view=ClientSafeView(
             title_en=titles[kind],
-            title_local=_lt(lang, "ਕੋਈ ਜਲਦੀ ਨਹੀਂ, ਇੱਕ ਕਦਮ", "कोई जल्दी नहीं, एक कदम", titles[kind]),
-            subtitle_en="One decision at a time, with no rush.",
+            title_local=_lt(lang, "ਪਹਿਲਾ ਛੋਟਾ ਕਦਮ", "पहला छोटा कदम", titles[kind]),
+            subtitle_en="One small, clear step you can take today.",
             visual_type=visual,  # type: ignore[arg-type]
             bars_or_points=safe_points(bars),
         ),
@@ -218,7 +218,7 @@ def handoff_card(task: dict[str, Any], lang: str) -> CanvasCardEvent:
                 lang, "ਮਾਹਿਰ ਤੁਹਾਡੇ ਨਾਲ ਗੱਲ ਕਰਨਗੇ", "विशेषज्ञ आपसे बात करेंगे", "A specialist will follow up"
             ),
             visual_type="key_points",
-            bars_or_points=[Bar(label="Your request is noted", value_text="No rush")],
+            bars_or_points=[Bar(label="Your request is noted", value_text="Call this week")],
         ),
     )
 

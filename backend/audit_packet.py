@@ -5,8 +5,9 @@ The packet is built from structured, PII-free fields only (client_id, never a na
 * consent + timestamp, and the fact that no raw audio is stored;
 * the risk trace (capacity, tolerance, the binding one) and allocation drift and flags;
 * the voice-edit diff and the approval time; citations and the review schedule; ARN/EUIN;
-* the Zero-PII badge: outbound calls the firewall checked and leaks it detected, taken from
-  `pii_vault.outbound_audit_snapshot()` deltas over this meeting's session and draft.
+* the Zero-PII badge: outbound calls the firewall checked and leaks it detected, counted on
+  this session's own `SessionVault` (so two live sessions never share a count); the
+  process-wide Prometheus totals stay as they were.
 
 It is persisted on the meeting record at approval and rendered as a static HTML page in
 which every value passes through `html.escape(quote=True)`. Nothing here is logged.
@@ -19,7 +20,7 @@ from collections import OrderedDict
 from datetime import UTC, datetime
 from typing import Any
 
-from backend.pii_vault import outbound_audit_snapshot
+from backend.pii_vault import SessionVault, outbound_audit_snapshot
 
 MAX_SESSIONS = 500
 COUNTERS = ("outbound_api_calls_checked", "outbound_pii_leaks_detected", "pii_values_blocked")
@@ -44,24 +45,33 @@ def _add(a: dict[str, int], b: dict[str, int]) -> dict[str, int]:
 
 
 # ---------- session side (opened and closed by /ws/live) ----------
-def audit_open(session_id: str, consent: bool) -> None:
-    """First connect of a session records consent and the firewall baseline."""
-    if session_id in SESSION_AUDIT:
-        return  # a reconnect keeps the original consent time and baseline
+def audit_open(session_id: str, consent: bool, vault: SessionVault | None = None) -> None:
+    """First connect records consent; `vault` carries this session's own outbound counts."""
+    if session_id in SESSION_AUDIT:  # a reconnect keeps the original consent and baseline
+        if vault is not None:
+            SESSION_AUDIT[session_id]["vaults"].append(vault)
+        return
     SESSION_AUDIT[session_id] = {
         "consent_granted": consent,
         "consent_at": now_iso(),
         "baseline": outbound_audit_snapshot(),
         "counters": dict.fromkeys(COUNTERS, 0),
+        "vaults": [vault] if vault is not None else [],
     }
     while len(SESSION_AUDIT) > MAX_SESSIONS:
         SESSION_AUDIT.popitem(last=False)
 
 
+def _live_counts(entry: dict[str, Any]) -> dict[str, int]:
+    if entry.get("vaults"):
+        return {k: sum(int(v.outbound.get(k, 0)) for v in entry["vaults"]) for k in COUNTERS}
+    return counter_delta(entry["baseline"], outbound_audit_snapshot())
+
+
 def audit_close(session_id: str) -> None:
     entry = SESSION_AUDIT.get(session_id)
     if entry is not None:
-        entry["counters"] = counter_delta(entry["baseline"], outbound_audit_snapshot())
+        entry["counters"] = _live_counts(entry)
         entry["ended_at"] = now_iso()
 
 
@@ -71,7 +81,7 @@ def session_audit(session_id: str) -> dict[str, Any]:
         return {"consent_granted": None, "consent_at": "", "counters": dict.fromkeys(COUNTERS, 0)}
     counters = entry["counters"]
     if "ended_at" not in entry:  # still live: count up to now
-        counters = counter_delta(entry["baseline"], outbound_audit_snapshot())
+        counters = _live_counts(entry)
     return {
         "consent_granted": entry["consent_granted"],
         "consent_at": entry["consent_at"],

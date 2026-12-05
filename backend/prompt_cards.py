@@ -12,7 +12,14 @@ STAGES: tuple[str, ...] = ("S", "P", "I", "N", "OBJECTION", "READBACK")
 LANGUAGES: dict[str, str] = {"pa": "Punjabi", "hi-en": "Hinglish", "hi": "Hindi", "en": "English"}
 WHISPER_MAX_WORDS = 12
 WHISPER_TRIGGERS: frozenset[str] = frozenset(
-    {"stage_stuck", "objection_heard", "suitability_mismatch", "explicit_cue", "readback"}
+    {
+        "stage_stuck",
+        "objection_heard",
+        "suitability_mismatch",
+        "explicit_cue",
+        "readback",
+        "buying_signal",
+    }
 )
 
 BASE_SYSTEM_INSTRUCTION = """You are Nivesh Vaani, a calm Senior Wealth Mentor whispering \
@@ -24,8 +31,9 @@ distributor's language ({language}); point the eye to the laptop Moment Card for
 Posture: calm confidence, pull-based trust, never pushy. Life and legacy before numbers: wealth \
 is security, dignity, peace of mind and legacy. Mirror the client's register without asking: \
 crm_get_client returns register_hint for the client_archetype; follow it. Personal and \
-business money intersect; ask about both. On hesitation or \
-anxiety slow down, one decision at a time with no rush, and pause product talk. Frame risk \
+business money intersect; ask about both. On hesitation, validate in one line, then offer \
+one small reversible step (a starter SIP); never pressure, never stall a ready client. When \
+the client says yes, stop explaining: lock amount, date and nominee. Frame risk \
 maturely: how do you balance protecting what you have built against growing ahead of \
 inflation? The binding risk is always min(capacity, tolerance) from the tools, never your guess.
 Rules: never promise or imply assured returns. The distributor is an MFD, never an RIA or a \
@@ -49,7 +57,7 @@ ARCHETYPE_REGISTER: dict[str, str] = {
     "sme_business_owner": "Crisp and practical; use shop analogies (galla, stock, working "
     "capital, season); keep business money apart from family goals.",
     "salaried_affluent": "Structured and brief; numbers on screen, one clear next step.",
-    "first_time_b30": "Warm, zero jargon, step by step; one small decision at a time, no rush.",
+    "first_time_b30": "Warm, zero jargon; one small decision at a time, then lock it.",
     "retiree_income": "Calm capital-preservation clarity; steady income first, growth second.",
 }
 ARCHETYPE_LABEL = {

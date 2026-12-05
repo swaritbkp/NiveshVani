@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from backend.prompt_cards import quick_tap
 from backend.schemas import WsClientMessage
 from backend.session import Engine, SessionRuntime
+from backend.session_controls import ControlsRequest, apply_controls
 from backend.tools import run_tool
 
 QUICK_STAGE = {
@@ -77,6 +78,11 @@ async def _cue(rt: SessionRuntime, engine: Engine | None, msg: Any) -> None:
     await engine.on_text(msg.text or "", msg.beat)
 
 
+async def _controls(rt: SessionRuntime, _: Engine | None, msg: Any) -> None:
+    req = ControlsRequest(intensity=msg.intensity, feedback=msg.feedback, capture=msg.capture)
+    await apply_controls(rt, rt.ctx, req)
+
+
 _HANDLERS: dict[str, Callable[[SessionRuntime, Engine | None, Any], Awaitable[None]]] = {
     "ping": _ping,
     "end": _end,
@@ -84,4 +90,5 @@ _HANDLERS: dict[str, Callable[[SessionRuntime, Engine | None, Any], Awaitable[No
     "stage": _stage,
     "text_cue": _cue,
     "sim_beat": _cue,
+    "controls": _controls,
 }

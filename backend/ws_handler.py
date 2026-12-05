@@ -18,6 +18,7 @@ from backend.canvas_session import hydration_event
 from backend.config import Settings
 from backend.guardrails import consent_allows_audio
 from backend.observability import METRICS, get_logger, session_id_var, turn_id_var
+from backend.pii_vault import AUDIT_SCOPE
 from backend.prewarm_fastpath import PREWARM, apply_prewarm
 from backend.prompt_cards import LANGUAGES
 from backend.security import SessionBudget, client_ip, origin_allowed
@@ -149,7 +150,8 @@ async def live_endpoint(ws: WebSocket) -> None:
     await ws.accept()
     state, settings = ws.app.state, ws.app.state.settings
     rt = await _runtime(ws, *admitted)
-    audit_open(rt.ctx.session_id, rt.consent)
+    AUDIT_SCOPE.set(rt.ctx.vault)  # this task's outbound checks count for this session only
+    audit_open(rt.ctx.session_id, rt.consent, rt.ctx.vault)
     ACTIVE.add(rt)
     METRICS.gauge_add("active_ws_sessions", 1)
     METRICS.inc("total_sessions")

@@ -14,6 +14,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from backend.canvas_roman import roman_title
+from backend.name_guard import is_clean
 from backend.wealth_advisory import compute_asset_allocation
 from backend.wealth_math import (
     DEFAULT_EDUCATION_INFLATION_PCT,
@@ -26,7 +27,12 @@ from backend.wealth_models import RISK_SCALE
 from backend.what_if import what_if_seed
 
 CardType = Literal[
-    "goal_math", "empathy_battlecard", "portfolio_benchmark", "product_nuance", "ips_summary"
+    "goal_math",
+    "empathy_battlecard",
+    "portfolio_benchmark",
+    "product_nuance",
+    "ips_summary",
+    "closure_plan",
 ]
 VisualType = Literal[
     "comparison_bars", "allocation_bars", "goal_progress", "key_points", "review_cadence"
@@ -45,9 +51,6 @@ CLIENT_UNSAFE_TERMS = (
     "churn",
     "escalation alert",
     "escalat",
-    "axis",
-    "swarit",
-    "centricity",
     "coach",
 )
 ASSET_LABELS = {
@@ -89,6 +92,9 @@ class ClientSafeView(Model):
     visual_type: VisualType
     bars_or_points: list[Bar] = Field(default_factory=list)
     disclaimer: str = DISCLAIMER
+    evaluation_trace: dict[str, Any] | None = (
+        None  # fairness_views.EvaluationTrace (Check the Math)
+    )
 
     @model_validator(mode="after")
     def _roman(self) -> ClientSafeView:
@@ -123,7 +129,7 @@ class ReadinessRibbonEvent(Model):
 
 def client_text_is_safe(text: str) -> bool:
     low = text.lower()
-    return not any(term in low for term in CLIENT_UNSAFE_TERMS)
+    return not any(term in low for term in CLIENT_UNSAFE_TERMS) and is_clean(low)
 
 
 def safe_points(points: list[Bar]) -> list[Bar]:

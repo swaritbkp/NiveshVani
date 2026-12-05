@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from backend.session_controls import Capture, Feedback, Intensity
+
 Language = Literal["pa", "hi-en", "hi", "en"]
 Stage = Literal["S", "P", "I", "N", "OBJECTION", "READBACK"]
 QuickCard = Literal[
@@ -21,11 +23,14 @@ class Strict(BaseModel):
 class WsClientMessage(Strict):
     """A JSON control frame from the browser over /ws/live."""
 
-    type: Literal["text_cue", "sim_beat", "quick_tap", "stage", "end", "ping"]
+    type: Literal["text_cue", "sim_beat", "quick_tap", "stage", "end", "ping", "controls"]
     text: str | None = Field(default=None, max_length=500)
     beat: int | None = Field(default=None, ge=1, le=4)
     card: QuickCard | None = None
     stage: Stage | None = None
+    intensity: Intensity | None = None  # `controls` frames (same as the HTTP endpoint)
+    feedback: Feedback | None = None
+    capture: Capture | None = None
 
 
 class TranscriptLine(Strict):

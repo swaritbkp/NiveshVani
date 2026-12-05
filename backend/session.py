@@ -12,11 +12,13 @@ from starlette.websockets import WebSocketState
 
 from backend.audio_pipeline import DropOldestQueue
 from backend.canvas_session import on_transcript
+from backend.closure_engine import closure_hook
 from backend.guardrails import compliance_screen, detect_injection, needs_escalation
 from backend.observability import METRICS, get_logger, turn_id_var
 from backend.pii_vault import scrub_transcript_pii
-from backend.prompt_cards import enforce_whisper, macro_phase, should_whisper
+from backend.prompt_cards import enforce_whisper, macro_phase
 from backend.security import SessionBudget
+from backend.session_controls import whisper_allowed
 from backend.tools import SessionContext, run_tool
 from backend.wealth_guardrails import fix_for, wealth_screen
 
@@ -128,6 +130,8 @@ class SessionRuntime:
         if final and text.strip():
             self.ctx.transcript.append({"speaker": speaker, "text": text.strip()})
             await on_transcript(self.ctx, speaker, text)
+            if speaker == "client":
+                await closure_hook(self, text)
         event = {"type": "transcript", "speaker": speaker, "text": text, "final": final}
         await self.emit({**event, "gloss": gloss} if gloss else event)
 
@@ -135,7 +139,7 @@ class SessionRuntime:
         self, text: str, trigger: str, ttft_ms: float | None = None, gloss: str = ""
     ) -> bool:
         """Deliver a coach whisper if the trigger allows it; returns True when sent."""
-        if not should_whisper(trigger):
+        if not whisper_allowed(self.ctx, trigger):
             METRICS.inc("whispers_suppressed_total", trigger=trigger)
             return False
         text = enforce_whisper(text)
