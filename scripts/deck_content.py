@@ -17,18 +17,20 @@ MARKET_POINTS = (
     "Nobody can read a script mid-meeting. The help has to arrive in the ear, in seconds.",
 )
 STEPS = (
-    ("Consent", "DPDP gate; declined = Silent Quick-Tap, mic shut"),
-    ("Goal", "Punjabi goal, SPIN stage, SIP maths in Python"),
-    ("Objection", "Barge-in flushes old audio; cites PB-OBJ-FD-01"),
+    ("Walk-in brief", "15-second intake: three lines and agenda chips, no names"),
+    ("Goal", "₹8L / 5 yr → ₹11,75,462; net gap +₹8,610/mo"),
+    ("Objection", "FD fear: barge-in, then Two-Way Fairness on the client screen"),
     ("Compliance", "₹50L PMS forces branch-head escalation"),
-    ("Draft & approve", "Voice edit 3,000 to 2,500; HMAC CRM sync"),
-    ("Branch insights", "Google ADK agent answers the branch head"),
+    ("Voice confirm", "₹5,000 starter SIP + 10% step-up a year"),
+    ("Receipt", "Dual-stamped NV-XXXXXXXX with consent granted"),
 )
 WALK_POINTS = (
-    "Before the meeting: pre-warm builds a three-line walk-in brief with no names in it.",
-    "During: Moment Canvas cards (benchmark, goal maths, empathy, product nuance, IPS) "
-    "with a readiness ribbon.",
-    "After: audit packet with consent, risk trace, voice-edit diff, citations and ARN/EUIN.",
+    "One number path for C001: target ₹11,75,462 (46.2% funded), +₹8,610/month net gap, "
+    "₹5,000 starter + 10% step-up, the same figures on card, whisper, receipt and audit packet.",
+    "Two-Way Fairness on the turned laptop: Check the Math, live Tax-Slab What-If, 20% "
+    "Dip Stress Test and Cost of Waiting, all from the deterministic wealth engine.",
+    "Five live-testable tough households (C002 to C006): one button fires the client's "
+    "multi-constraint objection and every coded trap, with zero names outbound.",
     "No microphone? Judge mode drives the same flow from simulator audio (hotkeys 1-4, T).",
 )
 
@@ -149,14 +151,15 @@ CARD_SLIDES: dict[str, dict] = {
             ),
         ),
         "bullets": (
-            "26-document bilingual core corpus; every whisper and card cites a document ID.",
+            "Every whisper and card cites a document ID from the bilingual core corpus; "
+            "ADK Verifier + Anti-Gyan Critic (awesome-llm-apps pattern) check every draft.",
             "Eval 17: target ₹11,75,462, 46.2% funded, +₹8,610/month or a ₹7,156 step-up start.",
             "Eval 29: what-if slider projection ₹13,04,046 equals the wealth engine to the rupee.",
         ),
     },
     "security": {
         "kicker": "Zero-PII and compliance",
-        "title": "Client details never leave; every meeting leaves an audit trail",
+        "title": "Client details never reach any AI service; audit-ready",
         "cards": (
             (
                 "Zero-PII firewall (pii_vault)",
@@ -184,8 +187,9 @@ CARD_SLIDES: dict[str, dict] = {
 }
 VERIFY_POINTS = (
     "Failed scenarios: {failed}. The same suite runs against the deployed service with --base-url.",
-    "Prometheus /metrics: whisper TTFT, tool latency, barge-in flush, fast-path hits, tokens "
-    "and estimated cost.",
+    "C001 end to end (eval 39): ₹8L / 5 yr → ₹11,75,462, +₹8,610/mo gap → ₹5,000 starter "
+    "+ 10% step-up → dual-stamped NV-XXXXXXXX receipt with consent granted.",
+    "Five tough households (eval 40) fire every expected trap live with zero PII outbound.",
     "Hard caps in code: ₹60 per session, ₹1,500 per day. Live cost per meeting: {stamp}.",
 )
 ROADMAP = (
@@ -193,6 +197,8 @@ ROADMAP = (
     "Snap a policy or statement through Live video frames",
     "Memory Bank and Model Armor for a multi-branch SaaS",
     "Native Android audio routing to the earbud",
+    "Phase 2 White-Label Enterprise Plug-In: Tenant Config, CAS Holdings Ingestion, "
+    "Order-Intent Handoff, SEBI AI/ML Governance Export",
 )
 DISCLAIMER = (
     "Synthetic data only. Mutual fund investments are subject to market risks; read all scheme "

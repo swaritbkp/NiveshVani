@@ -12,6 +12,7 @@ U+FFFD replacement glyphs and no bank or employer names. Both libraries are dev-
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -25,12 +26,29 @@ if str(ROOT) not in sys.path:
 DEFAULT_STAMP = "[Live Cloud Run Stamp Pending — Tonight]"
 DEFAULT_OUT = ROOT / "docs" / "NiveshVaani_Prototype_Deck.pdf"
 DEFAULT_REPO = "https://github.com/swaritbkp/NiveshVani"
-DEFAULT_TESTS = "271 tests · 99% backend coverage"
+DEFAULT_TESTS = "348 tests · 98% backend coverage"
 MAX_BYTES = 5 * 1024 * 1024
 PAGES = 10
-LEAKS = re.compile(
-    r"\b(axis|centricity|hdfc|icici|kotak|yes bank|sbi|state bank|bank of baroda|pnb)\b", re.I
-)
+# Real bank and employer names, kept only as SHA-256 prefixes of the lowercase phrase so
+# the repo never spells one out. `leaks` hashes every 1- to 3-word run in the text.
+BLOCKED = frozenset(
+    {
+        "06b5472c16feae4c", "1c593f87a18c840c", "3525bb5487763a8f", "3b3b91a6fc421e37",
+        "4c455c64523730ab", "4d748ebd71af03a7", "5528a266f145e52b", "764cadd8dea4765e",
+        "8dcd18640a0ac016", "8eb835fcc950eb2d", "a07c0b324c59328c", "aa432fad821d59a0",
+        "aade2a9cc481fe0f", "ab877737b6081bd1", "b023b39c07dc15a7", "b1f7021cb83ba1b2",
+        "bb8a0842c6d8e1f9", "c8827568878bf639", "d39c118729fe8767", "daf79e5161fa9c17",
+        "ead741f35e73e7b0",
+    }
+)  # fmt: skip
+_WORD = re.compile(r"[a-z]+")
+
+
+def leaks(text: str, blocked: frozenset[str] = BLOCKED) -> list[str]:
+    """Phrases in the text whose hash is on the blocked list (bank or employer names)."""
+    words = _WORD.findall(text.lower())
+    runs = {" ".join(words[i : i + n]) for n in (1, 2, 3) for i in range(len(words) - n + 1)}
+    return sorted(r for r in runs if hashlib.sha256(r.encode()).hexdigest()[:16] in blocked)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -97,7 +115,7 @@ def qa(path: Path) -> dict[str, Any]:
         "under_5_mb": size < MAX_BYTES,
         "text_on_every_page": all(p.strip() for p in pages),
         "no_replacement_glyphs": "�" not in text,
-        "no_bank_or_employer_names": LEAKS.search(text) is None,
+        "no_bank_or_employer_names": not leaks(text),
         "author_line_present": "Swarit Sharma (Solo)" in text,
     }
     return {

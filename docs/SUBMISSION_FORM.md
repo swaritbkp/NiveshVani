@@ -10,10 +10,10 @@ from the mock. The repo is still private; it has to be public before field 4 is 
 
 Customer & Frontline Voice Agents
 
-**2. Prototype Brief (max 1024 characters; this text is 953 bytes)**
+**2. Prototype Brief (max 1024 characters; this text is 974 characters, 982 bytes)**
 
 ```text
-Nivesh Vaani is a Punjabi-first in-ear coach for mutual fund distributors in B30 towns. During a live client meeting, Gemini Live API (Vertex AI, native audio, NON_BLOCKING tools, session resumption) listens to Punjabi or Hinglish and whispers a cue of 12 words or fewer, while a laptop Client View shows the client a jargon-free card with live what-if sliders. A deterministic Indian wealth engine does all maths: binding risk min(capacity, tolerance), goal SIPs, SIF/PMS/AIF ticket rules, SME ring-fencing and SWP checks. Guardrails force PMS and AIF requests to the branch head. A Zero-PII firewall tokenises names, phones and PAN before any Gemini, Vertex AI Search or ADK call. After the meeting it drafts a summary, takes spoken corrections and syncs the CRM over a signed, idempotent webhook, with a one-click audit packet. Built on Cloud Run, Firestore and Google ADK. Offline baseline: 30/30 evals, 271 tests, 99% coverage. All data synthetic.
+Nivesh Vaani is a Punjabi-first in-ear coach for mutual fund distributors in B30 towns. Gemini Live API (Vertex AI, native audio, NON_BLOCKING tools, session resumption) hears Punjabi or Hinglish and whispers a cue of 12 words or fewer; turning the laptop shows the client a jargon-free Client View. A deterministic wealth engine does all maths: an ₹8L goal in 5 years becomes a ₹11,75,462 target and a +₹8,610/month gap, closed with a ₹5,000 starter SIP and a 10% yearly step-up. Two-Way Fairness lets the client check the math, see FD returns at their tax slab, a 20% dip stress test and the cost of waiting. A 15-second walk-in intake, guardrails that send PMS/AIF to the branch head, five live-testable tough households and an ADK Verifier plus Anti-Gyan Critic. A Zero-PII firewall means client details never reach any AI service. Approval gives a consented NV receipt and audit packet. Cloud Run, Firestore, Google ADK. Offline: 40/40 evals, 348 tests. Synthetic data.
 ```
 
 **3. Working prototype link**
@@ -34,7 +34,7 @@ https://github.com/swaritbkp/NiveshVani (flip to public before submitting)
 
 **7. Upload prototype deck (PDF, max 5 MB)**
 
-`docs/NiveshVaani_Prototype_Deck.pdf` (10 slides, about 65 KB). Rebuild it with tonight's links:
+`docs/NiveshVaani_Prototype_Deck.pdf` (10 slides, about 65 KB, QA `"ok": true`). Rebuild it with tonight's links:
 
 ```bash
 pip install -r requirements-dev.txt
@@ -52,24 +52,29 @@ Vaani puts the help where the meeting happens: in one earbud and on the laptop s
 
 **Use case.** The distributor hears a whisper of 12 words or fewer, only when it matters: a stalled
 SPIN stage, an objection, a suitability problem. A three-line walk-in brief is ready before the client
-sits down. Turning the laptop (press V) shows the client a jargon-free card in Gurmukhi or Devanagari
-with a roman line, and what-if sliders for SIP, step-up and years.
+sits down, and a 15-second walk-in intake covers a prospect who is not in the CRM yet. Turning the
+laptop (press V) shows the client a jargon-free card in Gurmukhi or Devanagari with a roman line, and
+Two-Way Fairness: Check the Math, a live tax-slab what-if, a 20% dip stress test and the cost of
+waiting. In the demo, an ₹8L goal in 5 years becomes a ₹11,75,462 target and a +₹8,610/month gap; the
+client starts at ₹5,000 with a 10% yearly step-up and leaves with a consented NV receipt.
 
 **Gemini and Google Cloud.** The Gemini Live API on Vertex AI handles native audio with tuned VAD,
 interim transcription, NON_BLOCKING tool calls, context compression and session resumption. A Gemini
-text model drafts the post-meeting summary, a Google ADK agent answers the branch head, Vertex AI
+text model drafts the post-meeting summary, an ADK Verifier and Anti-Gyan Critic check every draft, a
+Google ADK agent answers the branch head, Vertex AI
 Search grounds every cue in a cited document, and Cloud Run and Firestore run the service.
 
 **Product quality.** No maths goes to the model: a deterministic engine computes binding risk as
 min(capacity, tolerance), goal SIPs, ±5% drift bands, SIF, PMS and AIF ticket rules, SME ring-fencing
-and SWP withdrawal rates. Guardrails force PMS and AIF requests to the branch head. A Zero-PII
-firewall tokenises names, phones and PAN before any outbound call. Barge-in fences stale audio by
+and SWP withdrawal rates. Guardrails force PMS and AIF requests to the branch head. Five tough
+households (C002 to C006) can be fired live to show every trap. A Zero-PII firewall tokenises names,
+phones and PAN, so client details never reach any AI service. Barge-in fences stale audio by
 turn generation, and an interim-transcript fast path draws the card before the model replies.
 
 **Trust.** DPDP consent gate, no raw audio stored, HMAC-signed idempotent CRM writes and a one-click
 audit packet with consent, risk trace, voice-edit diff and citations.
 
-**Evidence.** Offline baseline: 30/30 evaluation scenarios, 271 tests, 99% backend coverage. Live
+**Evidence.** Offline baseline: 40/40 evaluation scenarios, 348 tests, 98% backend coverage. Live
 latency and cost per meeting: `[STAMP TONIGHT AFTER DEPLOY]`. All data is synthetic.
 
 ## Pre-submit checklist

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 
 import pytest
@@ -9,7 +10,7 @@ import pytest
 pytest.importorskip("reportlab")
 pytest.importorskip("pypdf")
 
-from scripts import build_deck
+from scripts import build_deck, deck_content
 
 
 def test_deck_builds_and_passes_qa(tmp_path):
@@ -27,7 +28,9 @@ def test_deck_builds_and_passes_qa(tmp_path):
     assert code == 0
     assert result["ok"], result["checks"]
     assert result["pages"] == 10
-    assert result["rupee_glyphs"] > 0
+    assert result["rupee_glyphs"] > 0 and result["bytes"] < 5 * 1024 * 1024
+    text = "\n".join(p.extract_text() for p in __import__("pypdf").PdfReader(str(out)).pages)
+    assert "never leave" not in text and "never reach any AI service" in text
 
 
 def test_missing_eval_report_and_stamps(tmp_path):
@@ -38,7 +41,16 @@ def test_missing_eval_report_and_stamps(tmp_path):
     assert ctx["latency"] == "[Live Cloud Run Stamp Pending — Tonight]"
 
 
-def test_leak_pattern_catches_bank_names():
-    assert build_deck.LEAKS.search("Built at HDFC")
-    assert build_deck.LEAKS.search("yes bank")
-    assert not build_deck.LEAKS.search("Panj Darya synthetic fund house")
+def test_leak_check_matches_hashed_phrases_only():
+    fake = frozenset({hashlib.sha256(b"panj darya").hexdigest()[:16]})
+    assert build_deck.leaks("Built at Panj  Darya, Ludhiana", fake) == ["panj darya"]
+    assert build_deck.leaks("Panj Darya synthetic fund house") == []
+    assert len(build_deck.BLOCKED) >= 20
+
+
+def test_deck_words_are_on_message():
+    words = json.dumps([vars(deck_content)[k] for k in dir(deck_content) if k.isupper()])
+    assert "never leave" not in words and "never reach any AI service" in words
+    assert all(x in words for x in ("11,75,462", "8,610", "5,000", "10%", "NV-XXXXXXXX"))
+    assert "2,500" not in words and "Phase 2 White-Label" in words
+    assert build_deck.leaks(words) == []
