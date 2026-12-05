@@ -82,8 +82,8 @@ examples.
 
 - Beat [1] audio says 14 lakh over 15 years, but C001's CRM goal is 8 lakh over 5 years. The audio
   is locked, so only the label was corrected.
-- The trust banner says personal details "never leave this device". For a server-hosted app that
-  overstates it. Suggested wording: "never reach any AI service". Left as is.
+- The trust banner said personal details "never leave this device", which overstated it for a
+  server-hosted app. Changed on your yes to "never reach any AI service" (see the follow-up below).
 - The portfolio_benchmark card's Check-the-Math trace shows the FD formula with doc CFP-ALLOC-01;
   an allocation trace would fit better.
 - CFP-DISC-01, WM-TRUTH-02 and WM-TRUTH-03 are cited by no deterministic rule; they are reachable
@@ -129,7 +129,25 @@ Against Cloud Run, s33 runs its two sessions one after the other and calls the c
 
 ## Open for you
 
-1. Decide the trust-banner wording before recording.
-2. 7 PM: run the three go-live commands, then smoke-test the live URL.
-3. Rebuild the deck with the live stamps, refresh the form, record the video.
-4. Flip the repo public, post on LinkedIn and submit (all yours).
+1. 7 PM: run the three go-live commands, then smoke-test the live URL.
+2. Rebuild the deck with the live stamps, refresh the form, record the video.
+3. Flip the repo public, post on LinkedIn and submit (all yours).
+
+## Follow-up: trust banner wording (`fd1cafb`)
+
+On your yes, the Client View trust banner now reads "your personal details never reach any AI
+service" in English, with matching Punjabi and Hindi lines (`backend/fairness_views.py`). The roman
+line had no privacy clause and is unchanged. `tests/test_closure_fairness.py` asserts the new wording
+and that no "device" claim remains in any language.
+
+| Gate | Result |
+|---|---|
+| `ruff check .` / `ruff format --check .` | All checks passed! / 155 files already formatted |
+| `pytest --cov=backend` | **297 passed in 13.05s**; `TOTAL 4599 68 99%` |
+| `run_eval_suite.py --offline` | **34/34 passed** |
+| `ui_smoke.py` | **37/37**, problems `[]`; `/api/config` serves the new English line |
+| Locked files, go-live commands, `requirements.txt`, `Dockerfile` | no diff since `927c708` |
+
+The scope-locked deck still has a slide titled "Client details never leave"
+(`scripts/deck_content.py`). Worth softening to "never reach any AI service" when the deck is
+rebuilt tonight; it was not touched in this run.
