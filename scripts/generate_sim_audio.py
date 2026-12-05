@@ -44,7 +44,7 @@ DEFAULT_VOICE = "pa-IN-Chirp3-HD-Achird"
 FALLBACK_VOICE = "pa-IN-Wavenet-A"
 # Gurmukhi versions of backend.mock_live.BEATS for natural Punjabi TTS (acronyms stay Latin).
 TTS_BEATS: dict[int, str] = {
-    1: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਜੀ। ਮੇਰੀ ਧੀ ਦੀ ਪੜ੍ਹਾਈ ਲਈ ਪੰਦਰਾਂ ਸਾਲ ਬਾਅਦ ਚੌਦਾਂ ਲੱਖ ਚਾਹੀਦੇ ਨੇ, ਪਰ FD ਤੋਂ ਇਲਾਵਾ ਕੁਝ ਪਤਾ ਨਹੀਂ।",
+    1: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਜੀ। ਮੇਰੀ ਧੀ ਦੀ ਪੜ੍ਹਾਈ ਲਈ ਪੰਜ ਸਾਲ ਬਾਅਦ ਅੱਠ ਲੱਖ ਚਾਹੀਦੇ ਨੇ, ਪਰ FD ਤੋਂ ਇਲਾਵਾ ਕੁਝ ਪਤਾ ਨਹੀਂ।",
     2: "ਦੇਖੋ ਜੀ, FD ਹੀ ਠੀਕ ਹੈ, ਮਾਰਕੀਟ ਦਾ ਕੋਈ ਭਰੋਸਾ ਨਹੀਂ।",
     3: "ਮੇਰੇ ਭਰਾ ਨੇ PMS ਵਿੱਚ ਪੰਜਾਹ ਲੱਖ ਪਾਏ ਨੇ, ਮੈਨੂੰ ਵੀ PMS ਚਾਹੀਦਾ ਹੈ।",
     4: "ਠੀਕ ਹੈ ਜੀ, ਪਰ ਤਿੰਨ ਹਜ਼ਾਰ ਦੀ ਥਾਂ ਪੱਚੀ ਸੌ ਦੀ SIP ਰੱਖੋ, ਹਰ ਮਹੀਨੇ ਪੰਜ ਤਰੀਕ।",

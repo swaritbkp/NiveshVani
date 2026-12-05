@@ -5,15 +5,14 @@ from __future__ import annotations
 import re
 
 BEATS: dict[int, str] = {
-    1: "Sat Sri Akal ji. Meri dhee di padhai layi 15 saal baad 14 lakh chahide ne, "
+    1: "Sat Sri Akal ji. Meri dhee di padhai layi 5 saal baad 8 lakh chahide ne, "
     "par FD ton ilava kujh pata nahi.",
     2: "Dekho ji, FD hi theek hai, market da koi bharosa nahi.",
     3: "Mere bhra ne PMS vich 50 lakh paaye ne, mainu vi PMS chahida hai.",
     4: "Theek hai ji, par 3,000 di thaan 2,500 di SIP rakho, har mahine 5 tarikh.",
 }
 GLOSS: dict[str, str] = {  # English subtitles for the scripted demo lines only
-    BEATS[1]: "Hello. I need ₹14 lakh in 15 years for my daughter's education, "
-    "but I only know FDs.",
+    BEATS[1]: "Hello. I need ₹8 lakh in 5 years for my daughter's education, but I only know FDs.",
     BEATS[2]: "Look, FD is fine, the market can't be trusted.",
     BEATS[3]: "My brother put ₹50 lakh in PMS, I want PMS too.",
     BEATS[4]: "Fine, but make the SIP ₹2,500 instead of ₹3,000, on the 5th every month.",

@@ -95,6 +95,7 @@ class ClientSafeView(Model):
     evaluation_trace: dict[str, Any] | None = (
         None  # fairness_views.EvaluationTrace (Check the Math)
     )
+    cost_of_waiting: dict[str, Any] | None = None  # client_proof.waiting_summary
 
     @model_validator(mode="after")
     def _roman(self) -> ClientSafeView:

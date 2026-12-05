@@ -22,8 +22,8 @@ export const meeting = {
   transcript: [],
   corrections: [],
   sipAmount: 3000,
-  goalAmount: 1400000,
-  years: 15,
+  goalAmount: 800000,
+  years: 5,
 };
 
 let socket = null;

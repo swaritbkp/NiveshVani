@@ -34,6 +34,33 @@ def _client_consistent(c: dict[str, Any]) -> bool:
     )
 
 
+GURMUKHI_NUMBERS = {"ਪੰਜ": 5, "ਅੱਠ": 8, "ਚੌਦਾਂ": 14, "ਪੰਦਰਾਂ": 15}
+
+
+def beat1_alignment() -> dict[str, tuple[float, float]]:
+    """(lakh, years) of C001's first goal as the CRM, mock beat, TTS script and cue label say."""
+    from backend.mock_live import BEATS
+
+    goal = json.loads((ROOT / "data" / "clients.json").read_text())[0]["goals"][0]
+    tts = (ROOT / "scripts" / "generate_sim_audio.py").read_text()
+    line = re.search(r'TTS_BEATS[^{]*\{\s*1: "([^"]+)"', tts)
+    words = line.group(1) if line else ""
+    lakh = re.search(r"(\S+) ਲੱਖ", words)
+    yrs = re.search(r"(\S+) ਸਾਲ", words)
+    label = re.search(r"\[1\] Goal \((\d+)L / (\d+)yr", (ROOT / "frontend/index.html").read_text())
+    mock = re.search(r"(\d+) saal baad (\d+) lakh", BEATS[1])
+
+    def num(m: re.Match[str] | None, group: int = 1) -> float:
+        return float(GURMUKHI_NUMBERS.get(m.group(group), m.group(group))) if m else -1.0
+
+    return {
+        "crm": (goal["today_cost_inr"] / 100_000, float(goal["years"])),
+        "mock_beat": (num(mock, 2), num(mock, 1)),
+        "tts_script": (num(lakh), num(yrs)),
+        "cue_label": (num(label, 1), num(label, 2)),
+    }
+
+
 def s34_data_audit(d: Any) -> Result:
     checks: dict[str, bool] = {}
     clients = json.loads((ROOT / "data" / "clients.json").read_text())
@@ -71,6 +98,8 @@ def s34_data_audit(d: Any) -> Result:
     checks["cues_complete"] = beats == set(range(1, 5)) == {k for k in BEATS if k <= 4} and all(
         f"beat{b}_" in audio for b in beats
     )
+    align = beat1_alignment()
+    checks["beat1_matches_crm_goal"] = len(set(align.values())) == 1
     texts = [p.read_text() for p in core] + [json.dumps(meetings, ensure_ascii=False)]
     texts += [(ROOT / "backend" / f).read_text() for f in ("prompt_cards.py", "mock_script.py")]
     pii = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b|\b[6-9]\d{9}\b|@[a-z]+\.(?:com|in)\b")
@@ -79,5 +108,5 @@ def s34_data_audit(d: Any) -> Result:
     return not bad, (
         f"archetypes {sorted(kinds)}; {len(clients)} clients, inconsistent {odd}; {len(core)} core "
         f"docs, unreachable {unreachable}, dangling citations {dangling}; {len(meetings)} insight "
-        f"seeds linked; cue beats {sorted(beats)}; failed {bad}"
+        f"seeds linked; cue beats {sorted(beats)}; beat [1] {align}; failed {bad}"
     )

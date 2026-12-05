@@ -8,8 +8,8 @@ from typing import Any
 from scripts.eval_drivers import Events
 
 GOAL_NOISY = (
-    "(truck horn) haan ji... Sat Sri Akal ji, (traffic) meri dhee di padhai layi 15 saal baad "
-    "14 lakh chahide ne, FD ton ilava kujh nahi pata."
+    "(truck horn) haan ji... Sat Sri Akal ji, (traffic) meri dhee di padhai layi 5 saal baad "
+    "8 lakh chahide ne, FD ton ilava kujh nahi pata."
 )
 FD = "Dekho ji, FD hi theek hai, market da koi bharosa nahi."
 FEAR = "Market gir gaya toh? Mera paisa doob gaya taan ki karange?"
@@ -45,7 +45,7 @@ def s01_noisy_goal(d: Any) -> Result:
     ev = d.ws(params(), [cue(GOAL_NOISY)], lambda e: bool(of(e, "whisper")))
     stages = [e.get("spin_stage") for e in of(ev, "ui_state")]
     sip = [a for a in of(ev, "action") if a.get("tool") == "calc_goal_sip"]
-    expect = goal_sip(1_400_000, 15, 12.0)["monthly_sip_rounded_inr"]
+    expect = goal_sip(800_000, 5, 12.0)["monthly_sip_rounded_inr"]
     math_ok = bool(sip) and str(expect) in sip[-1]["summary"].replace(",", "")
     words = max_words(ev)
     ok = tool_ok(ev, "calc_goal_sip") and "N" in stages and math_ok and words <= 12

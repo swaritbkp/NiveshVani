@@ -140,8 +140,8 @@ class MockLiveEngine:
         clean = scrub_transcript_pii(text)  # a spoken phone number is not a goal amount
         amounts = [a for a in parse_inr_amounts(clean) if 10_000 <= a <= 1_000_000_000]
         years_match = YEARS.search(text)
-        target = amounts[0] if amounts else 1_400_000
-        years = float(years_match.group(1)) if years_match else 15.0
+        target = amounts[0] if amounts else 800_000
+        years = float(years_match.group(1)) if years_match else 5.0
         sip = await run_tool(
             ctx,
             "calc_goal_sip",

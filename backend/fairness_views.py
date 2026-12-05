@@ -14,6 +14,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 from backend.canvas_cards import CanvasCardEvent, client_text_is_safe
+from backend.client_proof import waiting_summary
 from backend.wealth_math import calc_inflation_adjusted_corpus, calc_post_tax_real_return, fmt_inr
 from backend.wealth_models import RISK_SCALE
 
@@ -32,6 +33,8 @@ FAIRNESS_NOTE = (
     "self-managed."
 )
 FD_RATE_PCT = 7.0
+DRIFT_BAND_PCT = 5.0
+DRIFT_SUFFIX = " actual vs target"
 RULED_OUT = {
     "goal_math": "Leaving the whole goal in a savings account: it falls behind inflation.",
     "portfolio_benchmark": "Putting everything in one fund or one stock: too concentrated.",
@@ -96,6 +99,28 @@ def _fd(slab: float, infl: float) -> tuple[list[str], str, str]:
     return inputs, line, f"Post-tax {post:g}%, real {real:g}% a year"
 
 
+def _is_drift(bar: Any) -> bool:
+    return bar.label.endswith(DRIFT_SUFFIX) and bar.target_pct is not None
+
+
+def _allocation(card: CanvasCardEvent) -> tuple[list[str], str, str]:
+    """Asset Allocation Drift: actual vs target per class against the ±5% band (CFP-ALLOC-01)."""
+    rows = [
+        (m.label.removesuffix(DRIFT_SUFFIX), m.pct or 0.0, m.target_pct or 0.0)
+        for m in card.distributor_view.metrics
+        if _is_drift(m)  # IC finding rows are distributor-only and never reach the client
+    ]
+    inputs = [f"{name} {actual:g}% now vs {target:g}% target" for name, actual, target in rows]
+    outside = [f"{n} {a - t:+.1f}%" for n, a, t in rows if abs(a - t) > DRIFT_BAND_PCT]
+    formula = f"Drift = actual % − target %; rebalance a class when |drift| > {DRIFT_BAND_PCT:g}%"
+    result = (
+        f"Outside the ±{DRIFT_BAND_PCT:g}% band: {', '.join(outside)}"
+        if outside
+        else f"Every class is within ±{DRIFT_BAND_PCT:g}% of target"
+    )
+    return inputs, formula, result
+
+
 def build_trace(card: CanvasCardEvent, state: Any) -> EvaluationTrace:
     """The trace for one card, from the card itself and the session's risk and tax facts."""
     slab = float(getattr(state, "tax_slab", 30) or 0)
@@ -103,6 +128,10 @@ def build_trace(card: CanvasCardEvent, state: Any) -> EvaluationTrace:
     infl = float(seed.get("inflation_pct", 8 if getattr(state, "goal", None) else 6))
     if card.card_type in ("goal_math", "closure_plan") and seed:
         inputs, formula, result = _goal_math(seed)
+    elif card.card_type == "portfolio_benchmark" and any(
+        map(_is_drift, card.distributor_view.metrics)
+    ):
+        inputs, formula, result = _allocation(card)
     else:
         inputs, formula, result = _fd(slab, infl)
     return EvaluationTrace(
@@ -126,6 +155,7 @@ def with_trace(card: CanvasCardEvent, state: Any) -> CanvasCardEvent:
     text = " ".join(str(v) for v in trace.values())
     if not client_text_is_safe(text):  # defensive: never show private words to the client
         return card
-    return card.model_copy(
-        update={"client_safe_view": view.model_copy(update={"evaluation_trace": trace})}
-    )
+    update: dict[str, Any] = {"evaluation_trace": trace}
+    if card.card_type in ("goal_math", "closure_plan") and card.what_if_seed:
+        update["cost_of_waiting"] = waiting_summary(card.what_if_seed)
+    return card.model_copy(update={"client_safe_view": view.model_copy(update=update)})
