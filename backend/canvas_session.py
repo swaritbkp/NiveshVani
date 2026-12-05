@@ -58,6 +58,7 @@ class CanvasState:
     tone: str = "calm"
     goal: dict[str, Any] | None = None
     risk: str = ""
+    fastpath_at: dict[str, float] = field(default_factory=dict)  # card_id -> monotonic s
 
     def snapshot(self) -> dict[str, Any]:
         return {k: getattr(self, k) for k in ("seq", "cards", "ribbon", "tone", "goal", "risk")}
@@ -182,7 +183,7 @@ async def emit_ribbon(ctx: SessionContext, ribbon: dict[str, Any]) -> None:
 async def emit_card(ctx: SessionContext, card: CanvasCardEvent) -> None:
     state = ctx.canvas
     body = card.model_dump()
-    same = ("client_view_eligible", "distributor_view", "client_safe_view")
+    same = ("client_view_eligible", "distributor_view", "client_safe_view", "source")
     old = next((c for c in state.cards if c["card_id"] == card.card_id), None)
     if old and all(old[k] == body[k] for k in same):
         return  # deterministic dedupe: identical card already on screen

@@ -25,6 +25,7 @@ from backend.live_config import (
 )
 from backend.observability import METRICS, get_logger
 from backend.pii_vault import assert_zero_pii_outbound, scrub_transcript_pii
+from backend.prewarm_fastpath import on_interim
 from backend.prompt_cards import phase_instruction, stage_card
 from backend.session import SessionRuntime
 from backend.tools import run_tool
@@ -203,6 +204,7 @@ class GeminiLiveEngine:
         if interim is not None and getattr(interim, "text", None):
             text = scrub_transcript_pii(interim.text)
             await self.rt.emit({"type": "interim_input_transcription", "text": text})
+            await on_interim(self.rt.ctx, text, self.rt.generation)  # card before the model
         heard = getattr(content, "input_transcription", None)
         if heard is not None and heard.text:
             text = scrub_transcript_pii(heard.text)  # before session state or any downstream API

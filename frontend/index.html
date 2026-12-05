@@ -83,6 +83,12 @@
             <li id="rb-tone" class="rb" data-tone="neutral"><span class="rb-label">Client Tone</span><strong class="rb-value">Calm</strong></li>
           </ul>
         </section>
+        <dl id="latency-waterfall" class="waterfall" aria-label="Latency waterfall">
+          <div class="wf"><dt>Net RTT</dt><dd id="wf-rtt" class="num">—</dd><span id="wf-rtt-bar" class="wf-bar" aria-hidden="true"></span></div>
+          <div class="wf"><dt>Model TTFA</dt><dd id="wf-ttfa" class="num">—</dd><span id="wf-ttfa-bar" class="wf-bar" aria-hidden="true"></span></div>
+          <div class="wf"><dt>Tool / FastPath</dt><dd id="wf-tool" class="num">— / —</dd><span id="wf-tool-bar" class="wf-bar" aria-hidden="true"></span></div>
+          <div class="wf"><dt>Barge-in Flush</dt><dd id="wf-flush" class="num">—</dd><span id="wf-flush-bar" class="wf-bar" aria-hidden="true"></span></div>
+        </dl>
         <ol class="spin" aria-label="SPIN stage">
           <li data-stage="S"><b>S</b> Situation</li>
           <li data-stage="P"><b>P</b> Problem</li>

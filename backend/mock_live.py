@@ -25,6 +25,7 @@ from backend.mock_script import (
     YEARS,
 )
 from backend.pii_vault import assert_zero_pii_outbound, scrub_transcript_pii
+from backend.prewarm_fastpath import on_interim
 from backend.session import SessionRuntime
 from backend.tools import fmt_inr, run_tool
 
@@ -80,7 +81,9 @@ class MockLiveEngine:
         await emit({"type": "speech_state", "state": "SPEECH"})
         words = scrub_transcript_pii(utterance).split()  # same scrub as the real engine
         if len(words) > 3:  # rolling caption, replaced by the final transcript below
-            await emit({"type": "interim_input_transcription", "text": " ".join(words[:3]) + "…"})
+            interim = " ".join(words[:3]) + "…"
+            await emit({"type": "interim_input_transcription", "text": interim})
+            await on_interim(self.rt.ctx, interim, self.rt.generation)  # visual fast path
         await self.rt.transcript("client", utterance, gloss=GLOSS.get(utterance, ""))
         await emit({"type": "speech_state", "state": "NON_SPEECH"})
         # Same boundary as the real engine's send_client_content: audited, never sent anywhere.

@@ -1,5 +1,8 @@
-// Audio pipeline: mic + simulator -> AudioWorklet mixer -> 16 kHz PCM frames,
-// and 24 kHz PCM playback of the coach voice with instant barge-in flush.
+// Audio pipeline: mic (85 Hz high-pass) + simulator -> AudioWorklet mixer -> 16 kHz PCM
+// micro-frames (30 ms), and 24 kHz coach playback with a click-free barge-in flush.
+export const HIGHPASS_HZ = 85;
+const RAMP_S = 0.005; // 5 ms gain ramp: no click when the coach is cut off
+const FLOOR = 0.0001;
 export const SIM_FILES = {
   1: "/sim/beat1_goal_punjabi.wav",
   2: "/sim/beat2_objection_fd.wav",
@@ -9,8 +12,9 @@ export const SIM_FILES = {
 };
 
 export class AudioEngine {
-  constructor(onPcm) {
+  constructor(onPcm, onLevel = () => {}) {
     this.onPcm = onPcm;
+    this.onLevel = onLevel;
     this.ctx = null;
     this.buffers = new Map();
     this.playing = [];
@@ -23,7 +27,12 @@ export class AudioEngine {
     this.ctx = new AudioContext();
     await this.ctx.audioWorklet.addModule("/worklets/pcm-mixer.js");
     this.mixer = new AudioWorkletNode(this.ctx, "pcm-mixer", { numberOfInputs: 2, numberOfOutputs: 1 });
-    this.mixer.port.onmessage = (e) => this.onPcm(e.data);
+    this.mixer.port.onmessage = (e) => {
+      if (e.data instanceof ArrayBuffer) this.onPcm(e.data);
+      else if (e.data && typeof e.data.rms === "number") this.onLevel(e.data.rms);
+    };
+    this.coachGain = this.ctx.createGain(); // every coach source plays through this gain
+    this.coachGain.connect(this.ctx.destination);
     const sink = this.ctx.createGain(); // silent sink keeps the worklet in the render graph
     sink.gain.value = 0;
     this.mixer.connect(sink).connect(this.ctx.destination);
@@ -38,7 +47,12 @@ export class AudioEngine {
         this.micStream = await navigator.mediaDevices.getUserMedia({
           audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });
-        this.ctx.createMediaStreamSource(this.micStream).connect(this.mixer, 0, 0);
+        // Mic branch only: an 85 Hz high-pass removes fan, traffic and handling rumble.
+        // The simulator bus (input 1) and the no-mic null source stay unfiltered.
+        this.highpass = this.ctx.createBiquadFilter();
+        this.highpass.type = "highpass";
+        this.highpass.frequency.value = HIGHPASS_HZ;
+        this.ctx.createMediaStreamSource(this.micStream).connect(this.highpass).connect(this.mixer, 0, 0);
         micOk = true;
       } catch { micOk = false; }
     }
@@ -94,7 +108,7 @@ export class AudioEngine {
     for (let i = 0; i < pcm.length; i += 1) ch[i] = pcm[i] / 0x8000;
     const src = this.ctx.createBufferSource();
     src.buffer = audio;
-    src.connect(this.ctx.destination);
+    src.connect(this.coachGain);
     const startAt = Math.max(this.ctx.currentTime, this.playHead);
     src.start(startAt);
     this.playHead = startAt + audio.duration;
@@ -102,10 +116,21 @@ export class AudioEngine {
     src.onended = () => { this.playing = this.playing.filter((s) => s !== src); };
   }
 
+  // Barge-in: ramp the coach gain to ~0 over 5 ms, stop queued sources at the end of the
+  // ramp, reset the play cursor, then restore unity gain for the next turn. Returns ms.
   flush() {
-    for (const src of this.playing) { try { src.stop(); } catch { /* already stopped */ } }
+    const t0 = performance.now();
+    if (!this.ctx || !this.coachGain) { this.playing = []; this.playHead = 0; return 0; }
+    const now = this.ctx.currentTime;
+    const g = this.coachGain.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(Math.max(g.value, FLOOR), now);
+    g.exponentialRampToValueAtTime(FLOOR, now + RAMP_S);
+    for (const src of this.playing) { try { src.stop(now + RAMP_S); } catch { /* already stopped */ } }
     this.playing = [];
     this.playHead = 0;
+    g.setValueAtTime(1.0, now + RAMP_S + 0.001);
+    return Math.round((performance.now() - t0 + RAMP_S * 1000) * 100) / 100;
   }
 
   async close() {

@@ -14,6 +14,8 @@ Usage:
     MOCK_LIVE=0 GOOGLE_CLOUD_PROJECT=my-proj python scripts/smoke_test_live.py [--audio]
     MOCK_LIVE=0 USE_VERTEXAI=false GEMINI_API_KEY=... GEMINI_LIVE_MODEL=gemini-3.8-live \
         python scripts/smoke_test_live.py        # Gemini Developer API latency benchmark
+    python scripts/smoke_test_live.py --compare-regions asia-south1,us-central1
+        # one short Live turn per region (max 3), prints a markdown table; .env untouched
 """
 
 from __future__ import annotations
@@ -197,12 +199,19 @@ async def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Live GCP smoke test")
     parser.add_argument("--audio", action="store_true", help="stream beat1 WAV instead of text")
     parser.add_argument("--timeout", type=float, default=25.0)
+    parser.add_argument("--compare-regions", default="", help="e.g. asia-south1,us-central1")
     args = parser.parse_args(argv)
     settings = get_settings()
     problems = [p for p in settings.validate() if "WEBHOOK_SECRET" not in p]
     if settings.mock_live or problems:
         print("Set MOCK_LIVE=0 and " + ("; ".join(problems) or "credentials"), file=sys.stderr)
         return 2
+    if args.compare_regions:
+        from scripts.region_probe import compare_regions
+
+        text, code = await compare_regions(settings, args.compare_regions, args.timeout)
+        print(text)
+        return code
     report: dict[str, Any] = {
         "endpoint": settings.live_endpoint,
         "project": settings.gcp_project if settings.use_vertexai else None,

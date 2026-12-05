@@ -66,6 +66,11 @@ CLIENT_POINTS = {
         "Tax and exit charges are checked before any change",
         "No rush: one decision at a time",
     ],
+    "swp": [
+        "Two to three years of income kept in steady funds",
+        "The middle years in balanced funds",
+        "The rest left to grow for later years",
+    ],
     "hygiene": [
         "A few well-chosen funds are easier to track",
         "Extra cash can earn more while staying easy to reach",
@@ -129,7 +134,7 @@ def _nav_bars() -> list[Bar]:
 
 
 def _client_points(topic: str, payload: dict[str, Any]) -> tuple[str, list[Bar]]:
-    if topic == "swp":
+    if topic == "swp" and payload.get("swp"):
         return "allocation_bars", _swp_bars(payload)
     if topic == "thematic":
         return "comparison_bars", _nav_bars()

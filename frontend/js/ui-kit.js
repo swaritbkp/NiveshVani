@@ -1,4 +1,4 @@
-// Small DOM helpers shared by the tabs. All writes use textContent (no innerHTML).
+// Small DOM helpers shared by the tabs. All writes use textContent (no HTML string sinks).
 export const $ = (id) => document.getElementById(id);
 
 export function li(text, cls) {

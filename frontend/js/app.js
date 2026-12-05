@@ -5,7 +5,9 @@ import { initReadback } from "./readback.js";
 import { initInsights } from "./insights.js";
 import { $, initTabs, li, prepend } from "./ui-kit.js";
 import { bargeBadge, initAgentLoop, initDemoChrome, markLoop, setInterim, setVad, subtitle } from "./demo-ui.js";
-import { canvasHandlers, initCanvas, judgeMode, resetCanvas } from "./canvas.js";
+import { canvasHandlers, initCanvas, judgeMode, noteGeneration, resetCanvas } from "./canvas.js";
+import { latency } from "./latency.js";
+import { prewarm } from "./brief.js";
 
 const STAGES = ["S", "P", "I", "N", "READBACK"];
 
@@ -101,9 +103,11 @@ const handlers = {
     $("whisper-text").textContent = ev.text;
     const ttft = ev.ttft_ms ? ` · TTFT ${Math.round(ev.ttft_ms)} ms` : "";
     $("whisper-meta").textContent = `${ev.trigger.replace(/_/g, " ")}${ttft}`;
+    latency.ttfa(ev.ttft_ms);
     addCaption("coach", ev.text, ev.gloss);
   },
-  action(ev) { logAction(`${ev.tool} · ${ev.latency_ms} ms · ${ev.source} · ${ev.status} — ${ev.summary}`, ev.status === "ok" ? "" : "err"); },
+  pong() { latency.pong(); },
+  action(ev) { latency.action(ev); logAction(`${ev.tool} · ${ev.latency_ms} ms · ${ev.source} · ${ev.status} — ${ev.summary}`, ev.status === "ok" ? "" : "err"); },
   ui_state(ev) {
     setStage(ev.spin_stage);
     const card = ev.active_prompt_card || ev.spin_stage;
@@ -117,9 +121,11 @@ const handlers = {
   },
   usage(ev) { $("cost-hud").textContent = `₹${ev.cost_inr_session.toFixed(2)}`; },
   barge_in(ev) {
-    if (audio) audio.flush();
+    const browserMs = audio ? audio.flush() : 0;
+    noteGeneration(ev.generation);
+    latency.flush(browserMs || ev.flush_ms);
     bargeBadge(ev);
-    logAction(`barge-in · flushed ${ev.frames_dropped} frames in ${ev.flush_ms} ms · gen ${ev.generation}`, "src");
+    logAction(`barge-in · server ${ev.flush_ms} ms, ${ev.frames_dropped} frames · browser ramp ${browserMs} ms · gen ${ev.generation}`, "src");
   },
   citation(ev) { logAction(`source · ${(ev.citations || []).join("; ")}${tail(ev.wisdom_principles, " · ", " | ")}`, "src"); },
   escalation(ev) { logAction(`escalated to Branch Head · ${ev.task_id}`, "err"); },
@@ -142,6 +148,7 @@ function onEvent(ev) { markLoop(ev); (handlers[ev.type] || (() => {}))(ev); }
 function onState(state) {
   if (state !== "open") $("mic-status").textContent = `Connection: ${state}`;
   else $("mic-status").textContent = audio ? $("mic-status").dataset.mic || "" : "";
+  if (state === "open" && socket) latency.startPings((msg) => socket && socket.send(msg));
 }
 
 // ---------- session lifecycle ----------
@@ -187,6 +194,7 @@ async function start(consent) {
 
 function endUi(message) {
   clearInterval(timer);
+  latency.stop();
   $("end-btn").disabled = true;
   $("mic-status").textContent = message;
   if (audio) { audio.close(); audio = null; }
@@ -247,6 +255,7 @@ function resetUi() {
   if (socket) { socket.close(); socket = null; }
   endUi("Demo reset");
   resetCanvas();
+  latency.reset();
   for (const id of ["captions", "action-log", "diffs"]) $(id).replaceChildren();
   $("whisper-text").textContent = "Listening. The coach speaks only when needed.";
   $("whisper-meta").textContent = "";
@@ -276,6 +285,8 @@ async function loadClients() {
     sel.append(opt);
   }
   sel.value = "C001";
+  sel.addEventListener("change", () => prewarm(sel.value));
+  prewarm(sel.value);
 }
 
 initTabs();

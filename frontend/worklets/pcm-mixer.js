@@ -1,14 +1,19 @@
-// AudioWorklet: mixes input 0 (live mic) and input 1 (simulator WAVs + traffic)
-// into 16 kHz mono 16-bit PCM and posts 100 ms frames to the main thread.
+// AudioWorklet: mixes input 0 (live mic, already high-passed at 85 Hz on the main thread)
+// and input 1 (simulator WAVs + traffic) into 16 kHz mono 16-bit PCM micro-frames.
+// Frames are 480 samples = 30 ms (inside the 20-40 ms window the Live API likes), and
+// each frame also reports its RMS level for the Acoustic Presence Ring.
+const FRAME_SAMPLES = 480;
+
 class PcmMixer extends AudioWorkletProcessor {
   constructor() {
     super();
     this.ratio = sampleRate / 16000;
-    this.frame = new Int16Array(1600);
+    this.frame = new Int16Array(FRAME_SAMPLES);
     this.filled = 0;
     this.pos = 0;
     this.acc = 0;
     this.count = 0;
+    this.energy = 0;
   }
 
   process(inputs) {
@@ -24,17 +29,22 @@ class PcmMixer extends AudioWorkletProcessor {
         this.pos -= this.ratio;
         const avg = Math.max(-1, Math.min(1, this.acc / this.count));
         this.frame[this.filled] = avg < 0 ? avg * 0x8000 : avg * 0x7fff;
+        this.energy += avg * avg;
         this.filled += 1;
         this.acc = 0;
         this.count = 0;
-        if (this.filled === this.frame.length) {
-          const out = this.frame.buffer.slice(0);
-          this.port.postMessage(out, [out]);
-          this.filled = 0;
-        }
+        if (this.filled === FRAME_SAMPLES) this.flushFrame();
       }
     }
     return true;
+  }
+
+  flushFrame() {
+    const out = this.frame.buffer.slice(0);
+    this.port.postMessage(out, [out]);
+    this.port.postMessage({ rms: Math.sqrt(this.energy / FRAME_SAMPLES) });
+    this.filled = 0;
+    this.energy = 0;
   }
 }
 

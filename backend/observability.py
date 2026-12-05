@@ -17,7 +17,21 @@ request_id_var: ContextVar[str] = ContextVar("request_id", default="")
 session_id_var: ContextVar[str] = ContextVar("session_id", default="")
 trace_id_var: ContextVar[str] = ContextVar("trace_id", default="")
 turn_id_var: ContextVar[str] = ContextVar("turn_id", default="")
-LATENCY_SERIES = ("whisper_ttft_ms", "tool_latency_ms", "barge_in_flush_ms")
+LATENCY_SERIES = (
+    "whisper_ttft_ms",
+    "tool_latency_ms",
+    "barge_in_flush_ms",
+    "visual_fastpath_ms",
+    "net_rtt_ms",
+    "prewarm_ms",
+)
+WATERFALL = (  # Tab 1 HUD order: stage label, latency series (p50 over every label set)
+    ("Net RTT", "net_rtt_ms"),
+    ("Model TTFA", "whisper_ttft_ms"),
+    ("Tool", "tool_latency_ms"),
+    ("FastPath", "visual_fastpath_ms"),
+    ("Barge-in Flush", "barge_in_flush_ms"),
+)
 
 _SEVERITY = {
     logging.DEBUG: "DEBUG",
@@ -147,6 +161,14 @@ class Metrics:
             }
         return out
 
+    def waterfall(self) -> dict[str, float | None]:
+        """p50 per stage across all label sets; None until a stage has a sample."""
+        out: dict[str, float | None] = {}
+        for label, name in WATERFALL:
+            vals = [v for series in self.samples.get(name, {}).values() for v in series]
+            out[label] = self._pct(vals, 50) if vals else None
+        return out
+
     def as_json(self) -> dict[str, Any]:
         with self._lock:
             counters = {
@@ -158,6 +180,7 @@ class Metrics:
             "counters": counters,
             "gauges": gauges,
             **{name: self.summary(name) for name in LATENCY_SERIES},
+            "latency_waterfall": self.waterfall(),
         }
 
     def as_prometheus(self) -> str:
@@ -177,6 +200,10 @@ class Metrics:
                     lines.append(f"nivesh_{name}{_label_str(labels)} {self._pct(vals, pct)}")
                 total = self.counts[name].get(key, len(vals))
                 lines.append(f"nivesh_{name}_count{_label_str(key)} {total}")
+        lines.append("# TYPE nivesh_latency_waterfall_ms gauge")
+        for stage, p50 in self.waterfall().items():
+            if p50 is not None:
+                lines.append(f'nivesh_latency_waterfall_ms{{stage="{stage}"}} {p50}')
         return "\n".join(lines) + "\n"
 
 

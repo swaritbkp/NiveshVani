@@ -17,6 +17,7 @@ from backend.canvas_session import hydration_event
 from backend.config import Settings
 from backend.guardrails import consent_allows_audio
 from backend.observability import METRICS, get_logger, session_id_var, turn_id_var
+from backend.prewarm_fastpath import PREWARM, apply_prewarm
 from backend.prompt_cards import LANGUAGES
 from backend.security import SessionBudget, client_ip, origin_allowed
 from backend.session import Engine, SessionRuntime
@@ -159,7 +160,9 @@ async def live_endpoint(ws: WebSocket) -> None:
             await engine.start()
             tasks.append(asyncio.create_task(forward_inbound(inbound, engine.on_audio)))
         event = _session_event(rt, engine)
+        event["prewarm_hit"] = PREWARM.get(rt.ctx.client_id) is not None
         await rt.emit(event)
+        await apply_prewarm(rt.ctx, resumed=bool(event["resumed"]))
         if event["resumed"]:  # reconnect: restore ribbon, cards, stage and cost in one frame
             await rt.emit(hydration_event(rt.ctx, event["spin_stage"], event["cost_inr_session"]))
         await _pump(ws, rt, engine, inbound, settings)

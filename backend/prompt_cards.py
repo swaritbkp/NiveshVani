@@ -52,6 +52,12 @@ ARCHETYPE_REGISTER: dict[str, str] = {
     "first_time_b30": "Warm, zero jargon, step by step; one small decision at a time, no rush.",
     "retiree_income": "Calm capital-preservation clarity; steady income first, growth second.",
 }
+ARCHETYPE_LABEL = {
+    "sme_business_owner": "Business owner",
+    "salaried_affluent": "Salaried professional",
+    "first_time_b30": "First-time investor",
+    "retiree_income": "Retiree, income first",
+}
 
 
 def register_hint(archetype: str) -> str:

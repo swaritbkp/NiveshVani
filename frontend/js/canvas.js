@@ -1,9 +1,9 @@
 // Moment Canvas: readiness ribbon, private card canvas, breadcrumb rail and the Client View.
-// Every DOM write uses createElement + textContent (CSP/XSS-safe, no innerHTML).
+// Every DOM write uses createElement + textContent (CSP/XSS-safe, no HTML string sinks).
 // The Client View renders client_safe_view ONLY: never whispers, stages, alerts or logs.
 import { $ } from "./ui-kit.js";
 
-const state = { cards: [], shownId: "", pinnedId: "", lastFocus: null };
+const state = { cards: [], shownId: "", pinnedId: "", lastFocus: null, generation: 0 };
 const RIBBON = {
   emergency: ["emergency_status", "Emergency Fund", { ok: "Ready", gap: "Gap" }],
   term: ["term_cover_status", "Term Cover", { ok: "Ready", gap: "Gap" }],
@@ -89,11 +89,20 @@ function renderRail() {
   }));
 }
 
+// A barge-in starts a new turn generation: fast-path cards from an older turn are stale.
+export function noteGeneration(gen) { state.generation = Math.max(state.generation, Number(gen) || 0); }
+
 export function addCard(card) {
-  state.cards = state.cards.filter((c) => c.card_id !== card.card_id).concat(card).slice(-12);
+  if (card.source === "fastpath" && (card.turn_generation_id || 0) < state.generation) return;
+  const idx = state.cards.findIndex((c) => c.card_id === card.card_id);
+  if (idx >= 0) state.cards[idx] = card; // in-place upgrade (fastpath -> tool): no new breadcrumb
+  else state.cards = state.cards.concat(card).slice(-12);
   renderRail();
-  showCard(card);
+  if (idx < 0 || state.shownId === card.card_id) showCard(card);
+  else showCard(state.cards.find((c) => c.card_id === state.shownId) || card);
   $("canvas-empty").hidden = true;
+  // Client View pin lock: only the pinned card repaints; a new card never steals the screen.
+  if (!$("client-view-overlay").hidden && state.pinnedId === card.card_id) paintClient(card);
   updateClientNav();
 }
 
@@ -186,7 +195,7 @@ export const canvasHandlers = {
 
 export function resetCanvas() {
   closeClientView();
-  Object.assign(state, { cards: [], shownId: "", pinnedId: "" });
+  Object.assign(state, { cards: [], shownId: "", pinnedId: "", generation: 0 });
   $("card-rail").replaceChildren();
   $("canvas-empty").hidden = false;
   for (const id of ["canvas-type", "canvas-headline", "canvas-cue", "canvas-bridge", "canvas-eligible"]) {

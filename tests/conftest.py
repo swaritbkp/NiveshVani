@@ -33,6 +33,7 @@ from backend.config import Settings, get_settings  # noqa: E402
 from backend.crm_store import LocalJsonStore  # noqa: E402
 from backend.knowledge import KnowledgeService  # noqa: E402
 from backend.main import create_app  # noqa: E402
+from backend.prewarm_fastpath import PREWARM  # noqa: E402
 from backend.security import GLOBAL_SPEND, SessionBudget  # noqa: E402
 from backend.session import SessionRuntime  # noqa: E402
 from backend.tools import SessionContext  # noqa: E402
@@ -45,6 +46,7 @@ def _clean_state() -> Iterator[None]:
     get_settings.cache_clear()
     post_meeting.DRAFTS.clear()
     GLOBAL_SPEND.reset()
+    PREWARM.flush()
     yield
     get_settings.cache_clear()
 

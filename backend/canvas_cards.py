@@ -93,6 +93,7 @@ class CanvasCardEvent(Model):
     card_id: str
     sequence_no: int = 0
     turn_generation_id: int = 0
+    source: Literal["fastpath", "tool"] = "tool"  # fastpath cards are upgraded in place
     card_type: CardType
     client_view_eligible: bool
     timestamp_ms: int = 0

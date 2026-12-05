@@ -7,7 +7,7 @@ import time
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend import post_meeting as pm
 from backend.branch_insights_adk import answer_question
@@ -15,6 +15,7 @@ from backend.config import Settings
 from backend.mock_crm_webhook import deliver
 from backend.observability import METRICS
 from backend.pii_vault import SessionVault
+from backend.prewarm_fastpath import PREWARM, prewarm_client
 from backend.schemas import ApproveRequest, EscalateRequest, InsightsRequest, PostMeetingRequest
 
 router = APIRouter(prefix="/api")
@@ -105,17 +106,38 @@ async def demo_reset(request: Request) -> dict[str, str]:
         raise HTTPException(401, "demo reset token required")
     await request.app.state.store.reset()
     pm.DRAFTS.clear()
+    PREWARM.flush()
     return {"status": "reset"}
+
+
+class PrewarmRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    client_id: str = Field(pattern=r"^C\d{3}$")
+
+
+@router.post("/session/prewarm")
+async def prewarm(body: PrewarmRequest, request: Request) -> dict[str, Any]:
+    """Warm CRM, benchmark, IC hygiene, ribbon and the knowledge index for one client."""
+    state = request.app.state
+    result = await prewarm_client(body.client_id, state.store, state.knowledge)
+    if result is None:
+        raise HTTPException(404, "unknown client")
+    return result
 
 
 class UiTelemetry(BaseModel):
     """PII-free UI counters: only a fixed event name and state ever arrive here."""
 
     model_config = ConfigDict(extra="forbid")
-    event: Literal["client_view_toggle"]
-    state: Literal["open", "close"]
+    event: Literal["client_view_toggle", "latency_sample"]
+    state: Literal["open", "close"] | None = None
+    metric: Literal["net_rtt_ms", "barge_in_flush_ms"] | None = None
+    value_ms: float | None = Field(default=None, ge=0, le=60_000)
 
 
 @router.post("/ui/telemetry", status_code=204)
 async def ui_telemetry(body: UiTelemetry) -> None:
-    METRICS.inc("client_view_toggles_total", state=body.state)
+    if body.event == "client_view_toggle" and body.state:
+        METRICS.inc("client_view_toggles_total", state=body.state)
+    elif body.event == "latency_sample" and body.metric and body.value_ms is not None:
+        METRICS.observe(body.metric, round(body.value_ms, 2), side="browser")
