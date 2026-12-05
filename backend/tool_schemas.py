@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from backend.corpus import CATEGORIES
 from backend.prompt_cards import STAGES
 
 
@@ -26,10 +27,12 @@ FUNCTION_DECLARATIONS: list[dict[str, Any]] = [
     ),
     _fn(
         "search_product_playbook",
-        "Grounded search over factsheets and objection playbooks.",
+        "Grounded search over the wealth corpus (truths, products, planning, SEBI "
+        "compliance, empathy and objection playbooks, factsheets). Returns doc_ids and "
+        "wisdom_principles to cite.",
         {
             "query": _S,
-            "category": {"type": "STRING", "enum": ["factsheet", "playbook", "compliance"]},
+            "category": {"type": "STRING", "enum": list(CATEGORIES)},
         },
         ["query"],
     ),

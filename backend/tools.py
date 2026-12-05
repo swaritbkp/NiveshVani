@@ -9,6 +9,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from backend.corpus import CATEGORIES
 from backend.guardrails import sanitize_args, screen_tool_call
 from backend.observability import METRICS, get_logger
 from backend.pii_vault import PiiLeakError, assert_zero_pii_outbound, sanitize_for_external_api
@@ -51,7 +52,7 @@ async def crm_get_client(ctx: SessionContext, client_id_or_name: str) -> ToolRes
 async def search_product_playbook(
     ctx: SessionContext, query: str, category: str = ""
 ) -> ToolResult:
-    if category not in ("", "factsheet", "playbook", "compliance"):
+    if category and category not in CATEGORIES:
         category = ""
     result = await ctx.knowledge.search(query[:300], category, vault=ctx.vault)
     top = result["citations"][0] if result["citations"] else "no match"

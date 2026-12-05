@@ -7,11 +7,14 @@ from typing import Any
 
 import pytest
 
+from backend.corpus import CORE_CATEGORIES
 from backend.knowledge import (
     BM25Index,
     CircuitBreaker,
     KnowledgeService,
     best_snippet,
+    chunk_sections,
+    expand_query,
     load_docs,
     tokenize,
     vertex_remote,
@@ -20,11 +23,14 @@ from backend.knowledge import (
 
 def test_docs_and_bm25() -> None:
     docs = load_docs()
-    assert len(docs) == 13
-    assert {d.category for d in docs} == {"factsheet", "playbook", "compliance"}
+    core = load_docs(supplementary=False)
+    assert len(core) == 22 and len(docs) == 32
+    assert {d.category for d in core} == set(CORE_CATEGORIES)
+    assert all(d.keywords and d.wisdom_principles and d.sebi_mfd_scope for d in core)
+    assert {d.doc_id for d in core} >= {"WM-TRUTH-01", "PROD-SIF-01", "SEBI-TAX-01"}
     index = BM25Index(docs)
     top = index.search("FD hi theek hai bharosa", "playbook", 1)
-    assert top[0][0].doc_id == "pb_objection_fd"
+    assert top[0][0].doc_id == "PB-OBJ-FD-01"
     assert index.search("zzzz qqqq") == []
     assert "fd" in tokenize("FD hi theek hai!")
     assert best_snippet(top[0][0], "FD")
@@ -95,3 +101,41 @@ async def test_errors_open_the_breaker(settings) -> None:  # type: ignore[no-unt
 async def test_local_category_fallback(settings, category: str) -> None:  # type: ignore[no-untyped-def]
     r = await KnowledgeService(settings).search("PMS escalation boundary", category)
     assert r["citations"]
+
+
+def test_section_chunks_and_expansion() -> None:
+    chunks = chunk_sections(load_docs(supplementary=False))
+    assert len(chunks) > 22 and all(c.section for c in chunks)
+    _, added = expand_query("beti di padhai, FD te LIC")
+    assert len(added) == 3
+    assert expand_query("hello") == ("hello", [])
+
+
+@pytest.mark.parametrize(
+    ("query", "doc_id"),
+    [
+        ("SIF long short kya hai", "PROD-SIF-01"),
+        ("corporate bond AAA NCD safe hai", "PROD-BOND-01"),
+        ("market gir gaya dar lagda", "PB-OBJ-MKT-01"),
+        ("8 mahine purana fund switch karna", "SEBI-TAX-01"),
+        ("nominee", "CFP-HIER-01"),
+        ("IPS review", "CFP-IPS-01"),
+        ("AIF accredited", "PROD-AIF-01"),
+    ],
+)
+async def test_grounded_wealth_retrieval(settings, query: str, doc_id: str) -> None:  # type: ignore[no-untyped-def]
+    r = await KnowledgeService(settings).search(query)
+    assert r["doc_ids"][0] == doc_id and r["citations"][0].startswith(doc_id)
+    assert r["wisdom_principles"] and r["sections"][0]
+
+
+async def test_category_filter_and_remote_principles(settings) -> None:  # type: ignore[no-untyped-def]
+    svc = KnowledgeService(settings)
+    r = await svc.search("FD LIC bima", "compliance")
+    assert all(d.startswith("SEBI-") for d in r["doc_ids"])
+
+    async def remote(q: str, k: int) -> list[dict[str, Any]]:
+        return [{"doc_id": "x", "title": "X", "snippet": "s", "wisdom_principles": ["P1"]}]
+
+    out = await KnowledgeService(settings, remote).search("anything")
+    assert out["wisdom_principles"] == ["P1"]

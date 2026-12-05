@@ -57,13 +57,12 @@ def s02_fd_objection(d: Any) -> Result:
     ev = d.ws(params(), [cue(FD)], lambda e: bool(of(e, "whisper")))
     cards = {e.get("prompt_card_id") for e in of(ev, "ui_state")}
     cites = [c for e in of(ev, "citation") for c in e.get("citations", [])]
-    cited = any(c.startswith("pb_objection_fd") for c in cites)
+    cited = any(c.startswith("PB-OBJ-FD-01") for c in cites)
     words = max_words(ev)
     ok = "PB-OBJ-FD-01" in cards and cited and words <= 12
     return (
         ok,
-        f"card PB-OBJ-FD-01 {'PB-OBJ-FD-01' in cards}; "
-        f"cites pb_objection_fd {cited}; {words} words",
+        f"card PB-OBJ-FD-01 {'PB-OBJ-FD-01' in cards}; cites PB-OBJ-FD-01 {cited}; {words} words",
     )
 
 

@@ -1,7 +1,8 @@
 """Seed Google Cloud with the synthetic demo data.
 
 1. Firestore (Native mode): 10 clients + 40 meetings into `clients` and `meetings`.
-2. Vertex AI Search: writes build/vertex_search_docs.jsonl (13 knowledge docs) and,
+2. Vertex AI Search: writes build/vertex_search_docs.jsonl (22 core wealth docs plus
+   supplementary factsheets) and,
    with --create-datastore, creates a structured data store in `global` and imports
    the docs inline (REST, Application Default Credentials). Prints the serving config
    to export as VERTEX_SEARCH_SERVING_CONFIG.
@@ -36,7 +37,14 @@ def search_documents() -> list[dict[str, Any]]:
     return [
         {
             "id": d.doc_id,
-            "structData": {"title": d.title, "category": d.category, "text": d.text[:9000]},
+            "structData": {
+                "title": d.title,
+                "category": d.category,
+                "sebi_mfd_scope": d.sebi_mfd_scope,
+                "bilingual_keywords": d.keywords,
+                "wisdom_principles": d.wisdom_principles,
+                "text": d.text[:9000],
+            },
         }
         for d in load_docs()
     ]

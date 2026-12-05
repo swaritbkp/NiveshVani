@@ -27,8 +27,8 @@ AGENT_INSTRUCTION = (
     "numbers from tool output, never invent data, never give investment advice."
 )
 PLAYBOOK_BY_OBJECTION = {
-    "FD is enough": "pb_objection_fd",
-    "Market fall fear": "pb_objection_market_fall",
+    "FD is enough": "PB-OBJ-FD-01",
+    "Market fall fear": "PB-OBJ-MKT-01",
     "Lock-in worry": "pb_objection_lock_in_fees",
     "Fees / commission": "pb_objection_lock_in_fees",
 }
