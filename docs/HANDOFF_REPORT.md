@@ -1,94 +1,135 @@
-# Handoff report · 4-milestone run (Dec 5, 2026)
+# Handoff report · product-only run (Dec 5, 2026)
 
-Built on `a2502ec`, `main`, repo **private**. Four milestone commits, each gated with ruff, format and
-tests before committing. The three evening go-live commands are byte-for-byte unchanged.
+Built on `927c708`, `main`, repo **private**. Phase 0 plus four milestone commits, each gated with
+`ruff check`, `ruff format --check` and the tests before committing. The three evening go-live
+commands (`scripts/gcp_up.py setup`, `scripts/generate_sim_audio.py`, `scripts/gcp_up.py deploy`)
+are byte-for-byte unchanged. Scope lock held: the deck builder, `docs/SUBMISSION_FORM.md`,
+`docs/LINKEDIN_POSTS.md` and `docs/DEMO_CUE_SHEET.md` have no diff since `927c708`.
 
 ## Commits
 
-| # | Commit | What | Tests after |
-|---|---|---|---|
-| 1 | `f58b773` | Veteran IC rules (`wealth_ic_rules.py`), 9th Live tool `evaluate_ic_rules`, IC canvas cards, client archetypes, 26-doc core corpus, `ic_screen` guardrail stage | 246 |
-| 2 | `f361a18` | Pre-warm cache + walk-in brief API, interim-transcript visual fast path, 30 ms frames, 85 Hz mic high-pass, 5 ms barge-in ramp, latency waterfall, `--compare-regions` | 257 |
-| 3 | `8552669` | Walk-in brief card, what-if sliders (`POST /api/wealth/what-if`), one-click audit packet, presence ring, roman titles, evals 25-30 | 268 |
-| 4 | this commit | 10-slide PDF deck builder + QA, `SUBMISSION_FORM.md`, LinkedIn kit, README sync, this report | 271 |
+| # | Commit | What | Tests | Eval | ui_smoke |
+|---|---|---|---|---|---|
+| 0+1 | `a30638c` | Phase 0 benchmark and synthetic data audit; closure engine (buying signals, stall recovery, starter SIP + 10% step-up, closure_plan card), trust banner and `evaluation_trace` on client cards, tax-slab what-if, Silent / Balanced / Active, Useful / Skip, four Quick-Capture chips, `GET /api/meetings/{id}/client-summary`, per-session Zero-PII counts | 287 | 30/30 | 29/29 |
+| 2 | `d1c74c9` | ADK specialists off the live path: Math & Suitability Verifier, Fairness / Anti-Gyan / SEBI Critic (max 2 revisions), anonymised branch coaching; Tab 2 specialist badge | 296 | 30/30 | 29/29 |
+| 3 | `9c1dabb` | Quiet private-banking editorial restyle, controls, Check-the-Math drawer, Ready-to-Close strip, side-by-side Take-Home and Audit Packet exports | 296 | 30/30 | 29/29 |
+| 4 | `d8a5ca7` | Evals s31-s34 (`eval_product_scenarios.py`, `eval_data_audit.py`), ui_smoke product contract (`ui_product_checks.py`), `tests/test_data_audit.py`, README counts | 297 | 34/34 | 37/37 |
+| - | this commit | This report | 297 | 34/34 | 37/37 |
 
-## Final gates (observed, Dec 5)
+## Final gates (observed at `d8a5ca7`, rerun after the commit)
 
 | Gate | Result |
 |---|---|
-| `ruff check .` | All checks passed |
-| `ruff format --check .` | all files already formatted |
-| McCabe C901 ≤ 10 | passes; highest is 9 (one function) |
-| `pytest --cov=backend` | **271 passed**, 0 failed, 0 skipped, 12.4 s; backend coverage **99%** (4,046 statements, 58 missed) |
-| `node --check` on frontend JS | 15 files, all clean |
+| `ruff check .` | All checks passed! |
+| `ruff format --check .` | 155 files already formatted |
+| McCabe C901 ≤ 10 (`ruff check --select C901 .`) | All checks passed! Highest complexity is 9 |
+| `pytest --cov=backend --cov-report=term-missing` | **297 passed in 12.81s**, 0 failed; `TOTAL 4599 68 99%` |
+| `node --check` on frontend JS | 16 files (`frontend/js/*.js` + `sw.js`), all clean |
 | HTML sinks in `frontend/` (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`) | 0 |
-| `ui_smoke.py` (mock server) | **29/29** checks, problems `[]` |
-| `run_eval_suite.py --offline` | **30/30** passed |
-| `build_deck.py` + PDF QA | 10 pages · 66,028 bytes (64.5 KB) · text on all 10 pages · no U+FFFD · 15 ₹ glyphs (DejaVu Sans) · no bank/employer names · `"ok": true` |
-| Largest Python file | 278 lines (`backend/prewarm_fastpath.py`); every file ≤ 280 |
-| Runtime `requirements.txt`, `Dockerfile` | unchanged since `a2502ec`; `reportlab==5.1.3` and `pypdf==7.2.0` are in `requirements-dev.txt` only; `docs/` and `scripts/` are in `.dockerignore` |
-| Secrets | no `.env` or key files tracked; the only key-shaped strings are fake fixtures in `tests/test_guardrails.py` |
-| Go-live commands | `scripts/gcp_up.py`, `scripts/generate_sim_audio.py`: no diff since `a2502ec` |
+| `ui_smoke.py` against the mock server | **37/37** checks, problems `[]` |
+| `run_eval_suite.py --offline` | **34/34 passed** |
+| Largest Python files | 278 (`backend/prewarm_fastpath.py`), 277 (`backend/post_meeting.py`), 276 (`backend/session.py`); every file ≤ 280 |
+| `requirements.txt`, `Dockerfile` | no diff since `927c708`; no new GCP service |
+| Protected modules | `wealth_math.py`, `wealth_advisory.py`, `guardrails.py`: no diff. `pii_vault.py`: +17 lines, additive only (per-session outbound counters, `AUDIT_SCOPE` ContextVar, `_tally`); scrub and refuse logic untouched |
+| Secrets | no `.env`, key or credential file tracked; key-pattern grep over `927c708..HEAD` patches: 0 hits |
+| Go-live commands | `scripts/gcp_up.py`, `scripts/generate_sim_audio.py`: no diff |
+| Scope-locked files | `scripts/build_deck.py`, `docs/SUBMISSION_FORM.md`, `docs/LINKEDIN_POSTS.md`, `docs/DEMO_CUE_SHEET.md`: no diff |
 
-## Evals 25-30 (offline evidence)
+## awesome-llm-apps patterns (full notes in `docs/AWESOME_LLM_BENCHMARK.md`)
+
+Read in a cloud browser: the ADK crash course README, the insurance claim live agent team README,
+the customer support voice agent README and the finance agent team source. The site refused the
+automated fetcher, and only those READMEs (not their code) were read for the ADK and insurance
+examples.
+
+**Adopted**
+
+1. Live front agent, deterministic background team. `/ws/live` never waits on a specialist; the
+   specialists run on the post-meeting and Branch Insights paths, cached per draft hash.
+2. Typed state contracts. Every specialist reads and writes a strict Pydantic v2 model
+   (`extra="forbid"`); mock and ADK paths return the same model, so the evals cover both.
+3. Draft → Critique → Improve with an explicit stop. The critic revises at most twice and records
+   `revisions_made`; the verifier is pure maths.
+4. Escalate the unknown. A failed or timed-out specialist returns a typed "needs human review"
+   verdict, the badge shows it, and nothing goes to the client.
+
+**Rejected**
+
+| Pattern | Why not |
+|---|---|
+| Full history in every agent context | context bloat and PII spread; specialists get CLIENT_REF-tokenised, field-scoped inputs |
+| Second agent framework (Agno, AgentOS, Streamlit) | runtime weight; FastAPI + ADK already cover it |
+| Hosted vector DB, crawler, third-party TTS | new paid services and outbound data; corpus stays local |
+| LLM on the live voice path | seconds of latency on a whisper that must land inside a pause |
+| Parallel LLM fan-out per turn | multiplies spend against the ₹60 session cap |
+| `debug_mode=True` and SQLite in the request path | logs raw prompts |
+
+## Audit findings and fixes
+
+**Fixed (Phase 0 / M1, `scripts/synthetic_audit.py`)**
+
+- EMI without a loan on C002 and C010, and a loan without an EMI on C009: made consistent.
+- C003 retiree: SWP corpus and income profile corrected; C008 child-education goal without
+  dependents fixed; C007 equity experience aligned with holdings; cash holdings added.
+- Every client now carries `tax_slab_pct` (matching income) and prior notes.
+- Cue [1] label in `index.html` now matches the locked audio.
+- Plain bank and person name lists replaced by a hashed name guard.
+- s34 now proves it: 4 archetypes, 10 clients with 0 inconsistencies, 26 core docs all reachable
+  by their own keywords, 0 dangling citations, 40 insight seeds linked, cue beats 1-4 aligned, and
+  no PAN / phone / email strings in docs, meetings, prompt cards or the mock script.
+
+**Found, not fixed (needs your call)**
+
+- Beat [1] audio says 14 lakh over 15 years, but C001's CRM goal is 8 lakh over 5 years. The audio
+  is locked, so only the label was corrected.
+- The trust banner says personal details "never leave this device". For a server-hosted app that
+  overstates it. Suggested wording: "never reach any AI service". Left as is.
+- The portfolio_benchmark card's Check-the-Math trace shows the FD formula with doc CFP-ALLOC-01;
+  an allocation trace would fit better.
+- CFP-DISC-01, WM-TRUTH-02 and WM-TRUTH-03 are cited by no deterministic rule; they are reachable
+  only through retrieval.
+- LIC stays as the everyday vernacular insurer word in prompts. Bank lists remain only in the
+  scope-locked deck files.
+- Model names (`gemini-3.8-live`, `gemini-3.8-flash`, the voices) stay env-configurable and
+  unverified against a live project.
+
+## How the frontend-design skill was applied
+
+- **Brief first.** The palette was pinned by the brief (#F7F5F0 paper, #FFFFFF card, #16191D ink,
+  #184E3B forest, #B47B2B brass, #A63D2F terracotta), so it was followed exactly; ink-2, rule and
+  brass-ink were derived. Cream + serif + terracotta is a known generic tell, noted and accepted
+  because the brief asked for it.
+- **One bold element.** The trilingual Client View heading (English serif, roman italic, native
+  script in forest) carries the personality; everything around it is quiet.
+- **Structure is information.** A single white sheet with a 2px brass rule sets hierarchy instead of
+  card stacks and shadows (there are none). Numbered markers appear only on real sequences: the
+  tabs, the SPIN strip and the closure ladder.
+- **Type.** Offline serif stack (Charter, Iowan, Cambria, Georgia) for headings and figures,
+  geometric sans (Avenir Next, Century Gothic, Segoe UI, Noto Gurmukhi / Devanagari) for body,
+  tabular numerals throughout. Labels are sentence-case serif, not tracked all-caps eyebrows. No
+  middle dots or "→" in new copy.
+- **Brass never carries text.** It is used for rules and marks only (3.3:1). Measured contrast:
+  ink/paper 16:1, ink-2/paper 7.4:1, forest/white 9.6:1, terracotta/white 6.3:1, brass-ink/paper
+  5.4:1; the placeholder was darkened to #676C71 after measuring 4.27:1.
+- **Quality floor.** Breakpoints at 1100 / 860 / 560 px, visible focus, WAI-ARIA radio groups with
+  roving tabindex, reduced motion respected, no inline styles, `createElement` + `textContent` only.
+- **Not done.** No pixel screenshots: the Playwright browser download is blocked in this
+  environment and was not worked around. Review was by markup, contrast maths and ui_smoke.
+
+## Evals 31-34 (offline evidence)
 
 | # | Scenario | Evidence |
 |---|---|---|
-| 25 | SME ring-fence, STP, MWP | C006: ₹4,00,000 working capital in volatile products; ₹12,00,000 inflow → STP over 12 months; term cover not under MWP Act; client view jargon-free |
-| 26 | NFO myth, thematic cap, 12% SWP, sprawl, anchoring | all four sub-checks ok |
-| 27 | Pre-warm brief | 3 lines in 0.58 ms, no names; `prewarm_hit` true; reset → next session false |
-| 28 | Fast path | card at event 6, before the first whisper at event 17 (0.382 ms); upgraded in place by the tool; interim scrubbed; stale card dropped |
-| 29 | What-if | projection ₹13,04,046 = `wealth_math` to the rupee; CAGR 15 and SIP -100 → 422; CRM and outbound checks unchanged |
-| 30 | Audit packet | HTTP 200 with CSP, no-store, nosniff; `<script>` escaped; (checked, leaks) = (8, 0); unknown id → 404 |
+| 31 | Trust banner, check-the-math, tax-slab what-if, safe take-home | banner en / hi / pa / roman; 4/4 client cards carry a trace with a ruled-out option; FD real return -2.87% at the 30% slab vs -2.22% at 20%; ₹6,000 with 10% step-up projects ₹5,81,508, matching wealth_math; take-home HTTP 200, escaped, CSP none |
+| 32 | Starter-SIP nudge, closure card, Silent, Skip, Quick-Capture | nudge "Buying signal—lock ₹5,000 starter SIP + 10% step-up today; confirm nominee." (11 words); closure card kept under Silent with 0 spoken whispers; 1 objection whisper after Skip; capture note stored as "Call [REDACTED_PHONE], PAN [REDACTED_PAN]" |
+| 33 | Per-session audit packets, math, gyan trim, insights | two concurrent sessions: packets A 9 checked / 0 leaks, B 17 / 0; specialists verified; tampered ₹ figure flagged as mismatch; gyan sentence trimmed; insights 40 → 42 meetings, critic pass 100.0% |
+| 34 | Archetypes, docs, cues, insight seeds, no bank / PII strings | see the audit section above |
 
-## Milestone 4 deliverables
+Against Cloud Run, s33 runs its two sessions one after the other and calls the critic in-process.
 
-- **Deck:** `docs/NiveshVaani_Prototype_Deck.pdf`, 16:9, 10 slides: title · frontline reality and B30 figures · ear-vs-screen wedge · 1:50 walkthrough · Google Cloud/Gemini architecture · systems and latency · IC engine · Zero-PII and compliance · verification and economics (from `eval_report.json`, badged offline) · roadmap and links.
-  Code: `scripts/deck_layout.py` (154 lines), `scripts/deck_slides.py` (161), `scripts/deck_content.py` (200), `scripts/build_deck.py` (126). Flags: `--eval-json --live-url --repo-url --video-url --linkedin-url --live-latency-summary --live-cost-summary --tests-summary`. Unset stamps print `[Live Cloud Run Stamp Pending — Tonight]`. QA failure exits 1. `tests/test_deck.py` adds 3 tests (skipped if the dev libraries are missing).
-- **`docs/SUBMISSION_FORM.md`:** all 7 dashboard fields, a Prototype Brief that fits the field's 1,024-character limit (953 bytes), a ~300-word long brief laid out along the 5 judging criteria, the deck rebuild command and a pre-submit checklist.
-- **`docs/LINKEDIN_POSTS.md`:** Post #1 (Saturday, below) and Post #2 (Sunday) with `[STAMP]` slots. Plain text, no employer or bank names, no live latency claim.
-- **README:** 30 scenarios, the 30-row eval table, 7 new feature-matrix rows, a Submission table with `[STAMP TONIGHT AFTER DEPLOY]` for live URL, video, LinkedIn URL and live latency, deck command, repo map.
+## Open for you
 
-## Things to know before you submit
-
-1. **Protected modules.** `wealth_math.py` and `wealth_advisory.py` are untouched. `guardrails.py` gained a new 5th stage, `ic_screen` (+39 lines, Milestone 1); nothing existing changed. `pii_vault.py` gained only the read-only `outbound_audit_snapshot()` (+15 lines, Milestone 3).
-2. **Tool count is 9 now** (`evaluate_ic_rules`), so three tests that counted 8 tools count 9.
-3. **Extra modules** beyond the required list, to keep files under 280 lines: `wealth_ic_models.py`, `canvas_roman.py`, `what_if.py`, `scripts/region_probe.py`, `scripts/deck_content.py`.
-4. **Slide 1 says "Swarit Sharma (Solo)"** as you wrote it. If the dashboard team has more than one member, change that line in `scripts/deck_slides.py` and rebuild.
-5. **B30 figures** (1.69L B30 MFDs, 51% ARN holders, +38.6L Tier II investors) are yours; I didn't verify them, and slide 2 labels them "as supplied by the founder". Add a source if you have one.
-6. **Slide 4** maps the six beats of the 1:50 Ludhiana flow. I couldn't find the official PS03 checkbox list in what I can read, so the slide doesn't claim to map it.
-7. **Cost:** "< ₹50 per meeting vs ₹2,999 per seat" is a target. The code enforces ₹60 per session and ₹1,500 per day; the eval's ₹0.72 figure is the mock's estimate, not a real bill. Live cost and latency are stamps until tonight.
-8. **Per-meeting Zero-PII counts** in the audit packet are deltas of process-wide counters, so parallel sessions on one instance can add to each other's numbers.
-9. **Not run live:** the region comparison, every model name (`gemini-3.8-live`, `gemini-3.8-flash`, voices) and all latency. Nothing here claims live numbers.
-10. **`docs/DEMO_CUE_SHEET.md`** still describes the earlier 1:50 script; it doesn't yet show the walk-in brief, what-if sliders, Client View or audit packet.
-
-## Tonight, in order
-
-1. `python scripts/gcp_up.py setup --project <ID>` → `python scripts/generate_sim_audio.py` → `python scripts/gcp_up.py deploy --project <ID>` (unchanged).
-2. Copy the live URL, eval result and median latency from `build/eval_history/`.
-3. Rebuild the deck with the flags in `docs/SUBMISSION_FORM.md`; check `"ok": true`.
-4. Replace every `[STAMP TONIGHT AFTER DEPLOY]` in README, the form and Post #2.
-5. Flip the repo to public, then submit the form before Sun 6 Dec, 11:59 PM IST.
-
-## LinkedIn Post #1 (ready to post)
-
-A mutual fund distributor in a Punjab town doesn't sell in a conference room. They sell across a shop counter, in Punjabi, with traffic outside and a client who trusts FDs and LIC more than any fund.
-
-For the Build with Google Gemini hackathon I'm building Nivesh Vaani: an in-ear coach for that meeting, on the Gemini Live API and Google Cloud.
-
-What I've learnt so far:
-
-1. Two channels beat one. The distributor hears a whisper of 12 words or fewer. When it's time to show the client something, they turn the laptop and the screen shows only the client-safe half of the card: plain words, Gurmukhi with a roman line, and sliders for SIP, step-up and years.
-
-2. The model never does the maths. A deterministic engine handles goal SIPs, risk as the lower of capacity and tolerance, and Indian product rules from FDs to SIF, PMS and AIF, plus the things a veteran checks: keeping a shop's working capital out of volatile funds, a safe SWP withdrawal rate, the "₹10 NAV is cheap" myth.
-
-3. Client details never leave. Names, phone numbers and PAN become tokens before any call to Gemini, Vertex AI Search or ADK, and the name comes back only on the local screen.
-
-4. Compliance sits in the loop. Ask for ₹50 lakh in PMS and the coach escalates to the branch head instead of pitching.
-
-Offline today: 30 of 30 evaluation scenarios pass. The live run on Cloud Run is tonight, and I'll share real numbers after it. Everything in the demo is synthetic data.
-
-Stack: Gemini Live API on Vertex AI, Google ADK, Vertex AI Search, Cloud Run, Firestore.
-
-@Google Cloud @YourStory @Hack2skill
-#BuildwithGemini
+1. Decide the trust-banner wording before recording.
+2. 7 PM: run the three go-live commands, then smoke-test the live URL.
+3. Rebuild the deck with the live stamps, refresh the form, record the video.
+4. Flip the repo public, post on LinkedIn and submit (all yours).
