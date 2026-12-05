@@ -13,10 +13,12 @@ from pathlib import Path
 try:
     from scripts.synthetic_audit import audit_fields
     from scripts.synthetic_ic import ic_fields
+    from scripts.synthetic_tough import tough_fields
     from scripts.synthetic_wealth import wealth_fields
 except ModuleNotFoundError:  # run as `python scripts/build_synthetic_data.py`
     from synthetic_audit import audit_fields  # type: ignore[no-redef]
     from synthetic_ic import ic_fields  # type: ignore[no-redef]
+    from synthetic_tough import tough_fields  # type: ignore[no-redef]
     from synthetic_wealth import wealth_fields  # type: ignore[no-redef]
 
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -84,6 +86,7 @@ def build() -> None:
         client.update(wealth_fields(client, wealth_rng))
         client.update(ic_fields(client))
         audit_fields(client)
+        tough_fields(client)
         fds = [h for h in client["existing_holdings"] if h["instrument_type"] == "bank_fd"]
         client["existing_fd_inr"] = sum(h["current_value_inr"] for h in fds)
     meetings = []

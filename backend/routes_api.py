@@ -34,6 +34,7 @@ from backend.pii_vault import AUDIT_SCOPE, SessionVault
 from backend.prewarm_fastpath import PREWARM, prewarm_client
 from backend.schemas import ApproveRequest, EscalateRequest, InsightsRequest, PostMeetingRequest
 from backend.session_controls import ControlsRequest, apply_controls
+from backend.tough_scenarios import tough_brief
 from backend.what_if import WhatIfRequest, what_if
 
 router = APIRouter(prefix="/api")
@@ -204,7 +205,7 @@ async def prewarm(body: PrewarmRequest, request: Request) -> dict[str, Any]:
     result = await prewarm_client(body.client_id, state.store, state.knowledge)
     if result is None:
         raise HTTPException(404, "unknown client")
-    return result
+    return tough_brief(result)
 
 
 class UiTelemetry(BaseModel):

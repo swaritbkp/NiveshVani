@@ -109,12 +109,15 @@ def _stp(client: dict[str, Any]) -> ICFinding | None:
 
 def _mwp(client: dict[str, Any]) -> ICFinding | None:
     liabilities = int(client.get("business_liabilities_inr", client.get("liabilities_inr", 0)))
-    if not client.get("term_cover_inr") or liabilities <= 0 or client.get("term_under_mwp"):
+    if liabilities <= 0 or client.get("term_under_mwp"):
         return None
+    has_cover = bool(client.get("term_cover_inr"))
     return ICFinding(
         rule="sme_mwp_awareness",
-        severity="caution",
-        headline="Term cover not marked under the MWP Act while business loans exist",
+        severity="caution" if has_cover else "flag",
+        headline="Term cover not marked under the MWP Act while business loans exist"
+        if has_cover
+        else "No pure term cover while business loans exist; MWP Act plan worth a look",
         detail="General awareness: a pure term plan written under the Married Women's "
         "Property Act, 1874 keeps the payout for spouse and children, out of business "
         "creditors' reach. Confirm with a legal or insurance specialist.",

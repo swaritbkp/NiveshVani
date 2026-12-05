@@ -158,6 +158,7 @@ export function openClientView() {
   paintTrust($("lang-select").value);
   paintClient(pin);
   $("client-view-overlay").hidden = false;
+  $("tough-btn").hidden = true;
   tourForClientView(true);
   $("client-view-btn").setAttribute("aria-expanded", "true");
   $("cv-close").focus();
@@ -167,6 +168,7 @@ export function openClientView() {
 export function closeClientView() {
   if ($("client-view-overlay").hidden) return;
   $("client-view-overlay").hidden = true;
+  $("tough-btn").hidden = false;
   tourForClientView(false);
   $("client-view-btn").setAttribute("aria-expanded", "false");
   (state.lastFocus || $("client-view-btn")).focus();

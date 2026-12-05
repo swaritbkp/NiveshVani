@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Path, Request
 from backend.client_proof import ClientProofRequest, client_proof
 from backend.observability import METRICS
 from backend.session_xray import session_xray
+from backend.tough_live import run_tough
 from backend.walkin_intake import SAMPLE_SME, WalkInRequest, register_walkin
 
 router = APIRouter(prefix="/api")
@@ -50,4 +51,20 @@ async def xray(
     result = session_xray(session_id, ACTIVE, request.app.state.knowledge)
     if result is None:
         raise HTTPException(404, "session not found")
+    return result
+
+
+@router.post("/session/{session_id}/simulate-tough-utterance")
+async def simulate_tough_utterance(
+    session_id: str = Path(pattern=r"^[A-Za-z0-9_-]{1,64}$"),
+) -> dict[str, Any]:
+    """Fire the live session client's tough objection: cards, flags and a whisper, no audio."""
+    from backend.ws_handler import ACTIVE  # live runtimes; imported late to keep startup light
+
+    rt = next((r for r in ACTIVE if r.ctx.session_id == session_id), None)
+    if rt is None:
+        raise HTTPException(404, "no live session with that id")
+    result = await run_tough(rt)
+    if result.get("reason") == "no_tough_case":
+        raise HTTPException(409, "the session client has no tough case (pick C002-C006)")
     return result

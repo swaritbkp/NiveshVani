@@ -19,7 +19,7 @@
   {
     "meeting_id": "M002",
     "client_id": "C002",
-    "city": "Jalandhar",
+    "city": "Panipat",
     "date": "2026-10-15",
     "goal": "Daughter's wedding",
     "stage_reached": "P",
@@ -88,7 +88,7 @@
   {
     "meeting_id": "M006",
     "client_id": "C006",
-    "city": "Ambala",
+    "city": "Ludhiana",
     "date": "2026-10-24",
     "goal": "Tax saving",
     "stage_reached": "P",
@@ -194,7 +194,7 @@
   {
     "meeting_id": "M012",
     "client_id": "C002",
-    "city": "Jalandhar",
+    "city": "Panipat",
     "date": "2026-10-28",
     "goal": "Tax saving",
     "stage_reached": "N",
@@ -263,7 +263,7 @@
   {
     "meeting_id": "M016",
     "client_id": "C006",
-    "city": "Ambala",
+    "city": "Ludhiana",
     "date": "2026-10-17",
     "goal": "Retirement",
     "stage_reached": "I",
@@ -365,7 +365,7 @@
   {
     "meeting_id": "M022",
     "client_id": "C002",
-    "city": "Jalandhar",
+    "city": "Panipat",
     "date": "2026-10-12",
     "goal": "House down payment",
     "stage_reached": "P",
@@ -434,7 +434,7 @@
   {
     "meeting_id": "M026",
     "client_id": "C006",
-    "city": "Ambala",
+    "city": "Ludhiana",
     "date": "2026-11-07",
     "goal": "Child education",
     "stage_reached": "I",
@@ -539,7 +539,7 @@
   {
     "meeting_id": "M032",
     "client_id": "C002",
-    "city": "Jalandhar",
+    "city": "Panipat",
     "date": "2026-11-17",
     "goal": "Daughter's wedding",
     "stage_reached": "READBACK",
@@ -609,7 +609,7 @@
   {
     "meeting_id": "M036",
     "client_id": "C006",
-    "city": "Ambala",
+    "city": "Ludhiana",
     "date": "2026-11-27",
     "goal": "Daughter's wedding",
     "stage_reached": "I",

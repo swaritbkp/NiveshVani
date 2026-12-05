@@ -119,60 +119,75 @@
     "client_id": "C002",
     "name": "Harpreet Kaur",
     "display_name": "Harpreet K.",
-    "city": "Jalandhar",
-    "preferred_language": "pa",
-    "age": 37,
+    "city": "Panipat",
+    "preferred_language": "hi-en",
+    "age": 49,
     "risk_profile": "Moderately High",
-    "occupation": "Teacher",
+    "occupation": "Textile exporter",
     "phone_masked": "XXXXXX1037",
-    "existing_fd_inr": 200000,
+    "existing_fd_inr": 2000000,
     "kyc_status": "KYC verified (synthetic)",
     "synthetic": true,
-    "income_stability": "salaried_stable",
-    "annual_income_inr": 1200000,
-    "monthly_expenses_inr": 45000.0,
-    "monthly_emi_inr": 15000,
-    "liquid_emergency_inr": 45000,
-    "liabilities_inr": 720000,
-    "term_cover_inr": 10000000,
-    "health_cover_inr": 0,
+    "income_stability": "business_variable",
+    "annual_income_inr": 12000000,
+    "monthly_expenses_inr": 300000,
+    "monthly_emi_inr": 0,
+    "liquid_emergency_inr": 1500000,
+    "liabilities_inr": 0,
+    "term_cover_inr": 50000000,
+    "health_cover_inr": 2500000,
     "dependents": 2,
     "risk_tolerance_score": 7,
-    "drawdown_comfort_pct": 5,
-    "equity_experience_years": 1,
+    "drawdown_comfort_pct": 25,
+    "equity_experience_years": 15,
     "nominee_present": true,
     "existing_holdings": [
       {
-        "instrument_type": "bank_fd",
-        "label": "Bank FD",
-        "current_value_inr": 200000
+        "instrument_type": "mf_equity",
+        "label": "Flexi cap fund",
+        "current_value_inr": 20000000
       },
       {
         "instrument_type": "mf_equity",
-        "label": "Equity fund",
-        "current_value_inr": 400000,
-        "earmarked_goal": "Child education"
+        "label": "Large cap fund",
+        "current_value_inr": 20000000
+      },
+      {
+        "instrument_type": "mf_hybrid",
+        "label": "Balanced advantage fund",
+        "current_value_inr": 20000000
+      },
+      {
+        "instrument_type": "mf_debt",
+        "label": "Liquid fund (surplus parked)",
+        "current_value_inr": 18000000
+      },
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank FDs",
+        "current_value_inr": 2000000,
+        "bank_count": 4
       },
       {
         "instrument_type": "cash",
         "label": "Savings account",
-        "current_value_inr": 45000
+        "current_value_inr": 1500000
       }
     ],
     "goals": [
       {
-        "name": "Child education",
-        "today_cost_inr": 1200000,
-        "years": 5,
-        "inflation_pct": 8,
+        "name": "Retirement",
+        "today_cost_inr": 50000000,
+        "years": 11,
+        "inflation_pct": 6,
         "priority": 1,
-        "current_monthly_sip_inr": 2000
+        "current_monthly_sip_inr": 0
       }
     ],
     "client_archetype": "salaried_affluent",
-    "tax_slab_pct": 20,
+    "tax_slab_pct": 30,
     "prior_notes": [
-      "Salaried, reviews once a year; asks about Direct vs Regular.",
+      "Large surplus; asks for paid advice and unlisted products.",
       "Nominee on file."
     ]
   },
@@ -182,48 +197,37 @@
     "display_name": "Rajinder P.",
     "city": "Amritsar",
     "preferred_language": "pa",
-    "age": 55,
+    "age": 63,
     "risk_profile": "Conservative",
-    "occupation": "Retired clerk",
+    "occupation": "Retired engineer",
     "phone_masked": "XXXXXX1074",
-    "existing_fd_inr": 4000000,
+    "existing_fd_inr": 5500000,
     "kyc_status": "KYC verified (synthetic)",
     "synthetic": true,
     "income_stability": "retired_pension",
-    "annual_income_inr": 300000,
-    "monthly_expenses_inr": 60000,
+    "annual_income_inr": 600000,
+    "monthly_expenses_inr": 68000,
     "monthly_emi_inr": 0,
-    "liquid_emergency_inr": 360000,
+    "liquid_emergency_inr": 2000000,
     "liabilities_inr": 0,
     "term_cover_inr": 0,
-    "health_cover_inr": 1000000,
-    "dependents": 0,
+    "health_cover_inr": 500000,
+    "dependents": 1,
     "risk_tolerance_score": 3,
     "drawdown_comfort_pct": 25,
     "equity_experience_years": 0,
-    "nominee_present": false,
+    "nominee_present": true,
     "existing_holdings": [
       {
         "instrument_type": "bank_fd",
-        "label": "Bank FD",
-        "current_value_inr": 500000
-      },
-      {
-        "instrument_type": "mf_equity",
-        "label": "Equity fund",
-        "current_value_inr": 0,
-        "earmarked_goal": "Child education"
-      },
-      {
-        "instrument_type": "bank_fd",
-        "label": "Retirement payout FD",
-        "current_value_inr": 3500000,
+        "label": "FDs at a single bank",
+        "current_value_inr": 5500000,
         "earmarked_goal": "Monthly income"
       },
       {
         "instrument_type": "cash",
         "label": "Savings account",
-        "current_value_inr": 360000
+        "current_value_inr": 2000000
       }
     ],
     "goals": [
@@ -237,13 +241,14 @@
       }
     ],
     "client_archetype": "retiree_income",
-    "swp_corpus_inr": 4000000,
-    "swp_monthly_need_inr": 40000,
-    "tax_slab_pct": 0,
+    "swp_corpus_inr": 5000000,
+    "swp_monthly_need_inr": 50000,
+    "tax_slab_pct": 10,
     "prior_notes": [
-      "Needs monthly income; capital safety comes first.",
-      "Nominee pending."
-    ]
+      "Wants a high fixed monthly income; FDs sit in one bank.",
+      "Nominee on file."
+    ],
+    "monthly_pension_inr": 18000
   },
   {
     "client_id": "C004",
@@ -251,58 +256,138 @@
     "display_name": "Simranjeet K.",
     "city": "Patiala",
     "preferred_language": "pa",
-    "age": 31,
+    "age": 37,
     "risk_profile": "High",
-    "occupation": "Doctor",
+    "occupation": "Salaried couple (corporate)",
     "phone_masked": "XXXXXX1111",
-    "existing_fd_inr": 350000,
+    "existing_fd_inr": 0,
     "kyc_status": "KYC verified (synthetic)",
     "synthetic": true,
     "income_stability": "salaried_stable",
-    "annual_income_inr": 1800000,
-    "monthly_expenses_inr": 68000.0,
-    "monthly_emi_inr": 0,
-    "liquid_emergency_inr": 408000,
-    "liabilities_inr": 0,
-    "term_cover_inr": 0,
+    "annual_income_inr": 4200000,
+    "monthly_expenses_inr": 110000,
+    "monthly_emi_inr": 120000,
+    "liquid_emergency_inr": 165000,
+    "liabilities_inr": 9500000,
+    "term_cover_inr": 20000000,
     "health_cover_inr": 1000000,
     "dependents": 1,
-    "risk_tolerance_score": 8,
-    "drawdown_comfort_pct": 20,
-    "equity_experience_years": 0,
+    "risk_tolerance_score": 9,
+    "drawdown_comfort_pct": 10,
+    "equity_experience_years": 3,
     "nominee_present": true,
     "existing_holdings": [
       {
-        "instrument_type": "bank_fd",
-        "label": "Bank FD",
-        "current_value_inr": 350000
+        "instrument_type": "mf_equity",
+        "label": "Large cap fund",
+        "current_value_inr": 250000,
+        "held_months": 30
       },
       {
         "instrument_type": "mf_equity",
-        "label": "Equity fund",
-        "current_value_inr": 0,
-        "earmarked_goal": "Child education"
+        "label": "Flexi cap fund",
+        "current_value_inr": 150000,
+        "held_months": 8
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Mid cap fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Small cap fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Multi cap fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Focused fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Value fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "ELSS fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Contra fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Large & mid cap fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Index fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Dividend yield fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Business cycle fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Momentum fund",
+        "current_value_inr": 150000,
+        "held_months": 30
+      },
+      {
+        "instrument_type": "corporate_bond",
+        "label": "Unlisted NCD",
+        "current_value_inr": 800000,
+        "credit_rating": "AA-",
+        "listed": false
       },
       {
         "instrument_type": "cash",
         "label": "Savings account",
-        "current_value_inr": 408000
+        "current_value_inr": 165000
       }
     ],
     "goals": [
       {
-        "name": "Child education",
+        "name": "Plot down payment",
         "today_cost_inr": 1500000,
-        "years": 5,
-        "inflation_pct": 8,
+        "years": 2,
+        "inflation_pct": 6,
         "priority": 1,
-        "current_monthly_sip_inr": 2000
+        "current_monthly_sip_inr": 0
       }
     ],
     "client_archetype": "salaried_affluent",
     "tax_slab_pct": 30,
     "prior_notes": [
-      "Salaried, reviews once a year; asks about Direct vs Regular.",
+      "Rates own risk 9/10; short goal and thin emergency cash.",
       "Nominee on file."
     ]
   },
@@ -312,98 +397,138 @@
     "display_name": "Manpreet S.",
     "city": "Bathinda",
     "preferred_language": "pa",
-    "age": 46,
+    "age": 52,
     "risk_profile": "Moderate",
-    "occupation": "Farmer",
+    "occupation": "Farmer (joint family)",
     "phone_masked": "XXXXXX1148",
-    "existing_fd_inr": 350000,
+    "existing_fd_inr": 1000000,
     "kyc_status": "KYC verified (synthetic)",
     "synthetic": true,
     "income_stability": "business_variable",
-    "annual_income_inr": 1800000,
-    "monthly_expenses_inr": 98000.0,
-    "monthly_emi_inr": 15000,
-    "liquid_emergency_inr": 588000,
-    "liabilities_inr": 900000,
-    "term_cover_inr": 10000000,
+    "annual_income_inr": 1100000,
+    "monthly_expenses_inr": 60000,
+    "monthly_emi_inr": 0,
+    "liquid_emergency_inr": 300000,
+    "liabilities_inr": 0,
+    "term_cover_inr": 0,
     "health_cover_inr": 500000,
-    "dependents": 2,
+    "dependents": 3,
     "risk_tolerance_score": 5,
     "drawdown_comfort_pct": 20,
     "equity_experience_years": 1,
-    "nominee_present": false,
+    "nominee_present": true,
     "existing_holdings": [
       {
         "instrument_type": "bank_fd",
-        "label": "Bank FD",
-        "current_value_inr": 350000
+        "label": "Bank FDs",
+        "current_value_inr": 1000000,
+        "bank_count": 3
+      },
+      {
+        "instrument_type": "gold",
+        "label": "Family gold",
+        "current_value_inr": 600000
       },
       {
         "instrument_type": "mf_equity",
-        "label": "Equity fund",
-        "current_value_inr": 50000,
-        "earmarked_goal": "Child education"
+        "label": "Mid cap fund (2021 lump sum)",
+        "current_value_inr": 320000,
+        "purchase_value_inr": 500000,
+        "held_months": 44
+      },
+      {
+        "instrument_type": "insurance_endowment",
+        "label": "Legacy endowment plan 1",
+        "current_value_inr": 400000,
+        "annual_premium_inr": 60000,
+        "surrender_value_inr": 280000,
+        "paid_up_value_inr": 350000
+      },
+      {
+        "instrument_type": "insurance_endowment",
+        "label": "Legacy endowment plan 2",
+        "current_value_inr": 400000,
+        "annual_premium_inr": 60000,
+        "surrender_value_inr": 280000,
+        "paid_up_value_inr": 350000
+      },
+      {
+        "instrument_type": "insurance_endowment",
+        "label": "Legacy endowment plan 3",
+        "current_value_inr": 400000,
+        "annual_premium_inr": 60000,
+        "surrender_value_inr": 280000,
+        "paid_up_value_inr": 350000
       },
       {
         "instrument_type": "cash",
         "label": "Savings account",
-        "current_value_inr": 588000
+        "current_value_inr": 300000
       }
     ],
     "goals": [
       {
-        "name": "Child education",
-        "today_cost_inr": 800000,
-        "years": 12,
-        "inflation_pct": 8,
+        "name": "Daughter's wedding",
+        "today_cost_inr": 2000000,
+        "years": 1.5,
+        "inflation_pct": 6,
         "priority": 1,
-        "current_monthly_sip_inr": 5000
+        "current_monthly_sip_inr": 0
+      },
+      {
+        "name": "Son's clinic",
+        "today_cost_inr": 3500000,
+        "years": 6,
+        "inflation_pct": 7,
+        "priority": 1,
+        "current_monthly_sip_inr": 0
       }
     ],
     "client_archetype": "first_time_b30",
-    "tax_slab_pct": 30,
+    "tax_slab_pct": 20,
     "prior_notes": [
-      "First SIP conversation; prefers Punjabi, wants simple numbers.",
-      "Nominee pending."
-    ]
+      "Land-sale money due; wedding in 18 months; anchored on an old loss.",
+      "Nominee on file."
+    ],
+    "expected_lumpy_inflow_inr": 6500000
   },
   {
     "client_id": "C006",
     "name": "Kuldeep Saini",
     "display_name": "Kuldeep S.",
-    "city": "Ambala",
+    "city": "Ludhiana",
     "preferred_language": "hi-en",
-    "age": 39,
+    "age": 46,
     "risk_profile": "Moderate",
-    "occupation": "Shop owner",
+    "occupation": "Auto-parts unit owner",
     "phone_masked": "XXXXXX1185",
-    "existing_fd_inr": 350000,
+    "existing_fd_inr": 500000,
     "kyc_status": "KYC verified (synthetic)",
     "synthetic": true,
     "income_stability": "business_variable",
-    "annual_income_inr": 1200000,
-    "monthly_expenses_inr": 65000.0,
-    "monthly_emi_inr": 15000,
-    "liquid_emergency_inr": 390000,
-    "liabilities_inr": 1500000,
-    "term_cover_inr": 5000000,
+    "annual_income_inr": 3800000,
+    "monthly_expenses_inr": 150000,
+    "monthly_emi_inr": 210000,
+    "liquid_emergency_inr": 600000,
+    "liabilities_inr": 11000000,
+    "term_cover_inr": 0,
     "health_cover_inr": 1000000,
     "dependents": 3,
     "risk_tolerance_score": 5,
-    "drawdown_comfort_pct": 10,
-    "equity_experience_years": 3,
-    "nominee_present": true,
+    "drawdown_comfort_pct": 15,
+    "equity_experience_years": 6,
+    "nominee_present": false,
     "existing_holdings": [
       {
         "instrument_type": "bank_fd",
         "label": "Bank FD",
-        "current_value_inr": 350000
+        "current_value_inr": 500000
       },
       {
         "instrument_type": "mf_equity",
-        "label": "Equity fund",
-        "current_value_inr": 400000,
-        "earmarked_goal": "Child education"
+        "label": "Flexi cap fund",
+        "current_value_inr": 600000,
+        "earmarked_goal": "Son's college"
       },
       {
         "instrument_type": "mf_equity",
@@ -412,29 +537,34 @@
         "earmarked_goal": "Business working capital"
       },
       {
+        "instrument_type": "insurance_endowment",
+        "label": "Legacy endowment policy",
+        "current_value_inr": 1000000
+      },
+      {
         "instrument_type": "cash",
         "label": "Savings account",
-        "current_value_inr": 390000
+        "current_value_inr": 600000
       }
     ],
     "goals": [
       {
-        "name": "Child education",
-        "today_cost_inr": 1200000,
-        "years": 5,
-        "inflation_pct": 8,
+        "name": "Son's college",
+        "today_cost_inr": 2500000,
+        "years": 4,
+        "inflation_pct": 10,
         "priority": 1,
-        "current_monthly_sip_inr": 0
+        "current_monthly_sip_inr": 10000
       }
     ],
     "client_archetype": "sme_business_owner",
-    "business_liabilities_inr": 1500000,
+    "business_liabilities_inr": 11000000,
     "term_under_mwp": false,
     "expected_lumpy_inflow_inr": 1200000,
-    "tax_slab_pct": 20,
+    "tax_slab_pct": 30,
     "prior_notes": [
-      "Cash flow is seasonal; keep business and family money apart.",
-      "Nominee on file."
+      "Business loan on the unit; no pure term cover yet; nominee to update.",
+      "Nominee pending."
     ]
   },
   {

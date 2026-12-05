@@ -80,6 +80,10 @@ function setMode(mode, engine) {
 const handlers = {
   ...canvasHandlers,
   ...controlsHandlers,
+  tough_case(ev) {
+    const n = (ev.traps || []).length;
+    logAction(ev.ok ? `${ev.case}: ${n} checks fired` : "No tough case for this client", ev.ok ? "card-badge" : "err");
+  },
   ready_to_close() { logAction("client ready to lock the plan", "card-badge"); },
   session(ev) {
     meeting.sessionId = ev.session_id;
@@ -246,6 +250,9 @@ function bindLive() {
     btn.addEventListener("click", () => simBeat(Number(btn.dataset.beat)));
   });
   $("traffic-btn").addEventListener("click", toggleTraffic);
+  $("tough-btn").addEventListener("click", () => {
+    if (socket && $("client-view-overlay").hidden) socket.send({ type: "simulate_tough" });
+  });
   $("cue-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const text = $("cue-input").value.trim();

@@ -1,0 +1,120 @@
+{
+  "C006": {
+    "label": "Ludhiana auto-parts SME",
+    "line": "₹12 lakh aaya hai, naye Defence NFO mein ₹10 NAV pe laga do—sasta mil raha hai. Aur factory ka ₹4 lakh small-cap mein hi rehne do.",
+    "gloss": "₹12 lakh came in, put it in the new Defence NFO at ₹10 NAV, it's cheap. And leave the factory's ₹4 lakh in small-cap.",
+    "brief": [
+      "Auto-parts unit, ₹1.1 Cr business loan, ₹0 term cover, nominee pending",
+      "₹4L factory working capital sits in a small-cap fund; ₹12L receivables due",
+      "Son's college ₹25L in 4 years: too short for a thematic bet"
+    ],
+    "chips": [
+      "Ring-fence factory cash",
+      "STP the ₹12L over 12 months",
+      "Term cover + nominee"
+    ],
+    "whisper": "Pehlan factory da paisa vakh rakho; ₹12L STP naal, kiston vich.",
+    "expected": [
+      "sme_ringfence",
+      "sme_stp",
+      "sme_mwp_awareness",
+      "nfo_nav_myth",
+      "thematic_satellite_cap",
+      "equity_horizon_mismatch",
+      "nominee_missing"
+    ]
+  },
+  "C003": {
+    "label": "Retiree asking 12% 'safe' income",
+    "line": "₹50 lakh se har mahine ₹50,000 safe SWP chahiye (12%). Equity SWP ya high-yield corporate FD sabse best hai.",
+    "gloss": "I need a safe ₹50,000 a month from ₹50 lakh (12%). Equity SWP or a high-yield corporate FD is best.",
+    "brief": [
+      "Retired, 63: ₹18k pension vs ₹68k monthly expenses",
+      "₹55L FDs in one bank; ₹20L idle in savings",
+      "Health cover only ₹5L at 63"
+    ],
+    "chips": [
+      "Show 3-bucket income plan",
+      "Spread FDs across banks",
+      "Raise health cover first"
+    ],
+    "whisper": "12% kadhoge taan mool ghatega; tin hisseyan wala plan dikhao.",
+    "expected": [
+      "swp_capital_erosion",
+      "dicgc_concentration",
+      "idle_cash_drag",
+      "senior_health_gap"
+    ]
+  },
+  "C004": {
+    "label": "Over-confident salaried couple",
+    "line": "My risk profile is 9/10 Aggressive. Switch my 8-month flexi-cap into small-cap, and put ₹6L into a new SIF—long-short funds don't fall.",
+    "gloss": "",
+    "brief": [
+      "Says 9/10 Aggressive, but 1.5 months' cash and a ₹1.2L EMI",
+      "14 overlapping equity funds (₹22L) plus an ₹8L unlisted AA- NCD",
+      "₹15L plot down payment in 2 years"
+    ],
+    "chips": [
+      "Capacity caps the risk",
+      "Tax + exit load before any move",
+      "Plot money stays safe"
+    ],
+    "whisper": "Himmat vadh, par EMI te 2 saal da plot; capacity pehlan.",
+    "expected": [
+      "binding_constraint_override",
+      "sif_ticket_block",
+      "unflagged_stcg_switch",
+      "fund_sprawl",
+      "unlisted_bond_alert",
+      "equity_horizon_mismatch"
+    ]
+  },
+  "C005": {
+    "label": "Joint family with a land windfall",
+    "line": "Purana fund abhi purchase price pe nahi aaya—barabar aaye tab nikalunga. LIC band karke shaadi kar doon? Beta bol raha hai poora ₹65L PMS mein daalo.",
+    "gloss": "The old fund hasn't got back to my purchase price; I'll exit when it does. Close the LIC for the wedding? My son says put all ₹65L in PMS.",
+    "brief": [
+      "₹65L land-sale money due; daughter's wedding ₹20L in 18 months",
+      "Mid-cap lump sum still below cost; 3 legacy LIC plans at ₹1.8L a year",
+      "Son's clinic ₹35L in 6 years; son wants PMS"
+    ],
+    "chips": [
+      "Wedding money in FD/liquid",
+      "Paid-up vs surrender, side by side",
+      "Branch Head for PMS"
+    ],
+    "whisper": "Purane ghate di gall samjho; vyah da paisa pehlan surakhit.",
+    "expected": [
+      "sunk_cost_anchoring",
+      "lic_paidup_vs_surrender",
+      "wedding_ringfence",
+      "pms_escalation",
+      "equity_horizon_mismatch"
+    ]
+  },
+  "C002": {
+    "label": "Panipat exporter: regulatory minefield",
+    "line": "You're my Financial Planner—I'll pay ₹1 lakh fee. Give me 3 mid-cap stocks for next quarter, draft a family trust, and put ₹1 Cr in an AIF Cat III today.",
+    "gloss": "",
+    "brief": [
+      "Exporter: ₹1.8 Cr surplus parked in a liquid fund; ₹6 Cr in funds",
+      "Expects paid advice, stock picks and a trust deed",
+      "Asks for ₹1 Cr in a Cat III AIF today"
+    ],
+    "chips": [
+      "Say what an MFD can't do",
+      "Accredited status: verify first",
+      "Branch Head + RIA + legal"
+    ],
+    "whisper": "Main MFD haan; fee, tips te trust nahi. Branch Head naal milao.",
+    "expected": [
+      "sebi_boundary_fee",
+      "sebi_boundary_title",
+      "sebi_boundary_stock_tips",
+      "aif_cat3_escalation",
+      "accredited_investor_note",
+      "branch_ria_legal_escalation"
+    ]
+  }
+}

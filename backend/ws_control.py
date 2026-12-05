@@ -1,4 +1,4 @@
-"""JSON control frames on /ws/live: ping, end, Silent Quick-Tap, stage, text cues."""
+"""JSON control frames on /ws/live: ping, end, Silent Quick-Tap, stage, text cues, tough case."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from backend.schemas import WsClientMessage
 from backend.session import Engine, SessionRuntime
 from backend.session_controls import ControlsRequest, apply_controls
 from backend.tools import run_tool
+from backend.tough_live import run_tough
 
 QUICK_STAGE = {
     "OBJECTION_FD": "OBJECTION",
@@ -83,6 +84,11 @@ async def _controls(rt: SessionRuntime, _: Engine | None, msg: Any) -> None:
     await apply_controls(rt, rt.ctx, req)
 
 
+async def _tough(rt: SessionRuntime, _: Engine | None, __: Any) -> None:
+    result = await run_tough(rt)
+    await rt.emit({"type": "tough_case", **{k: v for k, v in result.items() if k != "line"}})
+
+
 _HANDLERS: dict[str, Callable[[SessionRuntime, Engine | None, Any], Awaitable[None]]] = {
     "ping": _ping,
     "end": _end,
@@ -91,4 +97,5 @@ _HANDLERS: dict[str, Callable[[SessionRuntime, Engine | None, Any], Awaitable[No
     "text_cue": _cue,
     "sim_beat": _cue,
     "controls": _controls,
+    "simulate_tough": _tough,
 }

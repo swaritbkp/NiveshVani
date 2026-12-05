@@ -44,6 +44,8 @@ function chip(text) {
 
 export function renderBrief(data) {
   const list = $("brief-list");
+  $("tough-btn").disabled = !(data && data.tough_case);
+  $("tough-btn").title = data && data.tough_case ? data.tough_case : "Pick a tough case (C002 to C006) in the client list";
   if (!data) {
     list.replaceChildren(Object.assign(document.createElement("li"), { textContent: "Brief unavailable." }));
     $("agenda-chips").replaceChildren();
@@ -55,7 +57,7 @@ export function renderBrief(data) {
     item.textContent = line;
     return item;
   }));
-  $("agenda-chips").replaceChildren(...agendaFrom(data.walk_in_brief).map(chip));
+  $("agenda-chips").replaceChildren(...(data.agenda_chips || agendaFrom(data.walk_in_brief)).map(chip));
   $("brief-ms").textContent = data.cached ? "cached" : `warmed in ${Math.round(data.prewarm_ms)} ms`;
 }
 

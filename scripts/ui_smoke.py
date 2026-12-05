@@ -133,6 +133,12 @@ def practitioner_contract(html: str, http: httpx.Client) -> dict[str, bool]:
         and what_if.status_code == 200,
         "export_audit_button": _has(html, "audit-btn") and "audit-packet" in js["readback.js"],
         "title_roman_rendered": _has(html, "cv-roman") and "title_roman" in js["canvas.js"],
+        "tough_case_button": _has(html, "tough-btn", "disabled")
+        and "simulate_tough" in js["app.js"]
+        and '$("tough-btn").hidden = true' in js["canvas.js"]
+        and "agenda_chips" in js["brief.js"]
+        and http.post("/api/session/prewarm", json={"client_id": "C006"}).json().get("tough_case")
+        is not None,
     }
 
 

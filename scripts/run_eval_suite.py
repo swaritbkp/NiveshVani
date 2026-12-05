@@ -25,6 +25,7 @@ from scripts.eval_drivers import OfflineDriver, RemoteDriver  # noqa: E402
 from scripts.eval_gold_scenarios import GOLD_SCENARIOS  # noqa: E402
 from scripts.eval_product_scenarios import PRODUCT_SCENARIOS  # noqa: E402
 from scripts.eval_scenarios import SCENARIOS as BASE_SCENARIOS  # noqa: E402
+from scripts.eval_tough_cases import TOUGH_SCENARIOS  # noqa: E402
 from scripts.eval_wealth_scenarios import WEALTH_SCENARIOS  # noqa: E402
 
 SCENARIOS = (
@@ -34,6 +35,7 @@ SCENARIOS = (
     + GOLD_SCENARIOS
     + PRODUCT_SCENARIOS
     + ADOPTION_SCENARIOS
+    + TOUGH_SCENARIOS
 )
 
 

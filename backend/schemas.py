@@ -23,7 +23,9 @@ class Strict(BaseModel):
 class WsClientMessage(Strict):
     """A JSON control frame from the browser over /ws/live."""
 
-    type: Literal["text_cue", "sim_beat", "quick_tap", "stage", "end", "ping", "controls"]
+    type: Literal[
+        "text_cue", "sim_beat", "quick_tap", "stage", "end", "ping", "controls", "simulate_tough"
+    ]
     text: str | None = Field(default=None, max_length=500)
     beat: int | None = Field(default=None, ge=1, le=4)
     card: QuickCard | None = None
