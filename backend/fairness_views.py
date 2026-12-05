@@ -19,11 +19,11 @@ from backend.wealth_models import RISK_SCALE
 
 TRUST_BANNER = {
     "en": "Live deterministic calculator & SEBI-rule check — both of us can test every number; "
-    "your personal details never leave this device.",
+    "your personal details never reach any AI service.",
     "pa": "ਲਾਈਵ ਪੱਕਾ ਕੈਲਕੁਲੇਟਰ ਅਤੇ SEBI ਨਿਯਮ ਜਾਂਚ: ਅਸੀਂ ਦੋਵੇਂ ਹਰ ਅੰਕੜਾ ਪਰਖ ਸਕਦੇ ਹਾਂ; ਤੁਹਾਡੀ ਨਿੱਜੀ "
-    "ਜਾਣਕਾਰੀ ਇਸ ਡਿਵਾਈਸ ਤੋਂ ਬਾਹਰ ਨਹੀਂ ਜਾਂਦੀ।",
+    "ਜਾਣਕਾਰੀ ਕਦੇ ਵੀ ਕਿਸੇ AI ਸੇਵਾ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਦੀ।",
     "hi": "लाइव पक्का कैलकुलेटर और SEBI नियम जाँच: हम दोनों हर आँकड़ा परख सकते हैं; आपकी निजी "
-    "जानकारी इस डिवाइस से बाहर नहीं जाती।",
+    "जानकारी कभी किसी AI सेवा तक नहीं पहुँचती।",
     "roman": "Live pakka calculator te SEBI niyam jaanch: asi dono har ankda parakh sakde haan.",
 }
 FAIRNESS_NOTE = (

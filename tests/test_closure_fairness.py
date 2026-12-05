@@ -114,7 +114,12 @@ def test_trace_fd_and_risk_and_fairness() -> None:
     assert binding_risk_line("", "", "Moderate").endswith("Moderate")
     assert fd_real_line(20, 8)[2] == -2.22
     assert set(trust_banner("pa")) == {"en", "local", "roman"}
-    assert "ਡਿਵਾਈਸ" in trust_banner("pa")["local"] and "डिवाइस" in trust_banner("hi")["local"]
+    assert "AI ਸੇਵਾ" in trust_banner("pa")["local"] and "AI सेवा" in trust_banner("hi")["local"]
+    assert "never reach any AI service" in trust_banner("pa")["en"]
+    assert all(
+        "device" not in v and "ਡਿਵਾਈਸ" not in v and "डिवाइस" not in v
+        for v in [*trust_banner("pa").values(), *trust_banner("hi").values()]
+    )
 
 
 def test_what_if_tax_slab_and_funded_ratio(client: TestClient) -> None:
