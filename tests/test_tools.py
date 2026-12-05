@@ -34,7 +34,7 @@ def test_goal_sip_math_and_bounds() -> None:
 
 def test_declarations_cover_all_tools() -> None:
     assert {d["name"] for d in FUNCTION_DECLARATIONS} == set(TOOLS)
-    assert len(TOOLS) == 5
+    assert len(TOOLS) == 8
 
 
 async def test_crm_get_client_and_isolation(ctx: SessionContext) -> None:

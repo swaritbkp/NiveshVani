@@ -9,9 +9,105 @@
     "risk_profile": "Moderate",
     "occupation": "Textile trader",
     "phone_masked": "XXXXXX1000",
-    "existing_fd_inr": 200000,
+    "existing_fd_inr": 800000,
     "kyc_status": "KYC verified (synthetic)",
-    "synthetic": true
+    "synthetic": true,
+    "dob": "1984-03-15",
+    "phone": "9800000001",
+    "email": "gurpreet.s@example.com",
+    "pan": "ABCPS1234K",
+    "address": "House 12, Model Town, Ludhiana",
+    "family": [
+      {
+        "name": "Simran",
+        "relation": "daughter",
+        "age": 12
+      },
+      {
+        "name": "Jasleen",
+        "relation": "spouse",
+        "age": 39
+      }
+    ],
+    "income_stability": "business_variable",
+    "annual_income_inr": 1800000,
+    "monthly_expenses_inr": 70000,
+    "monthly_emi_inr": 15000,
+    "liquid_emergency_inr": 150000,
+    "liabilities_inr": 600000,
+    "term_cover_inr": 2500000,
+    "health_cover_inr": 500000,
+    "dependents": 3,
+    "risk_tolerance_score": 5,
+    "drawdown_comfort_pct": 10,
+    "equity_experience_years": 1,
+    "nominee_present": false,
+    "existing_holdings": [
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank A FD",
+        "current_value_inr": 600000,
+        "issuer": "Bank A",
+        "nominee_present": false
+      },
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank B FD",
+        "current_value_inr": 200000,
+        "issuer": "Bank B"
+      },
+      {
+        "instrument_type": "insurance_endowment",
+        "label": "Endowment policy (LIC-type)",
+        "current_value_inr": 350000,
+        "lock_in_years_left": 8,
+        "liquidity_days": 30,
+        "earmarked_goal": "Retirement top-up"
+      },
+      {
+        "instrument_type": "corporate_bond",
+        "label": "NBFC NCD",
+        "current_value_inr": 100000,
+        "credit_rating": "AA",
+        "listed": false
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Flexi cap fund",
+        "current_value_inr": 120000,
+        "earmarked_goal": "Daughter's education",
+        "held_months": 8,
+        "folio": "FOL-55120931"
+      },
+      {
+        "instrument_type": "gold",
+        "label": "Family gold (ETF)",
+        "current_value_inr": 100000
+      },
+      {
+        "instrument_type": "cash",
+        "label": "Savings account",
+        "current_value_inr": 150000
+      }
+    ],
+    "goals": [
+      {
+        "name": "Daughter's education",
+        "today_cost_inr": 800000,
+        "years": 5,
+        "inflation_pct": 8,
+        "priority": 1,
+        "current_monthly_sip_inr": 5000
+      },
+      {
+        "name": "Retirement top-up",
+        "today_cost_inr": 3000000,
+        "years": 18,
+        "inflation_pct": 6,
+        "priority": 2,
+        "current_monthly_sip_inr": 8000
+      }
+    ]
   },
   {
     "client_id": "C002",
@@ -25,7 +121,43 @@
     "phone_masked": "XXXXXX1037",
     "existing_fd_inr": 200000,
     "kyc_status": "KYC verified (synthetic)",
-    "synthetic": true
+    "synthetic": true,
+    "income_stability": "salaried_stable",
+    "annual_income_inr": 1200000,
+    "monthly_expenses_inr": 45000.0,
+    "monthly_emi_inr": 15000,
+    "liquid_emergency_inr": 45000,
+    "liabilities_inr": 0,
+    "term_cover_inr": 10000000,
+    "health_cover_inr": 0,
+    "dependents": 2,
+    "risk_tolerance_score": 7,
+    "drawdown_comfort_pct": 5,
+    "equity_experience_years": 1,
+    "nominee_present": true,
+    "existing_holdings": [
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank FD",
+        "current_value_inr": 200000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Equity fund",
+        "current_value_inr": 400000,
+        "earmarked_goal": "Child education"
+      }
+    ],
+    "goals": [
+      {
+        "name": "Child education",
+        "today_cost_inr": 1200000,
+        "years": 5,
+        "inflation_pct": 8,
+        "priority": 1,
+        "current_monthly_sip_inr": 2000
+      }
+    ]
   },
   {
     "client_id": "C003",
@@ -39,7 +171,43 @@
     "phone_masked": "XXXXXX1074",
     "existing_fd_inr": 500000,
     "kyc_status": "KYC verified (synthetic)",
-    "synthetic": true
+    "synthetic": true,
+    "income_stability": "retired_pension",
+    "annual_income_inr": 600000,
+    "monthly_expenses_inr": 32000.0,
+    "monthly_emi_inr": 15000,
+    "liquid_emergency_inr": 32000,
+    "liabilities_inr": 0,
+    "term_cover_inr": 0,
+    "health_cover_inr": 1000000,
+    "dependents": 0,
+    "risk_tolerance_score": 3,
+    "drawdown_comfort_pct": 25,
+    "equity_experience_years": 0,
+    "nominee_present": false,
+    "existing_holdings": [
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank FD",
+        "current_value_inr": 500000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Equity fund",
+        "current_value_inr": 0,
+        "earmarked_goal": "Child education"
+      }
+    ],
+    "goals": [
+      {
+        "name": "Child education",
+        "today_cost_inr": 1500000,
+        "years": 8,
+        "inflation_pct": 8,
+        "priority": 1,
+        "current_monthly_sip_inr": 3000
+      }
+    ]
   },
   {
     "client_id": "C004",
@@ -53,7 +221,43 @@
     "phone_masked": "XXXXXX1111",
     "existing_fd_inr": 350000,
     "kyc_status": "KYC verified (synthetic)",
-    "synthetic": true
+    "synthetic": true,
+    "income_stability": "salaried_stable",
+    "annual_income_inr": 1800000,
+    "monthly_expenses_inr": 68000.0,
+    "monthly_emi_inr": 0,
+    "liquid_emergency_inr": 408000,
+    "liabilities_inr": 0,
+    "term_cover_inr": 0,
+    "health_cover_inr": 1000000,
+    "dependents": 1,
+    "risk_tolerance_score": 8,
+    "drawdown_comfort_pct": 20,
+    "equity_experience_years": 0,
+    "nominee_present": true,
+    "existing_holdings": [
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank FD",
+        "current_value_inr": 350000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Equity fund",
+        "current_value_inr": 0,
+        "earmarked_goal": "Child education"
+      }
+    ],
+    "goals": [
+      {
+        "name": "Child education",
+        "today_cost_inr": 1500000,
+        "years": 5,
+        "inflation_pct": 8,
+        "priority": 1,
+        "current_monthly_sip_inr": 2000
+      }
+    ]
   },
   {
     "client_id": "C005",
@@ -67,7 +271,43 @@
     "phone_masked": "XXXXXX1148",
     "existing_fd_inr": 350000,
     "kyc_status": "KYC verified (synthetic)",
-    "synthetic": true
+    "synthetic": true,
+    "income_stability": "business_variable",
+    "annual_income_inr": 1800000,
+    "monthly_expenses_inr": 98000.0,
+    "monthly_emi_inr": 15000,
+    "liquid_emergency_inr": 588000,
+    "liabilities_inr": 900000,
+    "term_cover_inr": 10000000,
+    "health_cover_inr": 500000,
+    "dependents": 2,
+    "risk_tolerance_score": 5,
+    "drawdown_comfort_pct": 20,
+    "equity_experience_years": 1,
+    "nominee_present": false,
+    "existing_holdings": [
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank FD",
+        "current_value_inr": 350000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Equity fund",
+        "current_value_inr": 50000,
+        "earmarked_goal": "Child education"
+      }
+    ],
+    "goals": [
+      {
+        "name": "Child education",
+        "today_cost_inr": 800000,
+        "years": 12,
+        "inflation_pct": 8,
+        "priority": 1,
+        "current_monthly_sip_inr": 5000
+      }
+    ]
   },
   {
     "client_id": "C006",
@@ -81,7 +321,43 @@
     "phone_masked": "XXXXXX1185",
     "existing_fd_inr": 350000,
     "kyc_status": "KYC verified (synthetic)",
-    "synthetic": true
+    "synthetic": true,
+    "income_stability": "business_variable",
+    "annual_income_inr": 1200000,
+    "monthly_expenses_inr": 65000.0,
+    "monthly_emi_inr": 15000,
+    "liquid_emergency_inr": 390000,
+    "liabilities_inr": 0,
+    "term_cover_inr": 0,
+    "health_cover_inr": 1000000,
+    "dependents": 3,
+    "risk_tolerance_score": 5,
+    "drawdown_comfort_pct": 10,
+    "equity_experience_years": 3,
+    "nominee_present": true,
+    "existing_holdings": [
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank FD",
+        "current_value_inr": 350000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Equity fund",
+        "current_value_inr": 400000,
+        "earmarked_goal": "Child education"
+      }
+    ],
+    "goals": [
+      {
+        "name": "Child education",
+        "today_cost_inr": 1200000,
+        "years": 5,
+        "inflation_pct": 8,
+        "priority": 1,
+        "current_monthly_sip_inr": 0
+      }
+    ]
   },
   {
     "client_id": "C007",
@@ -95,7 +371,43 @@
     "phone_masked": "XXXXXX1222",
     "existing_fd_inr": 200000,
     "kyc_status": "KYC verified (synthetic)",
-    "synthetic": true
+    "synthetic": true,
+    "income_stability": "salaried_stable",
+    "annual_income_inr": 2400000,
+    "monthly_expenses_inr": 130000.0,
+    "monthly_emi_inr": 8000,
+    "liquid_emergency_inr": 780000,
+    "liabilities_inr": 300000,
+    "term_cover_inr": 10000000,
+    "health_cover_inr": 500000,
+    "dependents": 3,
+    "risk_tolerance_score": 7,
+    "drawdown_comfort_pct": 5,
+    "equity_experience_years": 0,
+    "nominee_present": false,
+    "existing_holdings": [
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank FD",
+        "current_value_inr": 200000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Equity fund",
+        "current_value_inr": 400000,
+        "earmarked_goal": "Child education"
+      }
+    ],
+    "goals": [
+      {
+        "name": "Child education",
+        "today_cost_inr": 1500000,
+        "years": 5,
+        "inflation_pct": 8,
+        "priority": 1,
+        "current_monthly_sip_inr": 0
+      }
+    ]
   },
   {
     "client_id": "C008",
@@ -109,7 +421,43 @@
     "phone_masked": "XXXXXX1259",
     "existing_fd_inr": 1200000,
     "kyc_status": "KYC verified (synthetic)",
-    "synthetic": true
+    "synthetic": true,
+    "income_stability": "salaried_stable",
+    "annual_income_inr": 1200000,
+    "monthly_expenses_inr": 65000.0,
+    "monthly_emi_inr": 15000,
+    "liquid_emergency_inr": 390000,
+    "liabilities_inr": 900000,
+    "term_cover_inr": 10000000,
+    "health_cover_inr": 500000,
+    "dependents": 0,
+    "risk_tolerance_score": 8,
+    "drawdown_comfort_pct": 25,
+    "equity_experience_years": 3,
+    "nominee_present": true,
+    "existing_holdings": [
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank FD",
+        "current_value_inr": 1200000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Equity fund",
+        "current_value_inr": 0,
+        "earmarked_goal": "Child education"
+      }
+    ],
+    "goals": [
+      {
+        "name": "Child education",
+        "today_cost_inr": 1200000,
+        "years": 5,
+        "inflation_pct": 8,
+        "priority": 1,
+        "current_monthly_sip_inr": 2000
+      }
+    ]
   },
   {
     "client_id": "C009",
@@ -123,7 +471,43 @@
     "phone_masked": "XXXXXX1296",
     "existing_fd_inr": 200000,
     "kyc_status": "KYC verified (synthetic)",
-    "synthetic": true
+    "synthetic": true,
+    "income_stability": "business_variable",
+    "annual_income_inr": 1200000,
+    "monthly_expenses_inr": 45000.0,
+    "monthly_emi_inr": 0,
+    "liquid_emergency_inr": 360000,
+    "liabilities_inr": 900000,
+    "term_cover_inr": 5000000,
+    "health_cover_inr": 0,
+    "dependents": 1,
+    "risk_tolerance_score": 3,
+    "drawdown_comfort_pct": 25,
+    "equity_experience_years": 6,
+    "nominee_present": true,
+    "existing_holdings": [
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank FD",
+        "current_value_inr": 200000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Equity fund",
+        "current_value_inr": 50000,
+        "earmarked_goal": "Child education"
+      }
+    ],
+    "goals": [
+      {
+        "name": "Child education",
+        "today_cost_inr": 1200000,
+        "years": 12,
+        "inflation_pct": 8,
+        "priority": 1,
+        "current_monthly_sip_inr": 5000
+      }
+    ]
   },
   {
     "client_id": "C010",
@@ -137,6 +521,42 @@
     "phone_masked": "XXXXXX1333",
     "existing_fd_inr": 1200000,
     "kyc_status": "KYC verified (synthetic)",
-    "synthetic": true
+    "synthetic": true,
+    "income_stability": "salaried_stable",
+    "annual_income_inr": 1200000,
+    "monthly_expenses_inr": 65000.0,
+    "monthly_emi_inr": 15000,
+    "liquid_emergency_inr": 195000,
+    "liabilities_inr": 0,
+    "term_cover_inr": 0,
+    "health_cover_inr": 0,
+    "dependents": 1,
+    "risk_tolerance_score": 7,
+    "drawdown_comfort_pct": 10,
+    "equity_experience_years": 1,
+    "nominee_present": true,
+    "existing_holdings": [
+      {
+        "instrument_type": "bank_fd",
+        "label": "Bank FD",
+        "current_value_inr": 1200000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Equity fund",
+        "current_value_inr": 50000,
+        "earmarked_goal": "Child education"
+      }
+    ],
+    "goals": [
+      {
+        "name": "Child education",
+        "today_cost_inr": 1200000,
+        "years": 12,
+        "inflation_pct": 8,
+        "priority": 1,
+        "current_monthly_sip_inr": 0
+      }
+    ]
   }
 ]

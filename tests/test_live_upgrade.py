@@ -97,7 +97,7 @@ def test_minimal_config_strips_optional_fields(settings) -> None:  # type: ignor
     assert cfg.speech_config.language_code is None
     assert cfg.input_audio_transcription.custom_vocabulary is None
     assert (
-        cfg.output_audio_transcription is not None and len(cfg.tools[0].function_declarations) == 5
+        cfg.output_audio_transcription is not None and len(cfg.tools[0].function_declarations) == 8
     )
     assert cfg.realtime_input_config is None and cfg.context_window_compression is None
     assert cfg.tools[0].function_declarations[0].behavior is None

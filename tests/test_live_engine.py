@@ -65,7 +65,7 @@ def test_live_config(settings) -> None:  # type: ignore[no-untyped-def]
     assert cfg.session_resumption.handle == "h-1"
     assert cfg.realtime_input_config.automatic_activity_detection.disabled is False
     assert cfg.enable_affective_dialog is None
-    assert len(cfg.tools[0].function_declarations) == 5
+    assert len(cfg.tools[0].function_declarations) == 8
 
 
 async def test_engine_lifecycle_and_messages(runtime) -> None:  # type: ignore[no-untyped-def]

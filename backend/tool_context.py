@@ -10,25 +10,14 @@ from backend.config import Settings
 from backend.crm_store import CrmStore
 from backend.knowledge import KnowledgeService
 from backend.pii_vault import SessionVault
+from backend.wealth_math import fmt_inr
+
+__all__ = ["PII_FIELDS", "Emit", "SessionContext", "ToolError", "ToolResult", "fmt_inr"]
 
 Emit = Callable[[dict[str, Any]], Awaitable[None]]
 ToolResult = tuple[dict[str, Any], str, str]
 
 PII_FIELDS = ("phone_masked", "kyc_status")
-
-
-def fmt_inr(amount: float) -> str:
-    """Indian digit grouping: 1400000 -> '14,00,000'."""
-    n = round(amount)
-    sign, digits = ("-" if n < 0 else ""), str(abs(n))
-    if len(digits) <= 3:
-        return sign + digits
-    head, tail = digits[:-3], digits[-3:]
-    groups = []
-    while len(head) > 2:
-        groups.insert(0, head[-2:])
-        head = head[:-2]
-    return sign + ",".join([head, *groups]) + "," + tail
 
 
 async def _noop_emit(_: dict[str, Any]) -> None:

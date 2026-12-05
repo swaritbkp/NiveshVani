@@ -1,4 +1,4 @@
-"""Function declarations for the five Live-session tools (Gemini OpenAPI subset)."""
+"""Function declarations for the eight Live-session tools (Gemini OpenAPI subset)."""
 
 from __future__ import annotations
 
@@ -56,5 +56,48 @@ FUNCTION_DECLARATIONS: list[dict[str, Any]] = [
         "Hand off PMS, AIF, RIA/fee-based or out-of-scope requests.",
         {"client_id": _S, "reason": _S, "product_requested": _S},
         ["client_id", "reason"],
+    ),
+    _fn(
+        "benchmark_client_portfolio",
+        "Deterministic risk profile, allocation drift, protection gaps and goal funding "
+        "(funded %, extra SIP, 10% step-up SIP) for the current client.",
+        {
+            "client_id": _S,
+            "goals_override": {
+                "type": "ARRAY",
+                "items": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "name": _S,
+                        "today_cost_inr": _N,
+                        "years": _N,
+                        "inflation_pct": _N,
+                    },
+                },
+            },
+        },
+        ["client_id"],
+    ),
+    _fn(
+        "check_product_eligibility",
+        "Coded ticket minimums, scope escalation, risk and tax notes for FD, bonds, "
+        "mutual funds, SIF, PMS or AIF.",
+        {
+            "product_type": {
+                "type": "STRING",
+                "enum": ["bank_fd", "corporate_bond", "mutual_fund", "sif", "pms", "aif"],
+            },
+            "proposed_amount_inr": _N,
+            "horizon_years": _N,
+            "risk_profile": _S,
+            "is_accredited_investor": {"type": "BOOLEAN"},
+        },
+        ["product_type", "proposed_amount_inr", "horizon_years", "risk_profile"],
+    ),
+    _fn(
+        "generate_ips_and_review_plan",
+        "Investment Purpose Statement (ranked goals, risk, ±5% bands) and review cadence.",
+        {"client_id": _S},
+        ["client_id"],
     ),
 ]

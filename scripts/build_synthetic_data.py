@@ -10,6 +10,11 @@ import random
 from datetime import date, timedelta
 from pathlib import Path
 
+try:
+    from scripts.synthetic_wealth import wealth_fields
+except ModuleNotFoundError:  # run as `python scripts/build_synthetic_data.py`
+    from synthetic_wealth import wealth_fields  # type: ignore[no-redef]
+
 DATA = Path(__file__).resolve().parent.parent / "data"
 
 CLIENTS = [
@@ -70,6 +75,11 @@ def build() -> None:
         }
         for i, (cid, name, short, city, lang, age, risk, job) in enumerate(CLIENTS)
     ]
+    wealth_rng = random.Random(7)  # separate stream: meetings stay byte-identical
+    for client in clients:
+        client.update(wealth_fields(client, wealth_rng))
+        fds = [h for h in client["existing_holdings"] if h["instrument_type"] == "bank_fd"]
+        client["existing_fd_inr"] = sum(h["current_value_inr"] for h in fds)
     meetings = []
     start = date(2026, 10, 1)
     for n in range(40):
