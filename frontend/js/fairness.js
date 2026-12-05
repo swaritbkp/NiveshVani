@@ -2,10 +2,12 @@
 // math" drawer built from each card's evaluation_trace, the fairness footer, and the
 // Ready-to-Close strip. Only client-safe fields are read; every write is textContent.
 import { $ } from "./ui-kit.js";
+import { radioGroup } from "./controls.js";
 
 let banner = null;
 let fairNote = "";
 let readyPlan = null;
+let script = "en_roman";
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
 
 export function setFairness(cfg) {
@@ -13,12 +15,27 @@ export function setFairness(cfg) {
   fairNote = cfg && cfg.fairness ? cfg.fairness.fairness_note : "";
 }
 
+// Script switcher: EN + Roman, Gurmukhi or Devanagari. The card's own native line shows only
+// when it is in the chosen script (cards carry the meeting language's script).
 export function paintTrust(lang) {
-  const local = banner ? banner[lang === "pa" ? "pa" : "hi"] || "" : "";
+  const local = script === "en_roman" ? "" : script;
   $("cv-trust-en").textContent = banner ? banner.en : "";
-  $("cv-trust-local").textContent = local;
-  $("cv-trust-local").lang = lang === "pa" ? "pa" : "hi";
-  $("cv-trust-roman").textContent = banner ? banner.roman : "";
+  $("cv-trust-local").textContent = banner && local ? banner[local] || "" : "";
+  $("cv-trust-local").lang = local || "en";
+  $("cv-trust-roman").textContent = banner && !local ? banner.roman : "";
+  const cardScript = lang === "pa" ? "pa" : "hi";
+  $("cv-local").hidden = script !== cardScript;
+  $("cv-roman").hidden = script !== "en_roman";
+  $("client-view-overlay").dataset.script = script;
+}
+
+export function initScript(onChange) {
+  const show = radioGroup($("cv-script"), "script", (value) => {
+    script = value;
+    paintTrust($("lang-select").value);
+    onChange(value);
+  });
+  show(script);
 }
 
 function line(id, text) { $(id).textContent = text || "—"; }

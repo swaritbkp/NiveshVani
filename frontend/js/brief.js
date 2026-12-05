@@ -42,7 +42,7 @@ function chip(text) {
   return item;
 }
 
-function render(data) {
+export function renderBrief(data) {
   const list = $("brief-list");
   if (!data) {
     list.replaceChildren(Object.assign(document.createElement("li"), { textContent: "Brief unavailable." }));
@@ -61,7 +61,7 @@ function render(data) {
 
 export async function warmClient(clientId) {
   $("walk-in-brief").open = true;
-  render(await prewarm(clientId));
+  renderBrief(await prewarm(clientId));
 }
 
 // The brief collapses when the call starts (consent either way) and reopens on reset.

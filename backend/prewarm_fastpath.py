@@ -165,6 +165,7 @@ async def apply_prewarm(ctx: SessionContext, resumed: bool) -> bool:
     METRICS.inc("prewarm_sessions_total", hit=str(entry is not None).lower())
     if entry is None:
         return False
+    ctx.canvas.prewarm_hit = True
     age_ms = round((time.monotonic() - entry.created) * 1000)
     await ctx.emit(
         {

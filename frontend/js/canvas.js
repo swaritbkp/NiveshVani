@@ -4,6 +4,7 @@
 import { $ } from "./ui-kit.js";
 import { initWhatIf, showWhatIf } from "./whatif.js";
 import { paintReady, paintTrace, paintTrust } from "./fairness.js";
+import { tourForClientView } from "./tour.js";
 
 const state = { cards: [], shownId: "", pinnedId: "", lastFocus: null, generation: 0 };
 const RIBBON = {
@@ -123,6 +124,7 @@ function paintClient(card) {
   showWhatIf(card);
   paintTrace(card);
   paintReady();
+  paintTrust($("lang-select").value);
   updateClientNav();
 }
 
@@ -156,6 +158,7 @@ export function openClientView() {
   paintTrust($("lang-select").value);
   paintClient(pin);
   $("client-view-overlay").hidden = false;
+  tourForClientView(true);
   $("client-view-btn").setAttribute("aria-expanded", "true");
   $("cv-close").focus();
   telemetry(true);
@@ -164,6 +167,7 @@ export function openClientView() {
 export function closeClientView() {
   if ($("client-view-overlay").hidden) return;
   $("client-view-overlay").hidden = true;
+  tourForClientView(false);
   $("client-view-btn").setAttribute("aria-expanded", "false");
   (state.lastFocus || $("client-view-btn")).focus();
   telemetry(false);
@@ -182,6 +186,7 @@ function onKey(e) {
   const open = !$("client-view-overlay").hidden;
   if (open && e.key === "Tab") { trapFocus(e); return; }
   if (open && e.key === "Escape") { e.preventDefault(); closeClientView(); return; }
+  if (!$("walkin-dialog").hidden) return;
   if (e.target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "v" || e.key === "V") { e.preventDefault(); open ? closeClientView() : openClientView(); }
 }

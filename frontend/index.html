@@ -31,6 +31,7 @@
         <button type="button" role="radio" data-intensity="balanced" aria-checked="true" tabindex="0">Balanced</button>
         <button type="button" role="radio" data-intensity="active" aria-checked="false" tabindex="-1">Active</button>
       </div>
+      <button id="walkin-btn" class="ghost small" type="button" aria-haspopup="dialog" aria-controls="walkin-dialog" aria-expanded="false">+ New Walk-In</button>
       <button id="client-view-btn" class="primary small" type="button" aria-haspopup="dialog" aria-controls="client-view-overlay" aria-expanded="false">Client View <kbd>V</kbd></button>
       <button id="loop-btn" class="ghost small" type="button" aria-controls="agent-loop" aria-expanded="false">Agent Loop</button>
       <button id="reset-btn" class="ghost small" type="button">Reset Demo</button>
@@ -50,6 +51,11 @@
     </div>
     <ol id="loop-steps" class="loop" aria-live="polite"></ol>
     <dl id="loop-status" class="facts"></dl>
+    <section class="xray-block" aria-labelledby="xray-title">
+      <h3 id="xray-title" class="xray-title">Session X-Ray</h3>
+      <p class="meta">Counts only: no transcript, no names.</p>
+      <dl id="loop-xray" class="xray" aria-live="polite"><dt>Status</dt><dd>Start a meeting to see the X-Ray.</dd></dl>
+    </section>
   </aside>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
@@ -58,6 +64,18 @@
     <button role="tab" id="tab-readback-btn" aria-controls="tab-readback" aria-selected="false" tabindex="-1"><span class="tab-n">2</span> Read-back &amp; approve</button>
     <button role="tab" id="tab-insights-btn" aria-controls="tab-insights" aria-selected="false" tabindex="-1"><span class="tab-n">3</span> Branch insights</button>
   </nav>
+
+  <aside id="judge-tour-strip" class="tour" aria-labelledby="tour-title">
+    <h2 id="tour-title" class="tour-title">Two-minute tour</h2>
+    <ol class="tour-steps">
+      <li>Add a walk-in with <b>+ New Walk-In</b>, or pick a client</li>
+      <li>Start, then play cues 1 to 4 (or press 1 to 4)</li>
+      <li>Press <kbd>V</kbd> and drag the what-if: dip test and cost of waiting</li>
+      <li>Draft, approve, then copy the WhatsApp recap</li>
+      <li>Open the take-home and the audit packet: same NV receipt</li>
+    </ol>
+    <button id="tour-dismiss" class="ghost small" type="button">Hide tour</button>
+  </aside>
 
   <main id="main">
     <section id="tab-live" role="tabpanel" aria-labelledby="tab-live-btn" class="panel">
@@ -239,7 +257,10 @@
         <div class="col-main">
           <div class="sheet">
             <h2 class="eyebrow">Suitability and execution summary</h2>
-            <p id="specialist-badge" class="spec-badges" role="status" aria-label="Specialist checks" hidden></p>
+            <div class="spec-row">
+              <p id="specialist-badge" class="spec-badges" role="status" aria-label="Specialist checks" hidden></p>
+              <p id="receipt-pill" class="receipt-pill" role="status" hidden></p>
+            </div>
             <pre id="summary" class="summary">No draft yet.</pre>
           </div>
           <div id="closeout-card" class="card closeout" hidden>
@@ -249,6 +270,16 @@
           <div class="card">
             <h2 class="eyebrow">WhatsApp recap, a draft for you to send yourself</h2>
             <p id="recap" class="recap">—</p>
+            <div class="row recap-actions">
+              <label>Take-home and copy script
+                <select id="takehome-lang">
+                  <option value="en_roman">EN + Roman</option>
+                  <option value="pa" lang="pa">ਪੰਜਾਬੀ</option>
+                  <option value="hi" lang="hi">हिन्दी</option>
+                </select>
+              </label>
+              <button id="copy-recap-btn" class="ghost" type="button" disabled>Copy WhatsApp Recap</button>
+            </div>
           </div>
           <div id="bench-card" class="card" hidden>
             <h2 class="eyebrow">Portfolio benchmark against goals</h2>
@@ -347,6 +378,11 @@
         <p id="cv-trust-local" class="cv-trust-local"></p>
         <p id="cv-trust-roman" class="cv-trust-roman" lang="pa-Latn"></p>
       </div>
+      <div id="cv-script" class="seg script" role="radiogroup" aria-label="Script for the client">
+        <button type="button" role="radio" data-script="en_roman" aria-checked="true" tabindex="0">EN + Roman</button>
+        <button type="button" role="radio" data-script="pa" lang="pa" aria-checked="false" tabindex="-1">ਪੰਜਾਬੀ</button>
+        <button type="button" role="radio" data-script="hi" lang="hi" aria-checked="false" tabindex="-1">हिन्दी</button>
+      </div>
       <h2 id="cv-title" class="cv-title"></h2>
       <p id="cv-roman" class="cv-roman"></p>
       <p id="cv-local" class="cv-local"></p>
@@ -379,6 +415,24 @@
         </dl>
         <p id="wi-fd" class="wi-fd num"></p>
         <p id="wi-note" class="wi-note" aria-live="polite"></p>
+        <div id="cv-proof" class="proof" aria-live="polite">
+          <section class="proof-block" aria-labelledby="dip-title">
+            <h3 id="dip-title" class="proof-title">20% Market-Dip Stress Test</h3>
+            <ol class="bars proof-bars">
+              <li><div class="bar-head"><span>Steady markets</span><span id="dip-steady" class="num">—</span></div>
+                <div class="bar-track"><div id="dip-steady-bar" class="bar-fill"></div></div></li>
+              <li class="tone-warn"><div class="bar-head"><span>A 20% fall in year 2</span><span id="dip-stress" class="num">—</span></div>
+                <div class="bar-track"><div id="dip-stress-bar" class="bar-fill"></div></div></li>
+            </ol>
+            <p id="dip-facts" class="proof-facts num"></p>
+          </section>
+          <section class="proof-block" aria-labelledby="wait-title">
+            <h3 id="wait-title" class="proof-title">Cost of Waiting 12 Months</h3>
+            <p id="wait-line" class="proof-wait num">—</p>
+            <p id="wait-note" class="proof-facts"></p>
+          </section>
+          <p id="proof-note" class="wi-fd"></p>
+        </div>
       </section>
       <details id="cv-math" class="cv-math" hidden>
         <summary>Check the math</summary>
@@ -404,6 +458,53 @@
         <button id="cv-close" class="primary" type="button">Close</button>
       </div>
     </div>
+  </div>
+
+  <div id="walkin-dialog" class="cv-overlay" role="dialog" aria-modal="true" aria-labelledby="walkin-title" aria-describedby="walkin-pii" hidden>
+    <form id="walkin-form" class="cv-sheet walkin-sheet" novalidate>
+      <h2 id="walkin-title" class="cv-title">New walk-in</h2>
+      <p id="walkin-pii" class="privacy-chip" role="note">First name alias + financial figures only — never enter phone or PAN</p>
+      <div class="walkin-grid">
+        <label>First name or label <input id="wk-alias" name="display_alias" maxlength="24" autocomplete="off" spellcheck="false" required></label>
+        <label>Town tier
+          <select id="wk-geo" name="geo_tier">
+            <option value="B30_NORTH_INDIA">B30 town, North India</option>
+            <option value="T1_METRO">T1 metro</option>
+            <option value="T2_REGIONAL">T2 regional town</option>
+          </select></label>
+        <label>Client type
+          <select id="wk-archetype" name="client_archetype">
+            <option value="first_time_b30">First-time investor</option>
+            <option value="sme_business_owner">Business owner</option>
+            <option value="salaried_affluent">Salaried professional</option>
+            <option value="retiree_income">Retiree</option>
+          </select></label>
+        <label>Age band
+          <select id="wk-age" name="age_band">
+            <option>25-34</option><option selected>35-44</option><option>45-54</option><option>55-64</option><option>65+</option>
+          </select></label>
+        <label>Tax slab
+          <select id="wk-slab" name="tax_slab_pct" data-num>
+            <option value="0">0%</option><option value="10">10%</option><option value="20">20%</option><option value="30" selected>30%</option>
+          </select></label>
+        <label>Annual income (₹) <input id="wk-income" name="annual_income_inr" type="number" min="0" step="10000" inputmode="numeric" data-num required></label>
+        <label>Monthly expenses (₹) <input id="wk-expenses" name="monthly_expenses_inr" type="number" min="0" step="1000" inputmode="numeric" data-num required></label>
+        <label>Fixed deposits (₹) <input id="wk-fd" name="existing_fd_inr" type="number" min="0" step="10000" inputmode="numeric" data-num value="0"></label>
+        <label>Mutual funds (₹) <input id="wk-mf" name="existing_mf_inr" type="number" min="0" step="10000" inputmode="numeric" data-num value="0"></label>
+        <label>Term cover (₹) <input id="wk-term" name="existing_term_cover_inr" type="number" min="0" step="100000" inputmode="numeric" data-num value="0"></label>
+        <label>Goal <input id="wk-goal" name="goal_label" maxlength="40" autocomplete="off" required></label>
+        <label>Goal cost today (₹) <input id="wk-goal-amt" name="goal_amount_today_inr" type="number" min="10000" step="10000" inputmode="numeric" data-num required></label>
+        <label>Years to goal <input id="wk-goal-years" name="goal_years" type="number" min="1" max="30" step="1" inputmode="numeric" data-num required></label>
+        <label>Risk comfort, 1 to 10 <input id="wk-risk" name="risk_tolerance_score" type="number" min="1" max="10" step="1" inputmode="numeric" data-num value="5" required></label>
+        <label class="inline check"><input id="wk-nominee" name="nominee_present" type="checkbox"> Nominee on file</label>
+      </div>
+      <p id="walkin-error" class="form-error" role="alert"></p>
+      <div class="walkin-actions">
+        <button id="walkin-sample" class="ghost sample" type="button">Fill Sample SME Prospect</button>
+        <button id="walkin-cancel" class="ghost" type="button">Cancel</button>
+        <button class="primary" type="submit">Add walk-in</button>
+      </div>
+    </form>
   </div>
 
   <div id="token-dialog" class="cv-overlay" role="dialog" aria-modal="true" aria-labelledby="token-title" hidden>

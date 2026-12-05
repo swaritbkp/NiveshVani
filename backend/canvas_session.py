@@ -64,6 +64,7 @@ class CanvasState:
     tolerance: str = ""
     tax_slab: int = 30
     fastpath_at: dict[str, float] = field(default_factory=dict)  # card_id -> monotonic s
+    prewarm_hit: bool = False  # session opened inside the pre-warm window (X-ray only)
 
     def snapshot(self) -> dict[str, Any]:
         return {k: getattr(self, k) for k in ("seq", "cards", *_SCALARS)}

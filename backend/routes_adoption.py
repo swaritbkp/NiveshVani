@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Path, Request
 
 from backend.client_proof import ClientProofRequest, client_proof
 from backend.observability import METRICS
+from backend.session_xray import session_xray
 from backend.walkin_intake import SAMPLE_SME, WalkInRequest, register_walkin
 
 router = APIRouter(prefix="/api")
@@ -36,4 +37,17 @@ async def walkin(req: WalkInRequest, request: Request) -> dict[str, Any]:
     if result is None:
         raise HTTPException(409, "walk-in list is full; reset the demo")
     METRICS.inc("walkin_total")
+    return result
+
+
+@router.get("/session/{session_id}/xray")
+async def xray(
+    request: Request, session_id: str = Path(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+) -> dict[str, Any]:
+    """Counts-only telemetry for the Agent Loop drawer (no transcript, no names)."""
+    from backend.ws_handler import ACTIVE  # live runtimes; imported late to keep startup light
+
+    result = session_xray(session_id, ACTIVE, request.app.state.knowledge)
+    if result is None:
+        raise HTTPException(404, "session not found")
     return result

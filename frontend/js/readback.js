@@ -2,6 +2,7 @@
 import { markAct } from "./demo-ui.js";
 import { $ } from "./ui-kit.js";
 import { renderWealth, renderWealthRecap } from "./wealth-cards.js";
+import { chosenScript, initRecapShare, setVariants, showReceipt } from "./recap-share.js";
 
 async function postJson(url, body) {
   const resp = await fetch(url, {
@@ -96,6 +97,8 @@ export function initReadback(meeting) {
     $("audit-btn").disabled = true;
     $("takehome-btn").disabled = true;
     $("approve-btn").disabled = true;
+    showReceipt("");
+    setVariants(null);
     try {
       draft = await postJson("/api/post-meeting", {
         client_id: meeting.clientId,
@@ -110,6 +113,7 @@ export function initReadback(meeting) {
       });
       $("summary").textContent = draft.summary_en;
       renderSpecialists(draft.specialist_audit);
+      setVariants(draft.whatsapp_variants);
       renderCloseout(draft.closure_plan);
       renderWealth(draft.wealth, `${$("recap-lang").value}_${$("recap-script").value}`);
       renderRecap();
@@ -126,6 +130,7 @@ export function initReadback(meeting) {
     }
   };
 
+  initRecapShare();
   $("draft-btn").addEventListener("click", requestDraft);
   $("recap-lang").addEventListener("change", () => (draft ? requestDraft() : null));
   $("recap-script").addEventListener("change", renderRecap);
@@ -163,6 +168,7 @@ export function initReadback(meeting) {
       const ack = await postJson("/api/post-meeting/approve", { draft_id: draft.draft_id });
       markAct("crm sync approved");
       auditRecord = ack.record_id || "";
+      showReceipt(ack.commitment_receipt_id);
       $("audit-btn").disabled = !auditRecord;
       $("takehome-btn").disabled = !auditRecord;
       const replay = ack.idempotent_replay ? " (idempotent replay)" : "";
@@ -178,7 +184,10 @@ export function initReadback(meeting) {
 
   // Client Take-Home Sheet: the agreed plan in plain words (static, escaped, CSP-locked page).
   $("takehome-btn").addEventListener("click", () => {
-    if (auditRecord) window.open(`/api/meetings/${encodeURIComponent(auditRecord)}/client-summary`, "_blank", "noopener");
+    if (auditRecord) {
+      const lang = encodeURIComponent(chosenScript());
+      window.open(`/api/meetings/${encodeURIComponent(auditRecord)}/client-summary?lang=${lang}`, "_blank", "noopener");
+    }
   });
 
   // Static, escaped HTML packet (consent, risk trace, diff, citations, Zero-PII counters).

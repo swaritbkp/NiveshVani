@@ -1,9 +1,11 @@
 // Client View what-if (goal and plan cards): SIP, yearly step-up, horizon, inflation, assumed
 // return and the client's tax slab. Read-only: POST /api/wealth/what-if runs deterministic
-// wealth_math on the server, including the FD-after-tax comparison for the chosen slab.
+// wealth_math on the server, including the FD-after-tax comparison for the chosen slab, and
+// refreshes the client-proof panel (market-dip stress test, cost of waiting) on the same inputs.
 // Numbers only travel; textContent only on the way back.
 import { $ } from "./ui-kit.js";
 import { radioGroup } from "./controls.js";
+import { scheduleProof } from "./client-proof.js";
 
 const DEBOUNCE_MS = 120;
 const SLIDERS = ["wi-sip", "wi-step", "wi-years", "wi-infl", "wi-cagr"];
@@ -60,6 +62,7 @@ function schedule() {
   labels();
   clearTimeout(timer);
   timer = setTimeout(compute, DEBOUNCE_MS);
+  if (seed) scheduleProof(readInputs());
 }
 
 // Show the controls for the pinned goal or plan card; hide them for every other card.
@@ -76,6 +79,7 @@ export function showWhatIf(card) {
   showSlab(slab);
   labels();
   compute();
+  scheduleProof(readInputs());
 }
 
 export function initWhatIf() {
