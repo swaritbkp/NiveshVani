@@ -1,4 +1,4 @@
-"""Function declarations for the eight Live-session tools (Gemini OpenAPI subset)."""
+"""Function declarations for the nine Live-session tools (Gemini OpenAPI subset)."""
 
 from __future__ import annotations
 
@@ -104,5 +104,25 @@ FUNCTION_DECLARATIONS: list[dict[str, Any]] = [
         "Investment Purpose Statement (ranked goals, risk, ±5% bands) and review cadence.",
         {"client_id": _S},
         ["client_id"],
+    ),
+    _fn(
+        "evaluate_ic_rules",
+        "Veteran-IC checks computed in Python: sme (working-capital ring-fence, STP, MWP Act "
+        "awareness), swp (withdrawal rate, 3 buckets), hygiene (fund sprawl, idle cash), "
+        "thematic (satellite cap, core goal, Rs 10 NFO NAV myth), disposition (loss anchoring).",
+        {
+            "client_id": _S,
+            "topic": {
+                "type": "STRING",
+                "enum": ["sme", "swp", "hygiene", "thematic", "disposition"],
+            },
+            "corpus_inr": _N,
+            "monthly_income_inr": _N,
+            "amount_inr": _N,
+            "goal": _S,
+            "is_nfo": {"type": "BOOLEAN"},
+            "nav_inr": _N,
+        },
+        ["client_id", "topic"],
     ),
 ]

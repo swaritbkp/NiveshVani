@@ -11,6 +11,7 @@ import asyncio
 import time
 
 from backend.guardrails import needs_escalation, parse_inr_amounts
+from backend.mock_ic import respond_ic
 from backend.mock_script import (
     BEATS,
     DEFEND_LINE,
@@ -108,6 +109,8 @@ class MockLiveEngine:
             await self._escalate(text, started)
         elif SIP_CHANGE.search(text):
             await self._readback(text, started)
+        elif await respond_ic(self, text, started):
+            pass  # shop money, SWP, NFO/thematic, sprawl or anchoring (backend.mock_ic)
         elif SWITCH_CUE.search(text):
             await self._defend_and_switch(started)
         elif FEAR_CUE.search(text):

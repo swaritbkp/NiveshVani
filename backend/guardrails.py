@@ -8,6 +8,8 @@ Pipeline, applied at every hop (transcripts, typed cues, tool arguments, coach o
    PMS / AIF / RIA / ₹50L+ scope that must go to a branch head (`compliance_screen`).
 4. DPDP: audio only after explicit consent (`consent_allows_audio`); PII and secrets
    scrubbed from every log line (`scrub_pii`). No raw audio is ever stored.
+5. Investment-committee claims (`ic_screen`): the ₹10 NFO NAV "cheap" myth, an SWP above
+   8% a year pitched as safe, and a thematic fund or NFO pitched for a core goal.
 
 Model Armor (the managed GCP service) can replace stages 1 and 4 without code changes in
 callers; it is not enabled here to avoid a new paid service.
@@ -215,3 +217,40 @@ def scrub_pii(text: str) -> str:
     for pattern, replacement in _PII_PATTERNS:
         text = pattern.sub(replacement, text)
     return text
+
+
+_NFO_MYTH = re.compile(
+    r"\b(nfo|nav)\b.{0,40}\b(10|das)\b.{0,30}\b(sasta|sasti|saste|cheap|zyada units|more units)\b"
+    r"|\b(sasta|sasti|saste|cheap)\b.{0,30}\b(10|das)\b.{0,20}\b(nfo|nav)\b",
+    re.I,
+)
+_SWP = re.compile(r"\b(swp|monthly income|har mahine|mahina|pension)\b", re.I)
+_SAFE = re.compile(r"\b(safe|pakka|guaranteed|tension[- ]free|kadi khatam nahi)\b", re.I)
+_THEMATIC = re.compile(r"\b(thematic|sectoral|defence fund|nfo)\b", re.I)
+_CORE_GOAL = re.compile(r"\b(beti|bete|padhai|education|retirement|shaadi|ghar)\b", re.I)
+_PUT_IN = re.compile(r"\b(pao|pa do|lagao|laga do|daal|invest|put)\w*", re.I)
+_IC_NEGATION = re.compile(r"\b(nahi|nahin|mat|na|not|myth|satellite|discount)\b", re.I)
+SWP_SAFE_PITCH_MAX_PCT = 8.0
+
+
+def _swp_rate_pct(text: str) -> float:
+    amounts = sorted(a for a in parse_inr_amounts(text) if a >= 1_000)
+    if len(amounts) < 2 or amounts[-1] <= amounts[0]:
+        return 0.0
+    return 12 * amounts[0] / amounts[-1] * 100
+
+
+def ic_screen(text: str) -> list[str]:
+    """Investment-committee claims that need a correction (names only, no advice)."""
+    text = text or ""
+    negated = bool(_IC_NEGATION.search(text))
+    checks = {
+        "nfo_nav_myth": bool(_NFO_MYTH.search(text)) and not negated,
+        "unsustainable_swp": bool(_SWP.search(text) and _SAFE.search(text))
+        and _swp_rate_pct(text) > SWP_SAFE_PITCH_MAX_PCT,
+        "thematic_core_goal": bool(
+            _THEMATIC.search(text) and _CORE_GOAL.search(text) and _PUT_IN.search(text)
+        )
+        and not negated,
+    }
+    return [name for name, hit in checks.items() if hit]

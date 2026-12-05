@@ -1,6 +1,6 @@
 """Wealth-specific SEBI MFD guardrails, layered on `guardrails.compliance_screen`.
 
-Seven checks, each a named rule with a ≤12-word corrective whisper and the corpus doc
+Ten checks, each a named rule with a ≤12-word corrective whisper and the corpus doc
 that grounds it:
 
 a. outbound_pii: PAN, phone, email, Aadhaar or folio/account numbers in the text.
@@ -10,13 +10,14 @@ d. ticket_breach: SIF < ₹10L (not accredited), PMS < ₹50L, AIF < ₹1Cr (not
 e. unflagged_stcg_switch: a switch or redemption with no STCG / exit-load / churning note.
 f. blind_lic_surrender: surrendering a policy without surrender vs paid-up vs cover check.
 g. mfd_title_misrepresentation: an MFD calling itself an RIA or a "Financial Planner".
+h–j. nfo_nav_myth, unsustainable_swp, thematic_core_goal: from `guardrails.ic_screen`.
 """
 
 from __future__ import annotations
 
 import re
 
-from backend.guardrails import GuardrailResult, compliance_screen, parse_inr_amounts
+from backend.guardrails import GuardrailResult, compliance_screen, ic_screen, parse_inr_amounts
 from backend.pii_vault import scrub_transcript_pii
 from backend.wealth_products import AIF_MIN_INR, PMS_MIN_INR, SIF_MIN_INR
 
@@ -70,6 +71,12 @@ FIXES: dict[str, tuple[str, str]] = {  # rule: (whisper ≤12 words, grounding d
         "Apne aap nu MFD dasso, RIA ya planner nahi.",
         "SEBI-BOUND-01",
     ),
+    "nfo_nav_myth": ("NFO da ₹10 NAV koi discount nahi; portfolio dekho.", "IC-MYTH-01"),
+    "unsustainable_swp": (
+        "Chhe pratishat ton vadh SWP: corpus ghatega, buckets banao.",
+        "IC-SWP-01",
+    ),
+    "thematic_core_goal": ("Thematic sirf satellite, 15% tak; core goal alag.", "IC-MYTH-01"),
 }
 
 
@@ -113,7 +120,7 @@ def _title_claim(text: str) -> bool:
 def wealth_screen(
     text: str, goal_years: float | None = None, accredited: bool = False
 ) -> GuardrailResult:
-    """Run checks (a)–(g); `blocked` is True when any rule fires."""
+    """Run checks (a)–(j); `blocked` is True when any rule fires."""
     text = text or ""
     years = goal_years if goal_years is not None else horizon_years(text)
     checks = {
@@ -124,6 +131,7 @@ def wealth_screen(
         "unflagged_stcg_switch": _unflagged_switch(text),
         "blind_lic_surrender": bool(_SURRENDER.search(text)) and not _SURRENDER_CHECK.search(text),
         "mfd_title_misrepresentation": _title_claim(text),
+        **{rule: True for rule in ic_screen(text)},
     }
     rules = [name for name, hit in checks.items() if hit]
     detail = " ".join(FIXES[r][0] for r in rules)

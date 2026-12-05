@@ -107,7 +107,8 @@
         "priority": 2,
         "current_monthly_sip_inr": 8000
       }
-    ]
+    ],
+    "client_archetype": "sme_business_owner"
   },
   {
     "client_id": "C002",
@@ -157,7 +158,8 @@
         "priority": 1,
         "current_monthly_sip_inr": 2000
       }
-    ]
+    ],
+    "client_archetype": "salaried_affluent"
   },
   {
     "client_id": "C003",
@@ -207,7 +209,10 @@
         "priority": 1,
         "current_monthly_sip_inr": 3000
       }
-    ]
+    ],
+    "client_archetype": "retiree_income",
+    "swp_corpus_inr": 4000000,
+    "swp_monthly_need_inr": 40000
   },
   {
     "client_id": "C004",
@@ -257,7 +262,8 @@
         "priority": 1,
         "current_monthly_sip_inr": 2000
       }
-    ]
+    ],
+    "client_archetype": "salaried_affluent"
   },
   {
     "client_id": "C005",
@@ -307,7 +313,8 @@
         "priority": 1,
         "current_monthly_sip_inr": 5000
       }
-    ]
+    ],
+    "client_archetype": "first_time_b30"
   },
   {
     "client_id": "C006",
@@ -327,8 +334,8 @@
     "monthly_expenses_inr": 65000.0,
     "monthly_emi_inr": 15000,
     "liquid_emergency_inr": 390000,
-    "liabilities_inr": 0,
-    "term_cover_inr": 0,
+    "liabilities_inr": 1500000,
+    "term_cover_inr": 5000000,
     "health_cover_inr": 1000000,
     "dependents": 3,
     "risk_tolerance_score": 5,
@@ -346,6 +353,12 @@
         "label": "Equity fund",
         "current_value_inr": 400000,
         "earmarked_goal": "Child education"
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Small cap fund",
+        "current_value_inr": 400000,
+        "earmarked_goal": "Business working capital"
       }
     ],
     "goals": [
@@ -357,7 +370,11 @@
         "priority": 1,
         "current_monthly_sip_inr": 0
       }
-    ]
+    ],
+    "client_archetype": "sme_business_owner",
+    "business_liabilities_inr": 1500000,
+    "term_under_mwp": false,
+    "expected_lumpy_inflow_inr": 1200000
   },
   {
     "client_id": "C007",
@@ -374,7 +391,7 @@
     "synthetic": true,
     "income_stability": "salaried_stable",
     "annual_income_inr": 2400000,
-    "monthly_expenses_inr": 130000.0,
+    "monthly_expenses_inr": 50000,
     "monthly_emi_inr": 8000,
     "liquid_emergency_inr": 780000,
     "liabilities_inr": 300000,
@@ -396,6 +413,51 @@
         "label": "Equity fund",
         "current_value_inr": 400000,
         "earmarked_goal": "Child education"
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Large cap fund",
+        "current_value_inr": 150000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Flexi cap fund",
+        "current_value_inr": 150000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Mid cap fund",
+        "current_value_inr": 150000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Small cap fund",
+        "current_value_inr": 150000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Value fund",
+        "current_value_inr": 150000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "ELSS fund",
+        "current_value_inr": 150000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Focused fund",
+        "current_value_inr": 150000
+      },
+      {
+        "instrument_type": "mf_equity",
+        "label": "Index fund",
+        "current_value_inr": 150000
+      },
+      {
+        "instrument_type": "cash",
+        "label": "Savings account",
+        "current_value_inr": 800000
       }
     ],
     "goals": [
@@ -407,7 +469,8 @@
         "priority": 1,
         "current_monthly_sip_inr": 0
       }
-    ]
+    ],
+    "client_archetype": "salaried_affluent"
   },
   {
     "client_id": "C008",
@@ -457,7 +520,8 @@
         "priority": 1,
         "current_monthly_sip_inr": 2000
       }
-    ]
+    ],
+    "client_archetype": "first_time_b30"
   },
   {
     "client_id": "C009",
@@ -507,7 +571,8 @@
         "priority": 1,
         "current_monthly_sip_inr": 5000
       }
-    ]
+    ],
+    "client_archetype": "sme_business_owner"
   },
   {
     "client_id": "C010",
@@ -557,6 +622,7 @@
         "priority": 1,
         "current_monthly_sip_inr": 0
       }
-    ]
+    ],
+    "client_archetype": "salaried_affluent"
   }
 ]

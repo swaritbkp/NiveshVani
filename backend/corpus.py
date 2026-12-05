@@ -1,6 +1,6 @@
 """The wealth knowledge corpus: front-matter parsing, section chunks, BM25 and query expansion.
 
-The 22 core documents live in `data/knowledge_docs/*.md` and the synthetic factsheets and
+The 26 core documents live in `data/knowledge_docs/*.md` and the synthetic factsheets and
 older playbooks in `data/knowledge_docs/supplementary/`. Every document carries `doc_id`,
 `category`, `sebi_mfd_scope`, `bilingual_keywords` and `wisdom_principles` (pipe-separated).
 """
@@ -37,6 +37,14 @@ EXPANSIONS: tuple[tuple[frozenset[str], str], ...] = tuple(
         ("nominee nomination waris", "nominee nomination folio registration"),
         ("ips review samiksha", "investment purpose statement review schedule drift bands"),
         ("benchmark portfolio", "benchmark allocation drift goals funded"),
+        (
+            "dukaan business karobar working capital mwp stp season",
+            "business working capital ring fence stp liquid arbitrage mwp term creditors",
+        ),
+        ("nfo 10 rupay rupaye nav defence thematic sectoral", "nfo nav myth thematic satellite"),
+        ("swp monthly income retire pension nikasi", "swp withdrawal rate buckets sequence"),
+        ("loss ghaate barabar breakeven hold nikalunga", "disposition sunk cost anchoring"),
+        ("bahut saare fund savings account idle", "sprawl overlap idle cash drag liquid"),
     )
 )
 

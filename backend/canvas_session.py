@@ -27,6 +27,7 @@ from backend.canvas_cards import (
     goal_math_card,
     ribbon_from_gaps,
 )
+from backend.canvas_ic_cards import ic_card
 from backend.observability import METRICS, get_logger, turn_id_var
 from backend.pii_vault import SessionVault, rehydrate_for_local_ui
 from backend.wealth_advisory import compute_risk_profile
@@ -145,6 +146,7 @@ def build_events(ctx: SessionContext, name: str, args: dict[str, Any], payload: 
         ],
         "generate_ips_and_review_plan": lambda: [ips_card(payload, lang)],
         "escalate_to_branch_head": lambda: [handoff_card(payload, lang)],
+        "evaluate_ic_rules": lambda: [c for c in [ic_card(payload, lang)] if c],
     }
     return builders[name]() if name in builders else []
 

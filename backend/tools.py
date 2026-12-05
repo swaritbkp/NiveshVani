@@ -15,7 +15,7 @@ from backend.corpus import CATEGORIES
 from backend.guardrails import sanitize_args, screen_tool_call
 from backend.observability import METRICS, get_logger
 from backend.pii_vault import PiiLeakError, assert_zero_pii_outbound, sanitize_for_external_api
-from backend.prompt_cards import STAGES, card_id
+from backend.prompt_cards import STAGES, card_id, register_hint
 from backend.tool_context import (
     PII_FIELDS,
     SessionContext,
@@ -24,6 +24,7 @@ from backend.tool_context import (
     fmt_inr,
 )
 from backend.tool_schemas import FUNCTION_DECLARATIONS
+from backend.wealth_ic_rules import archetype_of
 from backend.wealth_tools import WEALTH_TOOLS
 
 _DOC_ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]{2,39}")
@@ -48,6 +49,7 @@ async def crm_get_client(ctx: SessionContext, client_id_or_name: str) -> ToolRes
     ctx.vault.register_client(client)
     for key in PII_FIELDS:
         client.pop(key, None)
+    client["register_hint"] = register_hint(archetype_of(client))  # how to speak, no PII
     summary = f"{client['display_name']} · {client['city']}"  # local action log only
     return sanitize_for_external_api(client, ctx.vault), ctx.store.backend_name, summary
 

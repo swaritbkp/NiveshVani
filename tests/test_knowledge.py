@@ -24,7 +24,7 @@ from backend.knowledge import (
 def test_docs_and_bm25() -> None:
     docs = load_docs()
     core = load_docs(supplementary=False)
-    assert len(core) == 22 and len(docs) == 32
+    assert len(core) == 26 and len(docs) == 36
     assert {d.category for d in core} == set(CORE_CATEGORIES)
     assert all(d.keywords and d.wisdom_principles and d.sebi_mfd_scope for d in core)
     assert {d.doc_id for d in core} >= {"WM-TRUTH-01", "PROD-SIF-01", "SEBI-TAX-01"}
