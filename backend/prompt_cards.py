@@ -134,7 +134,7 @@ FEW_SHOTS: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
         ("Market gir gaya toh?", "Ghabraiye mat; girte market mein SIP zyada units deti hai."),
     ),
     "READBACK": (
-        ("2,500 di SIP, 5 tarikh nu.", "Read-back karo: ₹2,500 SIP, 5 tarikh, risk dasso."),
+        ("5,000 di SIP, 5 tarikh nu.", "Read-back karo: ₹5,000 SIP, 5 tarikh, risk dasso."),
         ("Theek hai, shuru kar do.", "Pehle amount, date, risk dobara bolo; phir approve."),
     ),
 }

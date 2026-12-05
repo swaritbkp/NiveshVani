@@ -125,3 +125,21 @@ def test_ic_finding_rows_never_reach_the_client_trace() -> None:
     only_findings = card.model_copy(deep=True)
     only_findings.distributor_view.metrics[:] = [finding]
     assert "STP" not in str(build_trace(only_findings, state).model_dump())
+
+
+def test_beat4_confirms_the_starter_sip_everywhere() -> None:
+    from backend import closure_engine as ce
+    from backend.mock_script import BEATS, GLOSS, SIP_CHANGE
+
+    root = Path(__file__).resolve().parents[1]
+    tts = (root / "scripts" / "generate_sim_audio.py").read_text()
+    html = (root / "frontend" / "index.html").read_text()
+    match = SIP_CHANGE.search(BEATS[4])
+    assert match and match.groups() == ("9,900", "5,000")
+    assert ce.stated_amount(BEATS[4]) == 5000 and "10%" in BEATS[4]
+    assert "₹5,000 instead of ₹9,900" in GLOSS[BEATS[4]]
+    assert "ਪੰਜ ਹਜ਼ਾਰ ਦੀ SIP" in tts and "ਪੱਚੀ ਸੌ" not in tts
+    assert (
+        "[4] Confirm (SIP 5000)" in html
+        and "sipAmount: 9900" in (root / "frontend" / "js" / "app.js").read_text()
+    )

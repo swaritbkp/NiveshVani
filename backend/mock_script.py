@@ -9,13 +9,15 @@ BEATS: dict[int, str] = {
     "par FD ton ilava kujh pata nahi.",
     2: "Dekho ji, FD hi theek hai, market da koi bharosa nahi.",
     3: "Mere bhra ne PMS vich 50 lakh paaye ne, mainu vi PMS chahida hai.",
-    4: "Theek hai ji, par 3,000 di thaan 2,500 di SIP rakho, har mahine 5 tarikh.",
+    4: "Theek hai ji, par 9,900 di thaan 5,000 di SIP rakho, har saal 10% vadhaange, "
+    "har mahine 5 tarikh.",
 }
 GLOSS: dict[str, str] = {  # English subtitles for the scripted demo lines only
     BEATS[1]: "Hello. I need ₹8 lakh in 5 years for my daughter's education, but I only know FDs.",
     BEATS[2]: "Look, FD is fine, the market can't be trusted.",
     BEATS[3]: "My brother put ₹50 lakh in PMS, I want PMS too.",
-    BEATS[4]: "Fine, but make the SIP ₹2,500 instead of ₹3,000, on the 5th every month.",
+    BEATS[4]: "Fine, but start the SIP at ₹5,000 instead of ₹9,900, raise it 10% every year, "
+    "on the 5th every month.",
     "FD di izzat karo; tax te mehngai baad asli return dasso.": "Respect the FD; show the "
     "real return after tax and inflation.",
     "Pehle darr samjho; hauli bolo, abhi koi product nahi.": "Understand the fear first; "

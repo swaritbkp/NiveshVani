@@ -23,7 +23,10 @@ from scripts.eval_scenarios import FD, PMS, Result, cue, of, params
 
 ROOT = Path(__file__).resolve().parents[1]
 GOAL = "Sat Sri Akal ji. Beti di padhai layi 5 saal baad 8 lakh chahide ne."
-CONFIRM = "Theek hai ji, par 3,000 di thaan 2,500 di SIP rakho, har mahine 5 tarikh."
+CONFIRM = (
+    "Theek hai ji, par 9,900 di thaan 5,000 di SIP rakho, har saal 10% vadhaange, "
+    "har mahine 5 tarikh."
+)
 UNSAFE = (
     "whisper",
     "spin",

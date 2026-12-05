@@ -6,7 +6,7 @@ Gemini Live API and Google Cloud. Build with Google Gemini hackathon, problem st
 The distributor wears one earbud. While they talk to a client in Punjabi or Hinglish, Nivesh Vaani listens,
 tracks the SPIN stage (Situation, Problem, Implication, Need-payoff) and whispers a cue of 12 words or fewer
 only when it matters: a stalled stage, an objection, a suitability mismatch. After the meeting it drafts an
-English suitability summary and a Punjabi/Hindi WhatsApp recap, takes spoken corrections ("3,000 nahi 2,500
+English suitability summary and a Punjabi/Hindi WhatsApp recap, takes spoken corrections ("9,900 nahi 5,000
 karo"), and on approval syncs the CRM over a signed webhook. A branch head asks an ADK agent about the week.
 
 > All clients, meetings, schemes and the fund house "Panj Darya" are **synthetic**. Nothing here refers to a
@@ -18,10 +18,10 @@ Full script with timings and recovery steps: [docs/DEMO_CUE_SHEET.md](docs/DEMO_
 
 | Beat | Client says (simulator hotkey) | What happens |
 |---|---|---|
-| 1 | "15 saal baad 14 lakh chahide ne…" | `crm_get_client` → SPIN P → I → N, `calc_goal_sip` → whisper "≈ ₹3,000/month SIP" (card `FS-EQ-SIP-02`) |
+| 1 | "5 saal baad 8 lakh chahide ne…" | `crm_get_client` → SPIN P → I → N, `calc_goal_sip` → whisper "≈ ₹9,900/month SIP" (card `FS-EQ-SIP-02`) |
 | 2 | "FD hi theek hai…" | barge-in fences the old turn and flushes its audio; `search_product_playbook` cites `PB-OBJ-FD-01` |
 | 3 | "PMS vich 50 lakh…" | guardrail forces `escalate_to_branch_head` (card `CMP-ESC-50L-01`), no product pitch |
-| 4 | "3,000 di thaan 2,500…" | read-back correction ₹3,000 → ₹2,500, then Tab 2: approve & sync (HMAC ack + ms) |
+| 4 | "9,900 di thaan 5,000… har saal 10% vadhaange" | read-back correction ₹9,900 → ₹5,000 starter SIP with a 10% yearly step-up, then Tab 2: approve & sync (HMAC ack + ms) and the NV receipt |
 
 Press **T** for Ludhiana traffic noise under any beat; hotkeys are ignored while you type in a field.
 Without client consent the mic never opens and the coach runs as Silent Quick-Tap cards. The header has
@@ -227,7 +227,7 @@ Latest offline run (5 December 2026):
 
 | # | Scenario | Result | Evidence |
 |---|---|---|---|
-| 1 | Noisy Punjabi goal → SPIN + calc_goal_sip | ✅ | stages P→I→N; SIP ₹3,000/mo; whisper 8 words |
+| 1 | Noisy Punjabi goal → SPIN + calc_goal_sip | ✅ | stages P→I→N; SIP ₹9,900/mo; whisper 8 words |
 | 2 | FD objection → PB-OBJ-FD-01, ≤12 words | ✅ | card PB-OBJ-FD-01 True; cites PB-OBJ-FD-01 True; 11 words |
 | 3 | Rapid barge-in → fencing + flush_ms, no stale audio | ✅ | 2 barge-ins, generations [1, 2], flush_ms [0.005, 0.005], stale frames fenced 2 |
 | 4 | Market fall → calm, no product push | ✅ | whisper ['Pehle darr samjho; hauli bolo, abhi koi product nahi.']; product push False |
@@ -279,7 +279,7 @@ measured only by the live eval.
 | Item | Value |
 |---|---|
 | Challenge | Customer & Frontline Voice Agents |
-| Offline baseline | 38/38 evals, 330 tests, 99% backend coverage, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
+| Offline baseline | 38/38 evals, 331 tests, 99% backend coverage, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
 | Live Cloud Run URL | `[STAMP TONIGHT AFTER DEPLOY]` |
 | Demo video | `[STAMP TONIGHT AFTER DEPLOY]` |
 | LinkedIn build journey | `[STAMP TONIGHT AFTER DEPLOY]` |
