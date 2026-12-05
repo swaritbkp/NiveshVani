@@ -117,12 +117,18 @@ class SessionRuntime:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await self._sender
 
-    async def transcript(self, speaker: str, text: str, final: bool = True) -> None:
+    async def transcript(
+        self, speaker: str, text: str, final: bool = True, gloss: str = ""
+    ) -> None:
+        """Emit a caption; `gloss` is an English subtitle when one is known (scripted beats)."""
         if final and text.strip():
             self.ctx.transcript.append({"speaker": speaker, "text": text.strip()})
-        await self.emit({"type": "transcript", "speaker": speaker, "text": text, "final": final})
+        event = {"type": "transcript", "speaker": speaker, "text": text, "final": final}
+        await self.emit({**event, "gloss": gloss} if gloss else event)
 
-    async def whisper(self, text: str, trigger: str, ttft_ms: float | None = None) -> bool:
+    async def whisper(
+        self, text: str, trigger: str, ttft_ms: float | None = None, gloss: str = ""
+    ) -> bool:
         """Deliver a coach whisper if the trigger allows it; returns True when sent."""
         if not should_whisper(trigger):
             METRICS.inc("whispers_suppressed_total", trigger=trigger)
@@ -142,7 +148,8 @@ class SessionRuntime:
         if ttft_ms is not None:
             METRICS.observe("whisper_ttft_ms", ttft_ms)
         self.speaking_until = time.monotonic() + 1.2
-        await self.emit({"type": "whisper", "text": text, "trigger": trigger, "ttft_ms": ttft_ms})
+        event = {"type": "whisper", "text": text, "trigger": trigger, "ttft_ms": ttft_ms}
+        await self.emit({**event, "gloss": gloss} if gloss else event)
         return True
 
     async def barge_in(self, started_ns: int) -> None:

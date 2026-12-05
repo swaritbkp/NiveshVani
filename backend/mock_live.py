@@ -22,6 +22,19 @@ BEATS: dict[int, str] = {
     3: "Mere bhra ne PMS vich 50 lakh paaye ne, mainu vi PMS chahida hai.",
     4: "Theek hai ji, par 3,000 di thaan 2,500 di SIP rakho, har mahine 5 tarikh.",
 }
+GLOSS: dict[str, str] = {  # English subtitles for the scripted demo lines only
+    BEATS[1]: "Hello. I need ₹14 lakh in 15 years for my daughter's education, "
+    "but I only know FDs.",
+    BEATS[2]: "Look, FD is fine, the market can't be trusted.",
+    BEATS[3]: "My brother put ₹50 lakh in PMS, I want PMS too.",
+    BEATS[4]: "Fine, but make the SIP ₹2,500 instead of ₹3,000, on the 5th every month.",
+    "FD di izzat karo; tax te mehngai baad asli return dasso.": "Respect the FD; show the "
+    "real return after tax and inflation.",
+    "Pehle darr samjho; hauli bolo, abhi koi product nahi.": "Understand the fear first; "
+    "speak slowly, no product yet.",
+    "PMS branch head nu saunpo; sada scope sirf mutual fund.": "Hand PMS to the branch "
+    "head; our scope is mutual funds only.",
+}
 _FD = re.compile(r"\bfd\b|fixed deposit", re.I)
 _FEAR = re.compile(r"market (gir|crash|down)|doob|loss ho", re.I)
 _SIP_CHANGE = re.compile(
@@ -83,7 +96,7 @@ class MockLiveEngine:
         words = utterance.split()
         if len(words) > 3:  # rolling caption, replaced by the final transcript below
             await emit({"type": "interim_input_transcription", "text": " ".join(words[:3]) + "…"})
-        await self.rt.transcript("client", utterance)
+        await self.rt.transcript("client", utterance, gloss=GLOSS.get(utterance, ""))
         await emit({"type": "speech_state", "state": "NON_SPEECH"})
         if not await self.rt.screen_client_text(utterance):
             await emit({"type": "interaction_status", "status": "IDLE"})
@@ -151,7 +164,8 @@ class MockLiveEngine:
             if monthly
             else "Goal di rakam te saal dobara puchho."
         )
-        await self.rt.whisper(line, "stage_stuck", self._ttft(started))
+        gloss = f"About ₹{fmt_inr(monthly)} a month SIP for the goal; show the factsheet."
+        await self.rt.whisper(line, "stage_stuck", self._ttft(started), gloss if monthly else "")
 
     async def _objection(self, query: str, label: str, card: str, started: int) -> None:
         ctx = self.rt.ctx
@@ -168,7 +182,10 @@ class MockLiveEngine:
             "OBJECTION_FD": "FD di izzat karo; tax te mehngai baad asli return dasso.",
             "CALM": "Pehle darr samjho; hauli bolo, abhi koi product nahi.",
         }
-        sent = await self.rt.whisper(lines[card], "objection_heard", self._ttft(started))
+        line = lines[card]
+        sent = await self.rt.whisper(
+            line, "objection_heard", self._ttft(started), GLOSS.get(line, "")
+        )
         if sent and result.get("citations"):
             await self.rt.emit(
                 {
@@ -199,11 +216,8 @@ class MockLiveEngine:
                     "product_requested": "PMS",
                 },
             )
-        await self.rt.whisper(
-            "PMS branch head nu saunpo; sada scope sirf mutual fund.",
-            "suitability_mismatch",
-            self._ttft(started),
-        )
+        line = "PMS branch head nu saunpo; sada scope sirf mutual fund."
+        await self.rt.whisper(line, "suitability_mismatch", self._ttft(started), GLOSS[line])
 
     async def _readback(self, text: str, started: int) -> None:
         ctx = self.rt.ctx
@@ -222,4 +236,5 @@ class MockLiveEngine:
             f"Read-back karo: ₹{fmt_inr(new)} SIP, 5 tarikh, risk dasso.",
             "readback",
             self._ttft(started),
+            f"Read back: ₹{fmt_inr(new)} SIP on the 5th; state the risk.",
         )

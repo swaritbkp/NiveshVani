@@ -8,6 +8,7 @@ export class LiveSocket {
     this.onAudio = onAudio;
     this.onState = onState;
     this.resumeHandle = null;
+    this.sessionId = "";
     this.attempt = 0;
     this.maxAttempts = 6;
     this.closedByUser = false;
@@ -17,6 +18,8 @@ export class LiveSocket {
   url() {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const q = new URLSearchParams(this.params);
+    // Server-side resumption restores SPIN stage, context and cost; the Gemini handle rides along.
+    if (this.sessionId) q.set("resume_session", this.sessionId);
     if (this.resumeHandle) q.set("resume", this.resumeHandle);
     return `${proto}://${location.host}/ws/live?${q.toString()}`;
   }
@@ -31,6 +34,7 @@ export class LiveSocket {
       let event;
       try { event = JSON.parse(msg.data); } catch { return; }
       if (event.type === "resumption" && event.handle) this.resumeHandle = event.handle;
+      if (event.type === "session" && event.session_id) this.sessionId = event.session_id;
       if (event.type === "session_end" && event.reason !== "server_shutdown") this.closedByUser = true;
       this.onEvent(event);
     };

@@ -19,3 +19,4 @@ eval_report.*
 *.pem
 service-account*.json
 credentials*.json
+docs/

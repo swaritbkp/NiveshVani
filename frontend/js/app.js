@@ -3,8 +3,9 @@ import { LiveSocket } from "./ws-client.js";
 import { AudioEngine } from "./audio.js";
 import { initReadback } from "./readback.js";
 import { initInsights } from "./insights.js";
+import { $, initTabs, li, prepend } from "./ui-kit.js";
+import { bargeBadge, initAgentLoop, initDemoChrome, markLoop, setInterim, setVad, subtitle } from "./demo-ui.js";
 
-const $ = (id) => document.getElementById(id);
 const STAGES = ["S", "P", "I", "N", "READBACK"];
 
 export const meeting = {
@@ -26,41 +27,6 @@ let startedAt = 0;
 let timer = null;
 let lastCard = "S";
 
-function li(text, cls) {
-  const el = document.createElement("li");
-  if (cls) el.className = cls;
-  el.textContent = text;
-  return el;
-}
-
-function prepend(list, node, max = 60) {
-  list.prepend(node);
-  while (list.children.length > max) list.lastElementChild.remove();
-}
-
-// ---------- tabs (WAI-ARIA tabs pattern with roving tabindex) ----------
-function initTabs() {
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const select = (tab) => {
-    for (const t of tabs) {
-      const on = t === tab;
-      t.setAttribute("aria-selected", String(on));
-      t.tabIndex = on ? 0 : -1;
-      $(t.getAttribute("aria-controls")).hidden = !on;
-    }
-    tab.focus();
-  };
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => select(tab));
-    tab.addEventListener("keydown", (e) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (step) { e.preventDefault(); select(tabs[(i + step + tabs.length) % tabs.length]); }
-      if (e.key === "Home") { e.preventDefault(); select(tabs[0]); }
-      if (e.key === "End") { e.preventDefault(); select(tabs[tabs.length - 1]); }
-    });
-  });
-}
-
 // ---------- rendering ----------
 function setStage(stage) {
   const idx = STAGES.indexOf(stage);
@@ -79,7 +45,8 @@ function setBadge(id, value, flag = false) {
   el.parentElement.classList.toggle("flag", flag);
 }
 
-function addCaption(speaker, text) {
+function addCaption(speaker, text, gloss) {
+  subtitle(speaker, text, gloss);
   const node = document.createElement("li");
   node.className = speaker;
   const who = document.createElement("span");
@@ -94,17 +61,6 @@ function addCaption(speaker, text) {
 
 function logAction(text, cls) { prepend($("action-log"), li(text, cls)); }
 
-// ---------- live indicators: VAD pill, interim caption ----------
-const VAD = { SPEECH: ["Speech detected", "speech"], NON_SPEECH: ["Listening", ""], IN_PROGRESS: ["Processing", "processing"], IDLE: ["Listening", ""] };
-function setVad(key) {
-  const [label, cls] = VAD[key] || VAD.IDLE;
-  const pill = $("vad-pill");
-  if (pill.textContent === label) return;
-  pill.textContent = label;
-  pill.className = `vad ${cls}`.trim();
-}
-function setInterim(text) { $("interim-caption").textContent = text || ""; }
-
 function setMode(mode, engine) {
   const badge = $("mode-badge");
   badge.className = `badge ${mode === "live" ? "live" : "silent"}`;
@@ -117,6 +73,10 @@ const handlers = {
     meeting.mode = ev.mode;
     setMode(ev.mode, ev.engine);
     $("cost-cap").textContent = `₹${ev.max_session_cost_inr}`;
+    if (ev.resumed) {
+      setStage(ev.spin_stage);
+      logAction(`session resumed · stage ${ev.spin_stage} · ₹${Number(ev.cost_inr_session).toFixed(2)} so far`, "src");
+    }
   },
   engine(ev) {
     const via = ev.endpoint ? ` · ${ev.endpoint}` : "";
@@ -125,7 +85,7 @@ const handlers = {
   transcript(ev) {
     if (ev.final === false) { if (ev.speaker === "client") setInterim(ev.text); return; }
     if (ev.speaker === "client") setInterim("");
-    addCaption(ev.speaker, ev.text);
+    addCaption(ev.speaker, ev.text, ev.gloss);
   },
   speech_state(ev) { setVad(ev.state); },
   interim_input_transcription(ev) { setInterim(ev.text); },
@@ -138,7 +98,7 @@ const handlers = {
     $("whisper-text").textContent = ev.text;
     const ttft = ev.ttft_ms ? ` · TTFT ${Math.round(ev.ttft_ms)} ms` : "";
     $("whisper-meta").textContent = `${ev.trigger.replace(/_/g, " ")}${ttft}`;
-    addCaption("coach", ev.text);
+    addCaption("coach", ev.text, ev.gloss);
   },
   action(ev) {
     const line = `${ev.tool} · ${ev.latency_ms} ms · ${ev.source} · ${ev.status} — ${ev.summary}`;
@@ -147,15 +107,20 @@ const handlers = {
   ui_state(ev) {
     setStage(ev.spin_stage);
     const card = ev.active_prompt_card || ev.spin_stage;
-    if (card && card !== lastCard) { logAction(`card · ${lastCard} → ${card}`, "card-badge"); lastCard = card; }
-    $("prompt-pill").textContent = `Card · ${card}`;
+    const cid = ev.prompt_card_id ? ` · ${ev.prompt_card_id}` : "";
+    if (card && card !== lastCard) { logAction(`card · ${lastCard} → ${card}${cid}`, "card-badge"); lastCard = card; }
+    $("prompt-pill").textContent = `Card · ${card}${cid}`;
     setBadge("need-badge", ev.need_found);
     setBadge("objection-badge", ev.objection_heard);
     document.querySelector(".spin").classList.toggle("objection", Boolean(ev.objection_heard));
     setBadge("suit-badge", ev.suitability_flag, /mismatch|escalat/i.test(ev.suitability_flag || ""));
   },
   usage(ev) { $("cost-hud").textContent = `₹${ev.cost_inr_session.toFixed(2)}`; },
-  barge_in(ev) { if (audio) audio.flush(); logAction(`barge-in · coach stopped in ${ev.latency_ms} ms`, "src"); },
+  barge_in(ev) {
+    if (audio) audio.flush();
+    bargeBadge(ev);
+    logAction(`barge-in · flushed ${ev.frames_dropped} frames in ${ev.flush_ms} ms · gen ${ev.generation}`, "src");
+  },
   citation(ev) { logAction(`source · ${(ev.citations || []).join("; ")}`, "src"); },
   escalation(ev) { logAction(`escalated to Branch Head · ${ev.task_id}`, "err"); },
   correction(ev) {
@@ -169,7 +134,7 @@ const handlers = {
   error(ev) { logAction(`error · ${ev.code}${ev.detail ? ` — ${ev.detail}` : ""}`, "err"); },
 };
 
-function onEvent(ev) { (handlers[ev.type] || (() => {}))(ev); }
+function onEvent(ev) { markLoop(ev); (handlers[ev.type] || (() => {}))(ev); }
 
 function onState(state) {
   if (state !== "open") $("mic-status").textContent = `Connection: ${state}`;
@@ -268,12 +233,28 @@ function bindLive() {
   });
 }
 
+function resetUi() {
+  if (socket) { socket.close(); socket = null; }
+  endUi("Demo reset");
+  for (const id of ["captions", "action-log", "diffs"]) $(id).replaceChildren();
+  $("whisper-text").textContent = "Listening. The coach speaks only when needed.";
+  $("whisper-meta").textContent = "";
+  ["need-badge", "objection-badge", "suit-badge"].forEach((id) => setBadge(id, ""));
+  $("subtitles").hidden = true;
+  $("coach").hidden = true;
+  $("consent-gate").hidden = false;
+  $("cost-hud").textContent = "₹0.00";
+  $("time-hud").textContent = "0:00";
+  $("tab-live-btn").click();
+}
+
 async function loadClients() {
   const [cfg, clients] = await Promise.all([
     fetch("/api/config").then((r) => r.json()),
     fetch("/api/clients").then((r) => r.json()),
   ]);
   config = cfg;
+  initAgentLoop(cfg);
   $("cost-cap").textContent = `₹${cfg.max_session_cost_inr}`;
   $("mode-badge").textContent = cfg.mock_live ? "Ready · mock engine" : `Ready · ${cfg.live_model}`;
   const sel = $("client-select");
@@ -288,6 +269,7 @@ async function loadClients() {
 
 initTabs();
 bindLive();
+initDemoChrome(resetUi);
 initReadback(meeting);
 initInsights();
 loadClients().catch(() => { $("mode-badge").textContent = "Offline"; });

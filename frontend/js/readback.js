@@ -1,5 +1,6 @@
 // Tab 2: read-back draft, inline/voice corrections with diff highlight, escalate, approve & sync.
-const $ = (id) => document.getElementById(id);
+import { markAct } from "./demo-ui.js";
+import { $ } from "./ui-kit.js";
 
 async function postJson(url, body) {
   const resp = await fetch(url, {
@@ -103,6 +104,7 @@ export function initReadback(meeting) {
     $("ack").textContent = "Syncing to CRM…";
     try {
       const ack = await postJson("/api/post-meeting/approve", { draft_id: draft.draft_id });
+      markAct("crm sync approved");
       const replay = ack.idempotent_replay ? " (idempotent replay)" : "";
       $("ack").textContent =
         `CRM ${ack.status} · record ${ack.record_id} · HMAC ${ack.signature_verified ? "verified" : "unverified"}` +

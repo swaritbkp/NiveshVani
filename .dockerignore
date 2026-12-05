@@ -19,3 +19,4 @@ eval_report.*
 !README.md
 Dockerfile
 .dockerignore
+docs/

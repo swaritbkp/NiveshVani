@@ -22,8 +22,20 @@
       <span id="mode-badge" class="badge">Connecting…</span>
       <span class="hud-item">Cost <strong id="cost-hud">₹0.00</strong> / <span id="cost-cap">₹60</span></span>
       <span class="hud-item">Time <strong id="time-hud">0:00</strong></span>
+      <button id="loop-btn" class="ghost small" type="button" aria-controls="agent-loop" aria-expanded="false">Agent Loop</button>
+      <button id="reset-btn" class="ghost small" type="button">Reset Demo</button>
     </div>
   </header>
+
+  <aside id="agent-loop" class="drawer" aria-labelledby="loop-title" hidden>
+    <div class="drawer-head">
+      <h2 id="loop-title" class="eyebrow">Agent Loop</h2>
+      <button id="loop-close" class="ghost small" type="button">Close</button>
+    </div>
+    <ol id="loop-steps" class="loop" aria-live="polite"></ol>
+    <dl id="loop-status" class="facts"></dl>
+  </aside>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <nav class="tabs" role="tablist" aria-label="Workflow">
     <button role="tab" id="tab-live-btn" aria-controls="tab-live" aria-selected="true" tabindex="0">1 · Live Coach</button>
@@ -70,8 +82,14 @@
                 <span class="eyebrow">Whisper</span>
                 <span id="prompt-pill" class="pill">Card · S</span>
               </div>
+              <p id="barge-badge" class="barge" role="status" hidden></p>
               <p id="whisper-text" class="whisper-text">Listening. The coach speaks only when needed.</p>
               <p id="whisper-meta" class="meta"></p>
+            </div>
+            <div id="subtitles" class="subtitles" aria-live="polite" hidden>
+              <span id="sub-who" class="eyebrow">Client</span>
+              <p id="sub-text" class="sub-text" lang="pa-Latn"></p>
+              <p id="sub-gloss" class="sub-gloss" lang="en"></p>
             </div>
             <div class="badges">
               <div class="kv"><span>Need</span><strong id="need-badge">—</strong></div>

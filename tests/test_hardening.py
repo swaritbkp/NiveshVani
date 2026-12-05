@@ -296,3 +296,18 @@ def test_log_lines_carry_trace_and_turn() -> None:
     line = json.loads(JsonFormatter().format(record))
     assert line["trace_id"] == "t-123" and line["turn_id"] == "4"
     assert "9876543210" not in line["message"]
+
+
+def test_scripted_beats_carry_english_gloss(client: TestClient) -> None:
+    with client.websocket_connect(
+        "/ws/live?client_id=C001&lang=pa&consent=granted", headers=ORIGIN
+    ) as ws:
+        ws.send_json({"type": "sim_beat", "beat": 2})
+        events: list[dict[str, Any]] = []
+        while not any(e["type"] == "whisper" for e in events):
+            events.append(next_event(ws))
+    client_line = next(e for e in events if e["type"] == "transcript" and e.get("final"))
+    whisper = next(e for e in events if e["type"] == "whisper")
+    assert client_line["gloss"].startswith("Look, FD is fine")
+    assert whisper["gloss"].startswith("Respect the FD")
+    assert any(e.get("prompt_card_id") == "PB-OBJ-FD-01" for e in events)
