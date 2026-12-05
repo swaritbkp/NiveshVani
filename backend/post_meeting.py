@@ -228,9 +228,9 @@ async def llm_highlights(
     try:  # pragma: no cover - needs Vertex AI
         from google.genai import types
 
-        from backend.live_config import make_client
+        from backend.live_config import make_text_client
 
-        client = make_client(settings)
+        client = make_text_client(settings)
         resp = await client.aio.models.generate_content(
             model=settings.text_model,
             contents=prompt,

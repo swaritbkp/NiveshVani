@@ -38,15 +38,22 @@ def has_field(model: Any, name: str) -> bool:
     return name in getattr(model, "model_fields", {})
 
 
-def make_client(settings: Settings) -> Any:
+def make_client(settings: Settings, *, location: str | None = None) -> Any:
     """Vertex AI (default, GCP credits) or the Gemini Developer API (GEMINI_API_KEY)."""
     from google import genai
 
     if settings.use_vertexai:
         return genai.Client(
-            vertexai=True, project=settings.gcp_project, location=settings.gcp_location
+            vertexai=True,
+            project=settings.gcp_project,
+            location=location or settings.gcp_location,
         )
     return genai.Client(api_key=settings.gemini_api_key)
+
+
+def make_text_client(settings: Settings) -> Any:
+    """Vertex AI text/ADK client at `settings.text_location` (global), or Gemini API."""
+    return make_client(settings, location=settings.text_location)
 
 
 def input_transcription_config(settings: Settings) -> types.AudioTranscriptionConfig:

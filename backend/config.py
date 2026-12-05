@@ -75,6 +75,7 @@ class Settings:
     live_enable_non_blocking_tools: bool = True
     text_model: str = "gemini-3.8-flash"
     adk_model: str = "gemini-3.8-flash"
+    text_location: str = "global"
     vertex_search_serving_config: str = ""
     search_sla_s: float = 1.5
     search_fallback_reserve_s: float = 0.25
@@ -169,6 +170,7 @@ def get_settings() -> Settings:
         live_enable_non_blocking_tools=_bool("LIVE_ENABLE_NON_BLOCKING_TOOLS", True),
         text_model=os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash"),
         adk_model=os.getenv("ADK_MODEL", os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash")),
+        text_location=os.getenv("VERTEX_TEXT_LOCATION", "global").strip() or "global",
         vertex_search_serving_config=os.getenv("VERTEX_SEARCH_SERVING_CONFIG", ""),
         search_sla_s=_float("SEARCH_SLA_S", 1.5),
         max_session_seconds=_int("MAX_SESSION_SECONDS", 720),

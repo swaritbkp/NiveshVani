@@ -39,7 +39,12 @@ from google.genai import types  # noqa: E402
 
 from backend.config import get_settings  # noqa: E402
 from backend.knowledge import KnowledgeService, vertex_remote  # noqa: E402
-from backend.live_config import make_client, open_live_session, optional_flags  # noqa: E402
+from backend.live_config import (  # noqa: E402
+    make_client,
+    make_text_client,
+    open_live_session,
+    optional_flags,
+)
 from backend.live_engine import PCM_MIME  # noqa: E402
 from backend.mock_live import BEATS  # noqa: E402
 from backend.prompt_cards import phase_instruction  # noqa: E402
@@ -96,7 +101,11 @@ class LiveProbe:
                     "prompt_tokens": msg.usage_metadata.prompt_token_count,
                     "response_tokens": msg.usage_metadata.response_token_count,
                 }
-            if msg.server_content and self._content(msg.server_content):
+            if (
+                msg.server_content
+                and self._content(msg.server_content)
+                and (self.out_text or self.audio_bytes)
+            ):
                 return
 
     async def _answer_tools(self, calls: list[Any]) -> None:
@@ -175,13 +184,14 @@ async def live_check(settings: Any, use_audio: bool, timeout_s: float) -> dict[s
 
 
 async def text_check(settings: Any) -> dict[str, Any]:
-    client = make_client(settings)
+    client = make_text_client(settings)
     start = time.perf_counter()
     resp = await client.aio.models.generate_content(
         model=settings.text_model, contents="Reply with the single word: ready"
     )
     return {
         "model": settings.text_model,
+        "location": settings.text_location if settings.use_vertexai else None,
         "latency_ms": round((time.perf_counter() - start) * 1000),
         "reply": (resp.text or "")[:40],
     }

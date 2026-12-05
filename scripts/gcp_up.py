@@ -156,11 +156,16 @@ def deploy(project: str, location: str, live_model: str, text_model: str) -> str
         "GEMINI_LIVE_MODEL": live_model,
         "GEMINI_TEXT_MODEL": text_model,
         "ADK_MODEL": text_model,
+        "VERTEX_TEXT_LOCATION": os.getenv("VERTEX_TEXT_LOCATION", "global"),
+        "MAX_DAILY_COST_INR": os.getenv("MAX_DAILY_COST_INR", "1500"),
+        "MAX_SESSION_COST_INR": os.getenv("MAX_SESSION_COST_INR", "60"),
         "VERTEX_SEARCH_SERVING_CONFIG": serving_config(project),
         "ENABLE_EVAL_HOOKS": "1",
         "LOG_LEVEL": "INFO",
         **live_env(),
     }
+    if reset_token := os.getenv("DEMO_RESET_TOKEN", "").strip():
+        env_vars["DEMO_RESET_TOKEN"] = reset_token
     gcloud(
         "run",
         "deploy",

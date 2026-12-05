@@ -205,11 +205,11 @@ async def _adk_findings(texts: dict[str, Any], settings: Any) -> list[str]:  # p
     """Live mode only: an ADK critic over the already-firewalled texts (advisory findings)."""
     from google.adk.agents import LlmAgent
 
-    from backend.branch_insights_adk import run_adk
+    from backend.branch_insights_adk import make_adk_model, run_adk
 
     agent = LlmAgent(
         name="fairness_critic",
-        model=settings.adk_model,
+        model=make_adk_model(settings),
         instruction="You review SEBI MFD client messages. List short findings: missing risk "
         "note, missing Direct/Regular note, assured returns, RIA claims, needless jargon. "
         "Reply 'OK' when there are none. Placeholders like CLIENT_REF stay as they are.",

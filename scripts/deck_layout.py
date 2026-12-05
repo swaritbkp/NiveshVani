@@ -34,6 +34,9 @@ FONT_DIRS = (
         "LiberationSans-Regular.ttf",
         "LiberationSans-Bold.ttf",
     ),
+    (r"C:\Windows\Fonts", "Nirmala.ttf", "Nirmalab.ttf"),
+    (r"C:\Windows\Fonts", "segoeui.ttf", "segoeuib.ttf"),
+    (r"C:\Windows\Fonts", "arial.ttf", "arialbd.ttf"),
 )
 FOOTER = "Synthetic data only · Illustrative, for discussion · Nivesh Vaani prototype"
 

@@ -7,7 +7,6 @@ meetings plus any meeting synced through the CRM webhook).
 from __future__ import annotations
 
 import functools
-import os
 from collections import Counter
 from collections.abc import Callable
 from datetime import date
@@ -152,13 +151,28 @@ def adk_tools(tools: InsightsTools, vault: SessionVault) -> list[Callable[..., A
     return [firewalled(fn, vault) for fn in raw]
 
 
+def make_adk_model(settings: Settings) -> Any:
+    """Bind ADK's Gemini model to `settings.text_location` without mutating os.environ."""
+    from google.adk.models.google_llm import Gemini
+
+    class _BoundGemini(Gemini):
+        """Thin Gemini wrapper binding per-loop Vertex AI / API client kwargs."""
+
+    kwargs: dict[str, Any] = (
+        {"vertexai": True, "project": settings.gcp_project, "location": settings.text_location}
+        if settings.use_vertexai
+        else {"api_key": settings.gemini_api_key}
+    )
+    return _BoundGemini(model=settings.adk_model, client_kwargs=kwargs)
+
+
 def build_agent(tools: InsightsTools, settings: Settings, vault: SessionVault | None = None) -> Any:
     """Construct the ADK LlmAgent (no network call happens here)."""
     from google.adk.agents import LlmAgent
 
     return LlmAgent(
         name="branch_insights",
-        model=settings.adk_model,
+        model=make_adk_model(settings),
         description="Branch head analytics over synthetic meetings.",
         instruction=AGENT_INSTRUCTION,
         tools=adk_tools(tools, vault or SessionVault()),
@@ -197,11 +211,6 @@ async def answer_question(
     engine = "offline_router"
     answer, used = route_offline(question, tools)
     if not settings.mock_live:  # pragma: no cover - needs Vertex AI
-        os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", str(settings.use_vertexai).upper())
-        if not settings.use_vertexai and settings.gemini_api_key:
-            os.environ.setdefault("GOOGLE_API_KEY", settings.gemini_api_key)
-        os.environ.setdefault("GOOGLE_CLOUD_PROJECT", settings.gcp_project)
-        os.environ.setdefault("GOOGLE_CLOUD_LOCATION", settings.gcp_location)
         try:
             adk_answer = await run_adk(build_agent(tools, settings, vault), safe_question)
             if adk_answer.strip():

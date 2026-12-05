@@ -111,7 +111,7 @@ def create_datastore(
         time.sleep(20)
     imp = http.post(
         f"{base}/dataStores/{store_id}/branches/default_branch/documents:import",
-        json={"inlineSource": {"documents": docs}, "reconciliationMode": "FULL"},
+        json={"inlineSource": {"documents": docs}, "reconciliationMode": "INCREMENTAL"},
     )
     imp.raise_for_status()
     print(f"import operation: {imp.json().get('name')}")
