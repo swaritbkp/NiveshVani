@@ -32,6 +32,9 @@ class OfflineDriver:
     def __init__(self) -> None:
         os.environ.update(MOCK_LIVE="1", USE_LOCAL_STORE="1", MOCK_SPEED="0", ENABLE_EVAL_HOOKS="1")
         os.environ.setdefault("LOG_LEVEL", "WARNING")
+        # 20 scenarios open ~25 sockets back to back in-process; the per-IP WS bucket
+        # (burst 10, +12/min) is a production guard, not something this suite tests.
+        os.environ.setdefault("RATE_LIMIT_BURST", "400")
         from fastapi.testclient import TestClient
 
         from backend.config import get_settings

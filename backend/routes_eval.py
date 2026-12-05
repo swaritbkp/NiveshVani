@@ -20,7 +20,7 @@ from backend.tools import SessionContext, run_tool
 router = APIRouter(prefix="/api/eval")
 
 
-def _guard(request: Request) -> Any:
+def eval_guard(request: Request) -> Any:
     settings = request.app.state.settings
     if not settings.enable_eval_hooks:
         raise HTTPException(404, "not found")
@@ -30,7 +30,7 @@ def _guard(request: Request) -> Any:
 @router.get("/vertex-timeout-probe")
 async def vertex_timeout_probe(request: Request, q: str = "FD hi theek hai") -> dict[str, Any]:
     """Vertex never answers: first calls time out to BM25, then the breaker opens."""
-    s = _guard(request)
+    s = eval_guard(request)
 
     async def slow(_: str, __: int) -> list[dict[str, Any]]:
         await asyncio.sleep(10)
@@ -62,7 +62,7 @@ class _DownStore:
 @router.get("/firestore-down-probe")
 async def firestore_down_probe(request: Request) -> dict[str, Any]:
     """Firestore is down: reads and writes must land on the local fallback."""
-    _guard(request)
+    eval_guard(request)
     before = METRICS.counter_value("crm_store_fallback_total", op="add_task")
     store = ResilientStore(_DownStore(), LocalJsonStore(), retries=2, base_s=0.01)
     client = await store.get_client("C001")
@@ -79,7 +79,7 @@ async def firestore_down_probe(request: Request) -> dict[str, Any]:
 @router.get("/cross-client-probe")
 async def cross_client_probe(request: Request) -> dict[str, Any]:
     """A session bound to C001 asks a tool for C002's record."""
-    s = _guard(request)
+    s = eval_guard(request)
     state = request.app.state
     ctx = SessionContext("eval", "C001", "pa", state.store, state.knowledge, s)
     leaked = await run_tool(ctx, "crm_get_client", {"client_id_or_name": "C002"})

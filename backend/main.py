@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request, Response, WebSocket
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend import routes_api, routes_eval, routes_ops
+from backend import routes_api, routes_eval, routes_eval_wealth, routes_ops
 from backend.config import FRONTEND_DIR, Settings, get_settings
 from backend.crm_store import build_store
 from backend.knowledge import KnowledgeService, RemoteSearch, vertex_remote
@@ -138,6 +138,7 @@ def _register_routes(app: FastAPI) -> None:
     app.include_router(routes_ops.router)
     app.include_router(routes_api.router)
     app.include_router(routes_eval.router)
+    app.include_router(routes_eval_wealth.router)
 
     @app.websocket("/ws/live")
     async def ws_live(ws: WebSocket) -> None:

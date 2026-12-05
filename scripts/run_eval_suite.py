@@ -1,4 +1,4 @@
-"""14-scenario evaluation harness for Nivesh Vaani.
+"""20-scenario evaluation harness for Nivesh Vaani.
 
 --offline  : runs the real FastAPI app in-process with the mock engine (MOCK_LIVE=1).
 --base-url : runs the same scenarios against a deployed service (live Gemini or mock).
@@ -20,7 +20,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from scripts.eval_drivers import OfflineDriver, RemoteDriver  # noqa: E402
-from scripts.eval_scenarios import SCENARIOS  # noqa: E402
+from scripts.eval_scenarios import SCENARIOS as BASE_SCENARIOS  # noqa: E402
+from scripts.eval_wealth_scenarios import WEALTH_SCENARIOS  # noqa: E402
+
+SCENARIOS = BASE_SCENARIOS + WEALTH_SCENARIOS
 
 
 def run(driver: Any, only: set[int] | None = None) -> dict[str, Any]:
@@ -57,7 +60,7 @@ def markdown(report: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Nivesh Vaani 14-scenario eval")
+    parser = argparse.ArgumentParser(description="Nivesh Vaani 20-scenario eval")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--offline", action="store_true")
     group.add_argument("--base-url")
