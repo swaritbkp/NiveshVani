@@ -89,24 +89,21 @@ class LiveProbe:
         await self.session.send_realtime_input(audio_stream_end=True)
 
     async def read(self) -> None:
-        """Consume server messages until the turn completes."""
-        async for msg in self.session.receive():
-            for key in ("voice_activity", "tool_call", "go_away"):
-                if getattr(msg, key, None) is not None:
-                    self._count(key)
-            if msg.tool_call:
-                await self._answer_tools(msg.tool_call.function_calls or [])
-            if msg.usage_metadata:
-                self.usage = {
-                    "prompt_tokens": msg.usage_metadata.prompt_token_count,
-                    "response_tokens": msg.usage_metadata.response_token_count,
-                }
-            if (
-                msg.server_content
-                and self._content(msg.server_content)
-                and (self.out_text or self.audio_bytes)
-            ):
-                return
+        """Consume server turns until a turn completes with model output."""
+        while not (self.out_text or self.audio_bytes):
+            async for msg in self.session.receive():
+                for key in ("voice_activity", "tool_call", "go_away"):
+                    if getattr(msg, key, None) is not None:
+                        self._count(key)
+                if msg.tool_call:
+                    await self._answer_tools(msg.tool_call.function_calls or [])
+                if msg.usage_metadata:
+                    self.usage = {
+                        "prompt_tokens": msg.usage_metadata.prompt_token_count,
+                        "response_tokens": msg.usage_metadata.response_token_count,
+                    }
+                if msg.server_content and self._content(msg.server_content):
+                    break
 
     async def _answer_tools(self, calls: list[Any]) -> None:
         self.tools.extend(c.name for c in calls)
