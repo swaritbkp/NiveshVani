@@ -80,6 +80,17 @@ def test_walkin_alias_is_tokenised_and_list_caps(
     assert client.post("/api/clients/walkin", json=SAMPLE_SME).status_code == 409
 
 
+def test_walkin_drafts_and_approves_like_a_seeded_client(client: TestClient) -> None:
+    sample = client.get("/api/clients/walkin/sample").json()
+    cid = client.post("/api/clients/walkin", json=sample).json()["client_id"]
+    draft = client.post("/api/post-meeting", json={"client_id": cid, "sip_amount_inr": 3000})
+    assert draft.status_code == 200, draft.text
+    assert "Risk profile: Moderate" in json.dumps(draft.json())
+    ack = client.post("/api/post-meeting/approve", json={"draft_id": draft.json()["draft_id"]})
+    assert ack.status_code == 200 and NV.fullmatch(ack.json()["commitment_receipt_id"])
+    assert walkin_intake.risk_label(2) == "Conservative" and walkin_intake.risk_label(9) == "High"
+
+
 def _approved(client: TestClient) -> tuple[dict, dict]:
     body = {"client_id": "C001", "sip_amount_inr": 5000, "goal": "Daughter's education"}
     draft = client.post("/api/post-meeting", json={**body, "goal_amount_inr": 800_000, "years": 5})

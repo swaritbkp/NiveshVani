@@ -16,6 +16,8 @@ Not a pixel render: it checks the contract the browser depends on.
 6. Product surfaces (scripts/ui_product_checks.py): intensity toggle, agenda chips,
    Quick-Capture chips, Check-the-Math drawer, tax-slab what-if, Take-Home export,
    specialist badge and zero HTML sinks across the page, JS and service worker.
+7. Adoption surfaces (scripts/ui_adoption_checks.py): walk-in dialog, script switcher,
+   dip test and cost of waiting, copy recap, receipt pill, judge tour, Session X-Ray.
 
 Usage:
     MOCK_LIVE=true uvicorn backend.main:app --port 8000 &
@@ -36,6 +38,7 @@ import httpx
 import websockets
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ui_adoption_checks import adoption_contract
 from ui_product_checks import product_contract
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -186,6 +189,7 @@ def main() -> int:
         asset_problems = static_assets(http)
         practitioner = practitioner_contract(html, http)
         product = product_contract(html, http)
+        adoption = adoption_contract(html, http)
     missing_ids = dom_contract(html)
     canvas = canvas_contract(html)
     demo = asyncio.run(scripted_demo(base))
@@ -205,6 +209,7 @@ def main() -> int:
         **canvas,
         **practitioner,
         **product,
+        **adoption,
     }
     report = {"checks": checks, "demo": demo, "problems": asset_problems + missing_ids}
     print(json.dumps(report, indent=2, ensure_ascii=False))

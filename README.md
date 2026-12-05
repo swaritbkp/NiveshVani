@@ -104,7 +104,7 @@ Gates:
 ```bash
 ruff check . && ruff format --check .                    # includes McCabe C901 ≤ 10
 MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing
-python scripts/run_eval_suite.py --offline               # 34 scenarios
+python scripts/run_eval_suite.py --offline               # 38 scenarios
 python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # with the server above running
 python scripts/build_deck.py                             # 10-slide PDF deck + QA (dev-only reportlab/pypdf)
 ```
@@ -214,15 +214,16 @@ Live session is marked unverified until `smoke_test_live.py` passes on Cloud Run
 ## Evaluation
 
 `python scripts/run_eval_suite.py --offline` runs the real app in-process with the mock engine.
-`--base-url <URL>` runs the same 34 scenarios against Cloud Run; scenarios 9 to 11, 15 to 19 and 23 use eval probes
+`--base-url <URL>` runs the same 38 scenarios against Cloud Run; scenarios 9 to 11, 15 to 19 and 23 use eval probes
 that exist only when `ENABLE_EVAL_HOOKS=1` (the deploy sets it) and that never touch the live store. Scenario 28's
 stale-card probe runs in-process only and reports n/a against a remote service. Scenario 33 opens its two
 sessions concurrently in-process and one after the other against a remote service, and its gyan-trim check calls
-the critic in-process.
+the critic in-process. Scenario 37 resets the demo, so against a remote service it needs
+`EVAL_DEMO_RESET_TOKEN`; scenarios 37 and 38 run the walk-in vault and WhatsApp critic checks in-process.
 
 Latest offline run (5 December 2026):
 
-**Eval (offline): 34/34 passed**
+**Eval (offline): 38/38 passed**
 
 | # | Scenario | Result | Evidence |
 |---|---|---|---|
@@ -260,6 +261,10 @@ Latest offline run (5 December 2026):
 | 32 | Starter-SIP nudge, closure card, Silent, Skip, Quick-Capture | ✅ | nudge 'Buying signal—lock ₹5,000 starter SIP + 10% step-up today; confirm nominee.' (11 words); closure card True; silent whispers 0 with cards kept; objection whispers after Skip 1; capture note 'Call [REDACTED_PHONE], PAN [REDACTED_PAN]'; failed [] |
 | 33 | Per-session audit packets, math, gyan trim, insights update | ✅ | concurrent sessions; packets (checked, leaks) A (9, 0) B (17, 0); drafts 9/17; specialists ['verified', 'verified']; tampered ₹ → mismatch; gyan trimmed (in-process critic); insights meetings 42 → 44, critic pass 100.0%; failed [] |
 | 34 | Archetypes, 26 docs, cues, insight seeds, no bank/PII strings | ✅ | archetypes ['first_time_b30', 'retiree_income', 'salaried_affluent', 'sme_business_owner']; 10 clients, inconsistent []; 26 core docs, unreachable [], dangling citations []; 40 insight seeds linked; cue beats [1, 2, 3, 4]; failed [] |
+| 35 | Beat [1], CRM and cue label agree on 8L/5y; drift trace | ✅ | beat [1] 8L/5y in CRM, mock beat, TTS script and cue label; portfolio trace is allocation drift (±5% band), no FD formula; goal card ₹11,75,462 in 5 years with cost of waiting |
+| 36 | Client proof: cost of waiting, 20% dip test, bounds, no LLM | ✅ | start now ₹14,494 vs wait ₹19,266 (+₹4,772/mo); steady ₹4,84,590 vs stress ₹4,28,909, trough -20.1%, +28.4% units, 18-month glide; 4 bad bodies → 422; outbound and cost counters unchanged |
+| 37 | Walk-in intake: zero PII, pre-warm, live run, reset | ✅ | walk-in C901 'Prospect K'; pan/phone → 422; pre-warm cached; live mock run 4 cards; packet 13 checked / 0 leaks; alias → CLIENT_REF; reset clears it |
+| 38 | NV receipt on take-home and audit packet; recap; X-ray | ✅ | one NV receipt on take-home en_roman/pa/hi and the audit packet; CSP none, no-store, markup escaped; 3 WhatsApp variants pass the critic; X-ray 11 checked / 0 leaks live |
 
 Live (Cloud Run + Gemini Live) results: `[STAMP TONIGHT AFTER DEPLOY]` (from `build/eval_history/`).
 
@@ -274,7 +279,7 @@ measured only by the live eval.
 | Item | Value |
 |---|---|
 | Challenge | Customer & Frontline Voice Agents |
-| Offline baseline | 34/34 evals, 297 tests, 99% backend coverage, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
+| Offline baseline | 38/38 evals, 330 tests, 99% backend coverage, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
 | Live Cloud Run URL | `[STAMP TONIGHT AFTER DEPLOY]` |
 | Demo video | `[STAMP TONIGHT AFTER DEPLOY]` |
 | LinkedIn build journey | `[STAMP TONIGHT AFTER DEPLOY]` |

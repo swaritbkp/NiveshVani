@@ -19,6 +19,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from scripts.eval_adoption_scenarios import ADOPTION_SCENARIOS  # noqa: E402
 from scripts.eval_canvas_scenarios import CANVAS_SCENARIOS  # noqa: E402
 from scripts.eval_drivers import OfflineDriver, RemoteDriver  # noqa: E402
 from scripts.eval_gold_scenarios import GOLD_SCENARIOS  # noqa: E402
@@ -27,7 +28,12 @@ from scripts.eval_scenarios import SCENARIOS as BASE_SCENARIOS  # noqa: E402
 from scripts.eval_wealth_scenarios import WEALTH_SCENARIOS  # noqa: E402
 
 SCENARIOS = (
-    BASE_SCENARIOS + WEALTH_SCENARIOS + CANVAS_SCENARIOS + GOLD_SCENARIOS + PRODUCT_SCENARIOS
+    BASE_SCENARIOS
+    + WEALTH_SCENARIOS
+    + CANVAS_SCENARIOS
+    + GOLD_SCENARIOS
+    + PRODUCT_SCENARIOS
+    + ADOPTION_SCENARIOS
 )
 
 

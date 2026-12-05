@@ -36,6 +36,12 @@ STABILITY = {
     "salaried_affluent": "salaried_stable",
     "retiree_income": "retired_pension",
 }
+OCCUPATION = {
+    "first_time_b30": "Salaried, first-time investor",
+    "sme_business_owner": "Business owner",
+    "salaried_affluent": "Salaried professional",
+    "retiree_income": "Retired",
+}
 SAMPLE_SME = {
     "display_alias": "Prospect K",
     "geo_tier": "B30_NORTH_INDIA",
@@ -92,6 +98,13 @@ class WalkInRequest(BaseModel):
         return value
 
 
+def risk_label(score: int) -> str:
+    """Same labels as the seeded CRM (Conservative ... High) from the 1-10 comfort score."""
+    if score <= 3:
+        return "Conservative"
+    return "Moderate" if score <= 6 else "Moderately High" if score == 7 else "High"
+
+
 def _holdings(req: WalkInRequest) -> list[dict[str, Any]]:
     rows = []
     if req.existing_fd_inr:
@@ -125,13 +138,18 @@ def build_walkin_record(req: WalkInRequest, client_id: str) -> dict[str, Any]:
         "age": AGE_MID[req.age_band],
         "age_band": req.age_band,
         "client_archetype": req.client_archetype,
+        "occupation": OCCUPATION[req.client_archetype],
         "income_stability": STABILITY[req.client_archetype],
         "annual_income_inr": req.annual_income_inr,
         "monthly_expenses_inr": req.monthly_expenses_inr,
         "liquid_emergency_inr": req.existing_fd_inr,
         "term_cover_inr": req.existing_term_cover_inr,
+        "health_cover_inr": 0,
+        "liabilities_inr": 0,
+        "monthly_emi_inr": 0,
         "dependents": 1 if req.client_archetype == "retiree_income" else 2,
         "risk_tolerance_score": req.risk_tolerance_score,
+        "risk_profile": risk_label(req.risk_tolerance_score),
         "drawdown_comfort_pct": req.risk_tolerance_score * 3,
         "equity_experience_years": 1 if req.existing_mf_inr else 0,
         "nominee_present": req.nominee_present,
