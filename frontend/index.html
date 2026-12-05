@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1f4d3a">
-  <meta name="description" content="Nivesh Vaani: Punjabi-first in-ear AI sales coach for mutual fund distributors.">
-  <title>Nivesh Vaani · In-ear SPIN coach</title>
+  <meta name="theme-color" content="#184E3B">
+  <meta name="description" content="Nivesh Vaani: Punjabi-first in-ear coach for mutual fund distributors.">
+  <title>Nivesh Vaani, in-ear coach</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
@@ -16,15 +16,30 @@
   <header class="masthead">
     <div class="brand">
       <h1>Nivesh Vaani <span lang="pa">ਨਿਵੇਸ਼ ਵਾਣੀ</span></h1>
-      <p class="dek">In-ear SPIN coach for mutual fund distributors · Punjabi-first</p>
+      <p class="dek">In-ear coach for mutual fund distributors</p>
+    </div>
+    <div class="console" role="toolbar" aria-label="Meeting controls">
+      <label class="inline">Client <select id="client-select"></select></label>
+      <label class="inline">Coach language
+        <select id="lang-select">
+          <option value="pa" selected>Punjabi</option>
+          <option value="hi-en">Hinglish</option>
+        </select>
+      </label>
+      <div id="intensity-group" class="seg" role="radiogroup" aria-label="Coaching intensity">
+        <button type="button" role="radio" data-intensity="silent" aria-checked="false" tabindex="-1">Silent</button>
+        <button type="button" role="radio" data-intensity="balanced" aria-checked="true" tabindex="0">Balanced</button>
+        <button type="button" role="radio" data-intensity="active" aria-checked="false" tabindex="-1">Active</button>
+      </div>
+      <button id="client-view-btn" class="primary small" type="button" aria-haspopup="dialog" aria-controls="client-view-overlay" aria-expanded="false">Client View <kbd>V</kbd></button>
+      <button id="loop-btn" class="ghost small" type="button" aria-controls="agent-loop" aria-expanded="false">Agent Loop</button>
+      <button id="reset-btn" class="ghost small" type="button">Reset Demo</button>
     </div>
     <div class="hud" aria-label="Session status">
       <span id="mode-badge" class="badge">Connecting…</span>
-      <span class="hud-item">Cost <strong id="cost-hud">₹0.00</strong> / <span id="cost-cap">₹60</span></span>
+      <span class="hud-item">Cost <strong id="cost-hud">₹0.00</strong> of <span id="cost-cap">₹60</span></span>
       <span class="hud-item">Time <strong id="time-hud">0:00</strong></span>
-      <button id="loop-btn" class="ghost small" type="button" aria-controls="agent-loop" aria-expanded="false">Agent Loop</button>
-      <button id="reset-btn" class="ghost small" type="button">Reset Demo</button>
-      <button id="client-view-btn" class="primary small" type="button" aria-haspopup="dialog" aria-controls="client-view-overlay" aria-expanded="false">Client View <kbd>V</kbd></button>
+      <button id="end-btn" class="ghost small" type="button" disabled>End meeting</button>
     </div>
   </header>
 
@@ -39,86 +54,58 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <nav class="tabs" role="tablist" aria-label="Workflow">
-    <button role="tab" id="tab-live-btn" aria-controls="tab-live" aria-selected="true" tabindex="0">1 · Live Coach</button>
-    <button role="tab" id="tab-readback-btn" aria-controls="tab-readback" aria-selected="false" tabindex="-1">2 · Read-Back &amp; Approve</button>
-    <button role="tab" id="tab-insights-btn" aria-controls="tab-insights" aria-selected="false" tabindex="-1">3 · Branch Insights</button>
+    <button role="tab" id="tab-live-btn" aria-controls="tab-live" aria-selected="true" tabindex="0"><span class="tab-n">1</span> Live coach</button>
+    <button role="tab" id="tab-readback-btn" aria-controls="tab-readback" aria-selected="false" tabindex="-1"><span class="tab-n">2</span> Read-back &amp; approve</button>
+    <button role="tab" id="tab-insights-btn" aria-controls="tab-insights" aria-selected="false" tabindex="-1"><span class="tab-n">3</span> Branch insights</button>
   </nav>
 
   <main id="main">
     <section id="tab-live" role="tabpanel" aria-labelledby="tab-live-btn" class="panel">
-      <div class="row setup">
-        <label>Client <select id="client-select"></select></label>
-        <label>Coach language
-          <select id="lang-select">
-            <option value="pa" selected>Punjabi</option>
-            <option value="hi-en">Hinglish</option>
-          </select>
-        </label>
-        <button id="end-btn" class="ghost" type="button" disabled>End meeting</button>
-      </div>
-      <details id="walk-in-brief" class="card brief" open>
-        <summary>Walk-In Brief <span id="brief-ms" class="meta num"></span></summary>
-        <ul id="brief-list" class="facts"><li>Pick a client to warm the brief.</li></ul>
-      </details>
-      <p id="pii-chip" class="privacy-chip" role="note">Zero-PII API Mode · Do not speak PAN, phone, or folio aloud</p>
+      <div class="live">
+        <div class="live-main">
+          <details id="walk-in-brief" class="brief" open>
+            <summary><span class="brief-title">Walk-in brief</span> <span id="brief-ms" class="meta num"></span></summary>
+            <ul id="agenda-chips" class="agenda" aria-label="Agenda for this meeting"></ul>
+            <ul id="brief-list" class="facts"><li>Pick a client to warm the brief.</li></ul>
+          </details>
+          <p id="pii-chip" class="privacy-chip" role="note">Zero-PII mode: do not say PAN, phone or folio aloud.</p>
 
-      <div id="consent-gate" class="card consent" role="region" aria-labelledby="consent-title">
-        <h2 id="consent-title">Client consent (DPDP)</h2>
-        <p>Ask the client: <em>“Kya main is meeting vich AI coach di madad lai sakda haan? Audio save nahi hunda.”</em>
-          No raw audio is stored. Without consent the microphone stays off and you get Silent Quick-Tap coaching.</p>
-        <div class="row">
-          <button id="consent-yes" class="primary" type="button">Client agrees · start live coach</button>
-          <button id="consent-no" class="ghost" type="button">Client declines · Silent Quick-Tap</button>
-        </div>
-      </div>
-
-      <div id="judge-banner" class="judge" role="status" hidden>
-        <p>Mic unavailable — running in Simulator-Only Judge Mode</p>
-        <button id="judge-dismiss" class="ghost small" type="button">Dismiss</button>
-      </div>
-
-      <div id="coach" class="coach" hidden>
-        <section class="ribbon" aria-label="Readiness ribbon">
-          <ul class="ribbon-pills" role="list">
-            <li id="rb-emergency" class="rb" data-tone="neutral"><span class="rb-label">Emergency Fund</span><strong class="rb-value">—</strong></li>
-            <li id="rb-term" class="rb" data-tone="neutral"><span class="rb-label">Term Cover</span><strong class="rb-value">—</strong></li>
-            <li id="rb-nominee" class="rb" data-tone="neutral"><span class="rb-label">Nominee</span><strong class="rb-value">—</strong></li>
-            <li id="rb-risk" class="rb" data-tone="neutral"><span class="rb-label">Binding Risk Profile</span><strong class="rb-value">—</strong></li>
-            <li id="rb-tone" class="rb" data-tone="neutral"><span class="rb-label">Client Tone</span><strong class="rb-value">Calm</strong></li>
-          </ul>
-        </section>
-        <div class="presence">
-          <div id="presence-ring" class="presence-ring" data-state="idle" role="img" aria-label="Coach presence: idle"></div>
-          <span id="presence-label" class="meta">idle</span>
-        </div>
-        <dl id="latency-waterfall" class="waterfall" aria-label="Latency waterfall">
-          <div class="wf"><dt>Net RTT</dt><dd id="wf-rtt" class="num">—</dd><span id="wf-rtt-bar" class="wf-bar" aria-hidden="true"></span></div>
-          <div class="wf"><dt>Model TTFA</dt><dd id="wf-ttfa" class="num">—</dd><span id="wf-ttfa-bar" class="wf-bar" aria-hidden="true"></span></div>
-          <div class="wf"><dt>Tool / FastPath</dt><dd id="wf-tool" class="num">— / —</dd><span id="wf-tool-bar" class="wf-bar" aria-hidden="true"></span></div>
-          <div class="wf"><dt>Barge-in Flush</dt><dd id="wf-flush" class="num">—</dd><span id="wf-flush-bar" class="wf-bar" aria-hidden="true"></span></div>
-        </dl>
-        <ol class="spin" aria-label="SPIN stage">
-          <li data-stage="S"><b>S</b> Situation</li>
-          <li data-stage="P"><b>P</b> Problem</li>
-          <li data-stage="I"><b>I</b> Implication</li>
-          <li data-stage="N"><b>N</b> Need-payoff</li>
-          <li data-stage="READBACK"><b>R</b> Read-back</li>
-        </ol>
-
-        <div class="grid">
-          <div class="col-main">
-            <div class="whisper card" aria-live="polite" aria-atomic="true">
-              <div class="whisper-head">
-                <span class="eyebrow">Whisper</span>
-                <span id="prompt-pill" class="pill">Card · S</span>
-              </div>
-              <p id="barge-badge" class="barge" role="status" hidden></p>
-              <p id="whisper-text" class="whisper-text">Listening. The coach speaks only when needed.</p>
-              <p id="whisper-meta" class="meta"></p>
+          <div id="consent-gate" class="sheet consent" role="region" aria-labelledby="consent-title">
+            <h2 id="consent-title">Ask for consent first (DPDP)</h2>
+            <p>Ask the client: <em>“Kya main is meeting vich AI coach di madad lai sakda haan? Audio save nahi hunda.”</em>
+              No raw audio is stored. Without consent the microphone stays off and you get silent quick-tap coaching.</p>
+            <div class="row">
+              <button id="consent-yes" class="primary" type="button">Client agrees, start live coach</button>
+              <button id="consent-no" class="ghost" type="button">Client declines, use quick-tap</button>
             </div>
-            <section id="moment-canvas" class="canvas card" aria-labelledby="canvas-title">
+          </div>
+
+          <div id="judge-banner" class="judge" role="status" hidden>
+            <p>Mic unavailable. Running in simulator-only judge mode.</p>
+            <button id="judge-dismiss" class="ghost small" type="button">Dismiss</button>
+          </div>
+
+          <div id="coach" class="coach" hidden>
+            <section class="ribbon" aria-label="Readiness ribbon">
+              <ul class="ribbon-pills" role="list">
+                <li id="rb-emergency" class="rb" data-tone="neutral"><span class="rb-label">Emergency Fund</span><strong class="rb-value">—</strong></li>
+                <li id="rb-term" class="rb" data-tone="neutral"><span class="rb-label">Term Cover</span><strong class="rb-value">—</strong></li>
+                <li id="rb-nominee" class="rb" data-tone="neutral"><span class="rb-label">Nominee</span><strong class="rb-value">—</strong></li>
+                <li id="rb-risk" class="rb" data-tone="neutral"><span class="rb-label">Binding Risk Profile</span><strong class="rb-value">—</strong></li>
+                <li id="rb-tone" class="rb" data-tone="neutral"><span class="rb-label">Client Tone</span><strong class="rb-value">Calm</strong></li>
+              </ul>
+            </section>
+            <ol class="spin" aria-label="SPIN stage">
+              <li data-stage="S"><b>S</b> Situation</li>
+              <li data-stage="P"><b>P</b> Problem</li>
+              <li data-stage="I"><b>I</b> Implication</li>
+              <li data-stage="N"><b>N</b> Need-payoff</li>
+              <li data-stage="READBACK"><b>R</b> Read-back</li>
+            </ol>
+
+            <section id="moment-canvas" class="canvas sheet" aria-labelledby="canvas-title">
               <div class="canvas-head">
-                <h2 id="canvas-title" class="eyebrow">Moment Card <span id="canvas-type" class="meta"></span></h2>
+                <h2 id="canvas-title" class="eyebrow">Moment card <span id="canvas-type" class="meta"></span></h2>
                 <span id="canvas-eligible" class="pill"></span>
               </div>
               <div aria-live="polite">
@@ -130,62 +117,111 @@
                 <ol id="canvas-bars" class="bars"></ol>
                 <ul id="canvas-cites" class="docs" aria-label="Grounding documents"></ul>
               </div>
+              <div class="canvas-foot">
+                <ol id="closure-ladder" class="ladder" aria-label="Closure readiness">
+                  <li data-step="goal">Goal sized</li>
+                  <li data-step="objection">Worry answered</li>
+                  <li data-step="plan">Starter SIP sized</li>
+                  <li data-step="ready">Ready to lock</li>
+                </ol>
+                <div class="feedback" role="group" aria-label="Was the last nudge useful?">
+                  <span id="fb-target" class="meta">No nudge yet</span>
+                  <button id="fb-useful" class="ghost small" type="button" disabled>Useful</button>
+                  <button id="fb-skip" class="ghost small" type="button" disabled>Skip</button>
+                </div>
+              </div>
               <nav id="card-rail" class="rail" aria-label="Card history"></nav>
             </section>
-            <div id="subtitles" class="subtitles" aria-live="polite" hidden>
-              <span id="sub-who" class="eyebrow">Client</span>
-              <p id="sub-text" class="sub-text" lang="pa-Latn"></p>
-              <p id="sub-gloss" class="sub-gloss" lang="en"></p>
-            </div>
-            <div class="badges">
-              <div class="kv"><span>Need</span><strong id="need-badge">—</strong></div>
-              <div class="kv"><span>Objection</span><strong id="objection-badge">—</strong></div>
-              <div class="kv"><span>Suitability</span><strong id="suit-badge">—</strong></div>
-            </div>
-            <div class="card">
-              <div class="captions-head">
-                <h2 class="eyebrow">Captions</h2>
-                <span id="vad-pill" class="vad" role="status" aria-live="polite">Listening</span>
+
+            <section class="capture" aria-labelledby="capture-title">
+              <h2 id="capture-title" class="eyebrow">Quick capture, silent</h2>
+              <div id="capture-chips" class="chips-row" role="group" aria-labelledby="capture-title">
+                <button type="button" class="chip" data-capture="propose_starter_sip">Propose starter SIP</button>
+                <button type="button" class="chip" data-capture="ready_to_lock">Client ready to lock</button>
+                <button type="button" class="chip" data-capture="flag_nominee">Flag nominee or cover</button>
+                <button type="button" class="chip" data-capture="escalate_branch_head">Escalate to branch head</button>
               </div>
-              <p id="interim-caption" class="interim" aria-hidden="true"></p>
-              <ol id="captions" class="captions" aria-live="polite"></ol>
-            </div>
+              <label class="grow">Note, scrubbed of personal details before it is kept
+                <input id="capture-note" maxlength="300" autocomplete="off" placeholder="e.g. spouse joins next visit">
+              </label>
+            </section>
+
+            <details class="record">
+              <summary>Call record: captions, quick-tap cards, action log</summary>
+              <div class="record-grid">
+                <div>
+                  <div class="captions-head">
+                    <h3 class="eyebrow">Captions</h3>
+                    <span id="vad-pill" class="vad" role="status" aria-live="polite">Listening</span>
+                  </div>
+                  <p id="interim-caption" class="interim" aria-hidden="true"></p>
+                  <ol id="captions" class="captions" aria-live="polite"></ol>
+                </div>
+                <div>
+                  <div class="badges">
+                    <div class="kv"><span>Need</span><strong id="need-badge">—</strong></div>
+                    <div class="kv"><span>Objection</span><strong id="objection-badge">—</strong></div>
+                    <div class="kv"><span>Suitability</span><strong id="suit-badge">—</strong></div>
+                  </div>
+                  <h3 class="eyebrow">Quick-tap cards</h3>
+                  <div class="quick" role="group" aria-label="Quick-tap coaching cards">
+                    <button type="button" data-card="OBJECTION_FD">FD is enough</button>
+                    <button type="button" data-card="OBJECTION_MARKET_FALL">Market fall fear</button>
+                    <button type="button" data-card="OBJECTION_LOCK_IN">Lock-in worry</button>
+                    <button type="button" data-card="OBJECTION_FEES">Fees question</button>
+                    <button type="button" data-card="STAGE_NEXT">Next SPIN step</button>
+                  </div>
+                  <h3 class="eyebrow">Action log</h3>
+                  <ol id="action-log" class="log" aria-live="polite"></ol>
+                </div>
+              </div>
+            </details>
           </div>
-          <aside class="col-side">
-            <div class="card">
-              <h2 class="eyebrow">Quick-Tap cards</h2>
-              <div class="quick" role="group" aria-label="Quick-tap coaching cards">
-                <button type="button" data-card="OBJECTION_FD">FD is enough</button>
-                <button type="button" data-card="OBJECTION_MARKET_FALL">Market fall fear</button>
-                <button type="button" data-card="OBJECTION_LOCK_IN">Lock-in worry</button>
-                <button type="button" data-card="OBJECTION_FEES">Fees question</button>
-                <button type="button" data-card="STAGE_NEXT">Next SPIN step</button>
-              </div>
-            </div>
-            <div class="card">
-              <h2 class="eyebrow">Action log</h2>
-              <ol id="action-log" class="log" aria-live="polite"></ol>
-            </div>
-          </aside>
         </div>
 
-        <details id="sim" class="sim card">
-          <summary>Client Voice Simulator <span class="meta">hotkeys 1–4, T for traffic, V for Client View</span></summary>
-          <div class="row">
-            <button type="button" data-beat="1">[1] Goal (14L / 15yr, Punjabi)</button>
-            <button type="button" data-beat="2">[2] Objection (FD hi theek hai)</button>
-            <button type="button" data-beat="3">[3] Escalation (50L PMS)</button>
-            <button type="button" data-beat="4">[4] Confirm (SIP 2500)</button>
-            <button type="button" id="traffic-btn" aria-pressed="false">[T] Ludhiana Traffic Bed</button>
+        <aside class="live-rail" aria-label="In-ear coach">
+          <div class="presence">
+            <div id="presence-ring" class="presence-ring" data-state="idle" role="img" aria-label="Coach presence: idle"></div>
+            <span id="presence-label" class="meta">idle</span>
           </div>
-          <form id="cue-form" class="row">
-            <label class="grow">Type a client line
-              <input id="cue-input" maxlength="500" autocomplete="off" placeholder="e.g. Market gir gaya toh?">
-            </label>
-            <button class="ghost" type="submit">Send</button>
-          </form>
-          <p id="mic-status" class="meta"></p>
-        </details>
+          <div class="whisper" aria-live="polite" aria-atomic="true">
+            <div class="whisper-head">
+              <span class="eyebrow">Whisper</span>
+              <span id="prompt-pill" class="pill">Card S</span>
+            </div>
+            <p id="barge-badge" class="barge" role="status" hidden></p>
+            <p id="whisper-text" class="whisper-text">Listening. The coach speaks only when needed.</p>
+            <p id="whisper-meta" class="meta"></p>
+          </div>
+          <div id="subtitles" class="subtitles" aria-live="polite" hidden>
+            <span id="sub-who" class="eyebrow">Client</span>
+            <p id="sub-text" class="sub-text" lang="pa-Latn"></p>
+            <p id="sub-gloss" class="sub-gloss" lang="en"></p>
+          </div>
+          <dl id="latency-waterfall" class="waterfall" aria-label="Latency waterfall">
+            <div class="wf"><dt>Net RTT</dt><dd id="wf-rtt" class="num">—</dd><span id="wf-rtt-bar" class="wf-bar" aria-hidden="true"></span></div>
+            <div class="wf"><dt>Model TTFA</dt><dd id="wf-ttfa" class="num">—</dd><span id="wf-ttfa-bar" class="wf-bar" aria-hidden="true"></span></div>
+            <div class="wf"><dt>Tool / fast path</dt><dd id="wf-tool" class="num">— / —</dd><span id="wf-tool-bar" class="wf-bar" aria-hidden="true"></span></div>
+            <div class="wf"><dt>Barge-in flush</dt><dd id="wf-flush" class="num">—</dd><span id="wf-flush-bar" class="wf-bar" aria-hidden="true"></span></div>
+          </dl>
+          <details id="sim" class="sim">
+            <summary>Cue bar <span class="meta">keys 1 to 4, T traffic, V client view</span></summary>
+            <div class="cue-grid">
+              <button type="button" data-beat="1">[1] Goal (14L / 15yr, Punjabi)</button>
+              <button type="button" data-beat="2">[2] Objection (FD hi theek hai)</button>
+              <button type="button" data-beat="3">[3] Escalation (50L PMS)</button>
+              <button type="button" data-beat="4">[4] Confirm (SIP 2500)</button>
+              <button type="button" id="traffic-btn" aria-pressed="false">[T] Ludhiana Traffic Bed</button>
+            </div>
+            <form id="cue-form" class="row">
+              <label class="grow">Type a client line
+                <input id="cue-input" maxlength="500" autocomplete="off" placeholder="e.g. Market gir gaya toh?">
+              </label>
+              <button class="ghost" type="submit">Send</button>
+            </form>
+            <p id="mic-status" class="meta"></p>
+          </details>
+        </aside>
       </div>
     </section>
 
@@ -201,17 +237,21 @@
       </div>
       <div class="grid">
         <div class="col-main">
-          <div class="card">
-            <h2 class="eyebrow">Suitability &amp; execution summary</h2>
+          <div class="sheet">
+            <h2 class="eyebrow">Suitability and execution summary</h2>
             <p id="specialist-badge" class="spec-badges" role="status" aria-label="Specialist checks" hidden></p>
             <pre id="summary" class="summary">No draft yet.</pre>
           </div>
+          <div id="closeout-card" class="card closeout" hidden>
+            <h2 class="eyebrow">Next action close-out</h2>
+            <dl id="closeout-list" class="closeout-list"></dl>
+          </div>
           <div class="card">
-            <h2 class="eyebrow">WhatsApp recap (draft for your review, never auto-sent)</h2>
+            <h2 class="eyebrow">WhatsApp recap, a draft for you to send yourself</h2>
             <p id="recap" class="recap">—</p>
           </div>
           <div id="bench-card" class="card" hidden>
-            <h2 class="eyebrow">Portfolio benchmark vs goals</h2>
+            <h2 class="eyebrow">Portfolio benchmark against goals</h2>
             <p id="bench-risk" class="meta"></p>
             <table class="alloc">
               <caption class="sr-only">Actual vs target allocation</caption>
@@ -223,7 +263,7 @@
             <p id="bench-cite" class="meta"></p>
           </div>
           <div id="ips-card" class="card" hidden>
-            <h2 class="eyebrow">IPS &amp; review schedule</h2>
+            <h2 class="eyebrow">IPS and review schedule</h2>
             <p id="ips-risk"></p>
             <ul id="ips-bands" class="facts"></ul>
             <ul id="ips-prereq" class="facts"></ul>
@@ -231,7 +271,7 @@
             <p id="ips-disclosure" class="meta"></p>
           </div>
           <div id="wealth-recap-card" class="card" hidden>
-            <h2 class="eyebrow">Wealth recap (WhatsApp draft; the name is added on this device only)</h2>
+            <h2 class="eyebrow">Wealth recap draft; the name is added on this device only</h2>
             <p id="wealth-recap" class="recap">—</p>
             <ul id="wealth-flags" class="facts"></ul>
           </div>
@@ -247,9 +287,12 @@
             <ul id="diffs" class="diffs" aria-live="polite"></ul>
           </div>
           <div class="card stack">
-            <button id="escalate-btn" class="ghost" type="button">Escalate to Branch Head</button>
-            <button id="approve-btn" class="primary" type="button" disabled>Approve &amp; Sync to CRM</button>
-            <button id="audit-btn" class="ghost" type="button" disabled>Export Audit Packet</button>
+            <button id="escalate-btn" class="ghost" type="button">Escalate to branch head</button>
+            <button id="approve-btn" class="primary" type="button" disabled>Approve and sync to CRM</button>
+            <div class="export-pair">
+              <button id="takehome-btn" class="ghost" type="button" disabled>Export Client Take-Home</button>
+              <button id="audit-btn" class="ghost" type="button" disabled>Export SEBI Audit Packet</button>
+            </div>
             <p id="ack" class="meta" aria-live="polite"></p>
           </div>
         </aside>
@@ -257,51 +300,102 @@
     </section>
 
     <section id="tab-insights" role="tabpanel" aria-labelledby="tab-insights-btn" class="panel" hidden>
-      <div class="chips" role="group" aria-label="Quick questions">
-        <button type="button" class="chip">What are the top objections this month?</button>
-        <button type="button" class="chip">Which follow-ups are overdue?</button>
-        <button type="button" class="chip">How should we handle the FD objection?</button>
+      <section class="overview" aria-labelledby="overview-title">
+        <h2 id="overview-title" class="overview-title">This branch, at a glance <span id="insights-engine" class="meta"></span></h2>
+        <dl class="kpis">
+          <div><dt>Closure rate</dt><dd id="kpi-closure" class="num">—</dd></div>
+          <div><dt>Starter SIP conversion</dt><dd id="kpi-starter" class="num">—</dd></div>
+          <div><dt>Fairness critic pass rate</dt><dd id="kpi-critic" class="num">—</dd></div>
+          <div><dt>Households without a nominee</dt><dd id="kpi-nominee" class="num">—</dd></div>
+          <div><dt>Protection gaps</dt><dd id="kpi-protection" class="num">—</dd></div>
+        </dl>
+      </section>
+      <div class="chips-row" role="group" aria-label="Quick questions">
+        <button type="button" class="chip ask">What are the top objections this month?</button>
+        <button type="button" class="chip ask">Which follow-ups are overdue?</button>
+        <button type="button" class="chip ask">How should we handle the FD objection?</button>
       </div>
       <form id="insights-form" class="row">
         <label class="grow">Ask the branch agent <input id="insights-input" maxlength="400" autocomplete="off"></label>
         <button class="primary" type="submit">Ask</button>
       </form>
       <div class="grid">
-        <div class="col-main card">
-          <h2 class="eyebrow">Answer <span id="insights-engine" class="meta"></span></h2>
+        <div class="col-main sheet">
+          <h2 class="eyebrow">Answer</h2>
           <p id="insights-answer" aria-live="polite">Ask a question to see branch insights.</p>
-          <h2 class="eyebrow">Top objections</h2>
+          <h2 class="eyebrow">Top objections, anonymized</h2>
           <div id="chart" class="chart" role="img" aria-label="Bar chart of top objections"></div>
         </div>
-        <aside class="col-side card">
-          <h2 class="eyebrow">Overdue follow-ups</h2>
-          <ol id="followups" class="log"></ol>
+        <aside class="col-side">
+          <div class="card">
+            <h2 class="eyebrow">Coaching for the team</h2>
+            <ul id="coach-tips" class="facts"></ul>
+          </div>
+          <div class="card">
+            <h2 class="eyebrow">Overdue follow-ups</h2>
+            <ol id="followups" class="log"></ol>
+          </div>
         </aside>
       </div>
     </section>
   </main>
+
   <div id="client-view-overlay" class="cv-overlay" role="dialog" aria-modal="true" aria-labelledby="cv-title" hidden>
     <div class="cv-sheet">
-      <p class="cv-kicker">Your family's plan · step by step</p>
+      <div class="cv-trust" role="note">
+        <p id="cv-trust-en"></p>
+        <p id="cv-trust-local" class="cv-trust-local"></p>
+        <p id="cv-trust-roman" class="cv-trust-roman" lang="pa-Latn"></p>
+      </div>
       <h2 id="cv-title" class="cv-title"></h2>
-      <p id="cv-local" class="cv-local"></p>
       <p id="cv-roman" class="cv-roman"></p>
+      <p id="cv-local" class="cv-local"></p>
       <p id="cv-sub" class="cv-sub"></p>
       <ol id="cv-visual" class="bars cv-visual"></ol>
       <section id="cv-whatif" class="cv-whatif" aria-label="What if" hidden>
-        <label>Monthly SIP <output id="wi-sip-out" class="num"></output>
-          <input id="wi-sip" type="range" min="1000" max="25000" step="500"></label>
-        <label>Yearly step-up <output id="wi-step-out" class="num"></output>
-          <input id="wi-step" type="range" min="0" max="20" step="5"></label>
-        <label>Years to goal <output id="wi-years-out" class="num"></output>
-          <input id="wi-years" type="range" min="3" max="15" step="1"></label>
+        <div class="wi-sliders">
+          <label>Monthly SIP <output id="wi-sip-out" class="num"></output>
+            <input id="wi-sip" type="range" min="1000" max="25000" step="500"></label>
+          <label>Yearly step-up <output id="wi-step-out" class="num"></output>
+            <input id="wi-step" type="range" min="0" max="20" step="5"></label>
+          <label>Years to goal <output id="wi-years-out" class="num"></output>
+            <input id="wi-years" type="range" min="3" max="15" step="1"></label>
+          <label>Inflation <output id="wi-infl-out" class="num"></output>
+            <input id="wi-infl" type="range" min="4" max="10" step="0.5"></label>
+          <label>Assumed return <output id="wi-cagr-out" class="num"></output>
+            <input id="wi-cagr" type="range" min="6" max="14" step="0.5"></label>
+        </div>
+        <div id="wi-tax" class="seg tax" role="radiogroup" aria-label="Your income tax slab">
+          <span class="seg-label">Tax slab</span>
+          <button type="button" role="radio" data-slab="0" aria-checked="false" tabindex="-1">0%</button>
+          <button type="button" role="radio" data-slab="10" aria-checked="false" tabindex="-1">10%</button>
+          <button type="button" role="radio" data-slab="20" aria-checked="false" tabindex="-1">20%</button>
+          <button type="button" role="radio" data-slab="30" aria-checked="true" tabindex="0">30%</button>
+        </div>
         <dl class="wi-result">
           <div><dt>Goal cost then</dt><dd id="wi-target" class="num">—</dd></div>
           <div><dt>Likely savings then</dt><dd id="wi-projected" class="num">—</dd></div>
           <div><dt>Ready</dt><dd id="wi-funded" class="num">—</dd></div>
         </dl>
+        <p id="wi-fd" class="wi-fd num"></p>
         <p id="wi-note" class="wi-note" aria-live="polite"></p>
       </section>
+      <details id="cv-math" class="cv-math" hidden>
+        <summary>Check the math</summary>
+        <dl class="math-list">
+          <div><dt>Inputs</dt><dd id="cv-math-inputs"></dd></div>
+          <div><dt>Formula</dt><dd id="cv-math-formula" class="num"></dd></div>
+          <div><dt>Result</dt><dd id="cv-math-result" class="num"></dd></div>
+          <div><dt>Risk used</dt><dd id="cv-math-risk"></dd></div>
+          <div><dt>Ruled out</dt><dd id="cv-math-ruled"></dd></div>
+          <div><dt>Source</dt><dd id="cv-math-doc"></dd></div>
+        </dl>
+      </details>
+      <section id="cv-ready" class="cv-ready" aria-labelledby="cv-ready-title" hidden>
+        <h3 id="cv-ready-title">Ready when you are</h3>
+        <dl id="cv-ready-list"></dl>
+      </section>
+      <p id="cv-fair" class="cv-fair"></p>
       <p id="cv-disclaimer" class="cv-disclaimer"></p>
       <div class="cv-nav">
         <button id="cv-prev" class="ghost" type="button">Prev</button>
@@ -324,6 +418,6 @@
     </form>
   </div>
 
-  <footer class="foot">Synthetic demo data only · Mutual fund investments are subject to market risks · Distributor execution, not investment advice.</footer>
+  <footer class="foot">Synthetic demo data only. Mutual fund investments are subject to market risks. Distributor execution, not investment advice.</footer>
 </body>
 </html>

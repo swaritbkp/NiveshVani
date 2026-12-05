@@ -40,6 +40,28 @@ function renderSpecialists(audit) {
   box.append(rev);
 }
 
+// Next-Action Close-Out: the agreed plan the client will receive on the Take-Home Sheet.
+function renderCloseout(plan) {
+  $("closeout-card").hidden = !plan;
+  if (!plan) return;
+  const inr = `₹${Number(plan.starter_sip_inr).toLocaleString("en-IN")}`;
+  const rows = [
+    ["Agreed goal", plan.agreed_goal],
+    ["Starter SIP", `${inr} a month on day ${plan.sip_date || 5}, +${plan.step_up_pct}% each year`],
+    ["First action today", plan.first_action_today],
+    ["Next review", plan.next_review_date],
+  ];
+  $("closeout-list").replaceChildren(...rows.map(([term, value]) => {
+    const wrap = document.createElement("div");
+    const dt = document.createElement("dt");
+    const dd = document.createElement("dd");
+    dt.textContent = term;
+    dd.textContent = value;
+    wrap.append(dt, dd);
+    return wrap;
+  }));
+}
+
 export function initReadback(meeting) {
   let draft = null;
   let voiceText = "";
@@ -72,6 +94,7 @@ export function initReadback(meeting) {
     $("ack").textContent = "Drafting…";
     auditRecord = "";
     $("audit-btn").disabled = true;
+    $("takehome-btn").disabled = true;
     $("approve-btn").disabled = true;
     try {
       draft = await postJson("/api/post-meeting", {
@@ -87,6 +110,7 @@ export function initReadback(meeting) {
       });
       $("summary").textContent = draft.summary_en;
       renderSpecialists(draft.specialist_audit);
+      renderCloseout(draft.closure_plan);
       renderWealth(draft.wealth, `${$("recap-lang").value}_${$("recap-script").value}`);
       renderRecap();
       renderDiffs(draft.corrections);
@@ -140,15 +164,21 @@ export function initReadback(meeting) {
       markAct("crm sync approved");
       auditRecord = ack.record_id || "";
       $("audit-btn").disabled = !auditRecord;
+      $("takehome-btn").disabled = !auditRecord;
       const replay = ack.idempotent_replay ? " (idempotent replay)" : "";
       $("ack").textContent =
-        `CRM ${ack.status} · record ${ack.record_id} · HMAC ${ack.signature_verified ? "verified" : "unverified"}` +
-        ` · ${ack.webhook_latency_ms} ms${replay}. Send the WhatsApp recap yourself; it is never auto-sent.`;
+        `CRM ${ack.status}, record ${ack.record_id}, HMAC ${ack.signature_verified ? "verified" : "unverified"}` +
+        `, ${ack.webhook_latency_ms} ms${replay}. Send the WhatsApp recap yourself; it is never auto-sent.`;
       navigator.clipboard?.writeText($("recap").textContent).catch(() => {});
     } catch (err) {
       $("ack").textContent = `Sync failed: ${err.message}`;
       $("approve-btn").disabled = false;
     }
+  });
+
+  // Client Take-Home Sheet: the agreed plan in plain words (static, escaped, CSP-locked page).
+  $("takehome-btn").addEventListener("click", () => {
+    if (auditRecord) window.open(`/api/meetings/${encodeURIComponent(auditRecord)}/client-summary`, "_blank", "noopener");
   });
 
   // Static, escaped HTML packet (consent, risk trace, diff, citations, Zero-PII counters).

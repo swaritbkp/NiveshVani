@@ -3,6 +3,7 @@
 // The Client View renders client_safe_view ONLY: never whispers, stages, alerts or logs.
 import { $ } from "./ui-kit.js";
 import { initWhatIf, showWhatIf } from "./whatif.js";
+import { paintReady, paintTrace, paintTrust } from "./fairness.js";
 
 const state = { cards: [], shownId: "", pinnedId: "", lastFocus: null, generation: 0 };
 const RIBBON = {
@@ -120,6 +121,8 @@ function paintClient(card) {
   $("cv-visual").dataset.visual = v ? v.visual_type : "";
   bars($("cv-visual"), v ? v.bars_or_points : []);
   showWhatIf(card);
+  paintTrace(card);
+  paintReady();
   updateClientNav();
 }
 
@@ -150,6 +153,7 @@ export function openClientView() {
   const pin = shown || list[list.length - 1] || null;
   state.pinnedId = pin ? pin.card_id : "";
   state.lastFocus = document.activeElement;
+  paintTrust($("lang-select").value);
   paintClient(pin);
   $("client-view-overlay").hidden = false;
   $("client-view-btn").setAttribute("aria-expanded", "true");
@@ -166,7 +170,7 @@ export function closeClientView() {
 }
 
 function trapFocus(e) {
-  const nodes = [...$("client-view-overlay").querySelectorAll("button:not([disabled]), input")]
+  const nodes = [...$("client-view-overlay").querySelectorAll("button:not([disabled]), input, summary")]
     .filter((n) => !n.closest("[hidden]"));
   if (!nodes.length) return;
   const [first, last] = [nodes[0], nodes[nodes.length - 1]];

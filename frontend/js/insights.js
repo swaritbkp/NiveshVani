@@ -47,6 +47,22 @@ function renderFollowups(rows) {
   }
 }
 
+// Executive overview: anonymized rates and counts from the coaching synthesizer.
+function renderOverview(c) {
+  if (!c) return;
+  const pct = (v) => (typeof v === "number" ? `${v}%` : "—");
+  $("kpi-closure").textContent = pct(c.closure_rate_pct);
+  $("kpi-starter").textContent = pct(c.starter_sip_conversion_pct);
+  $("kpi-critic").textContent = pct(c.critic_pass_rate_pct);
+  $("kpi-nominee").textContent = String(c.nominee_gaps);
+  $("kpi-protection").textContent = String(c.protection_gaps);
+  $("coach-tips").replaceChildren(...(c.coaching_tips || []).map((tip) => {
+    const item = document.createElement("li");
+    item.textContent = tip;
+    return item;
+  }));
+}
+
 async function ask(question) {
   const q = question.trim().slice(0, 400);
   if (q.length < 2) return;
@@ -61,8 +77,9 @@ async function ask(question) {
     const data = await resp.json();
     $("insights-answer").textContent = data.answer;
     $("insights-engine").textContent =
-      `· ${data.engine} · tools: ${(data.tools_used || []).join(", ")} · ${data.meetings_analysed} meetings`;
+      `${data.meetings_analysed} meetings, answered by ${data.engine.replace(/_/g, " ")}`;
     renderChart(data.chart);
+    renderOverview(data.coaching);
     renderFollowups(data.followups);
   } catch (err) {
     $("insights-answer").textContent = `Insights unavailable: ${err.message}`;
@@ -70,7 +87,7 @@ async function ask(question) {
 }
 
 export function initInsights() {
-  document.querySelectorAll(".chip").forEach((chip) => {
+  document.querySelectorAll(".chip.ask").forEach((chip) => {
     chip.addEventListener("click", () => ask(chip.textContent));
   });
   $("insights-form").addEventListener("submit", (e) => {

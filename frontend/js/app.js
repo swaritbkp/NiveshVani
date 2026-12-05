@@ -9,6 +9,8 @@ import { canvasHandlers, initCanvas, judgeMode, noteGeneration, resetCanvas } fr
 import { latency } from "./latency.js";
 import { initBrief, warmClient } from "./brief.js";
 import { presence } from "./presence.js";
+import { controlsHandlers, initControls, observe, onSessionOpen, resetControls } from "./controls.js";
+import { setFairness } from "./fairness.js";
 
 const STAGES = ["S", "P", "I", "N", "READBACK"];
 
@@ -74,11 +76,14 @@ function setMode(mode, engine) {
 
 const handlers = {
   ...canvasHandlers,
+  ...controlsHandlers,
+  ready_to_close() { logAction("client ready to lock the plan", "card-badge"); },
   session(ev) {
     meeting.sessionId = ev.session_id;
     meeting.mode = ev.mode;
     setMode(ev.mode, ev.engine);
     $("cost-cap").textContent = `₹${ev.max_session_cost_inr}`;
+    onSessionOpen();
     if (ev.resumed) {
       setStage(ev.spin_stage);
       logAction(`session resumed · stage ${ev.spin_stage} · ₹${Number(ev.cost_inr_session).toFixed(2)} so far`, "src");
@@ -114,7 +119,7 @@ const handlers = {
     const card = ev.active_prompt_card || ev.spin_stage;
     const cid = (ev.prompt_card_id ? ` · ${ev.prompt_card_id}` : "") + (ev.cite_doc_id ? ` · ${ev.cite_doc_id}` : "");
     if (card && card !== lastCard) { logAction(`card · ${lastCard} → ${card}${cid}`, "card-badge"); lastCard = card; }
-    $("prompt-pill").textContent = `Card · ${card}${cid}`;
+    $("prompt-pill").textContent = `Card ${card}${cid}`;
     setBadge("need-badge", ev.need_found);
     setBadge("objection-badge", ev.objection_heard);
     document.querySelector(".spin").classList.toggle("objection", Boolean(ev.objection_heard));
@@ -144,7 +149,7 @@ const handlers = {
   error(ev) { logAction(`error · ${ev.code}${ev.detail ? ` — ${ev.detail}` : ""}`, "err"); },
 };
 
-function onEvent(ev) { markLoop(ev); presence.onEvent(ev); (handlers[ev.type] || (() => {}))(ev); }
+function onEvent(ev) { markLoop(ev); presence.onEvent(ev); (handlers[ev.type] || (() => {}))(ev); observe(ev); }
 
 function onState(state) {
   if (state !== "open") $("mic-status").textContent = `Connection: ${state}`;
@@ -256,6 +261,7 @@ function resetUi() {
   if (socket) { socket.close(); socket = null; }
   endUi("Demo reset");
   resetCanvas();
+  resetControls();
   latency.reset(); presence.reset();
   for (const id of ["captions", "action-log", "diffs"]) $(id).replaceChildren();
   $("whisper-text").textContent = "Listening. The coach speaks only when needed.";
@@ -275,6 +281,7 @@ async function loadClients() {
     fetch("/api/clients").then((r) => r.json()),
   ]);
   config = cfg;
+  setFairness(cfg);
   initAgentLoop(cfg);
   $("cost-cap").textContent = `₹${cfg.max_session_cost_inr}`;
   $("mode-badge").textContent = cfg.mock_live ? "Ready · mock engine" : `Ready · ${cfg.live_model}`;
@@ -295,6 +302,7 @@ initTabs();
 bindLive();
 initDemoChrome(resetUi);
 initCanvas();
+initControls(() => socket);
 initReadback(meeting);
 initInsights();
 loadClients().catch(() => { $("mode-badge").textContent = "Offline"; });
