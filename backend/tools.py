@@ -7,63 +7,32 @@ import math
 import time
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
 from typing import Any
 
-from backend.config import Settings
-from backend.crm_store import CrmStore
 from backend.guardrails import sanitize_args, screen_tool_call
-from backend.knowledge import KnowledgeService
 from backend.observability import METRICS, get_logger
+from backend.pii_vault import PiiLeakError, assert_zero_pii_outbound, sanitize_for_external_api
 from backend.prompt_cards import STAGES, card_id
+from backend.tool_context import (
+    PII_FIELDS,
+    SessionContext,
+    ToolError,
+    ToolResult,
+    fmt_inr,
+)
 from backend.tool_schemas import FUNCTION_DECLARATIONS
+from backend.wealth_tools import WEALTH_TOOLS
 
 log = get_logger("tools")
-__all__ = ["FUNCTION_DECLARATIONS", "TOOLS", "SessionContext", "run_tool", "structured"]
-Emit = Callable[[dict[str, Any]], Awaitable[None]]
-ToolResult = tuple[dict[str, Any], str, str]
-
-PII_FIELDS = ("phone_masked", "kyc_status")
-
-
-def fmt_inr(amount: float) -> str:
-    """Indian digit grouping: 1400000 -> '14,00,000'."""
-    n = round(amount)
-    sign, digits = ("-" if n < 0 else ""), str(abs(n))
-    if len(digits) <= 3:
-        return sign + digits
-    head, tail = digits[:-3], digits[-3:]
-    groups = []
-    while len(head) > 2:
-        groups.insert(0, head[-2:])
-        head = head[:-2]
-    return sign + ",".join([head, *groups]) + "," + tail
-
-
-async def _noop_emit(_: dict[str, Any]) -> None:
-    return None
-
-
-@dataclass
-class SessionContext:
-    """Everything a tool may touch during one coached meeting."""
-
-    session_id: str
-    client_id: str
-    language: str
-    store: CrmStore
-    knowledge: KnowledgeService
-    settings: Settings
-    emit: Emit = _noop_emit
-    ui_state: dict[str, Any] = field(default_factory=lambda: {"spin_stage": "S"})
-    transcript: list[dict[str, str]] = field(default_factory=list)
-    escalations: list[dict[str, Any]] = field(default_factory=list)
-    action_log: list[dict[str, Any]] = field(default_factory=list)
-    last_sip: dict[str, Any] | None = None
-
-
-class ToolError(ValueError):
-    """Raised for invalid or disallowed tool calls."""
+__all__ = [
+    "FUNCTION_DECLARATIONS",
+    "TOOLS",
+    "SessionContext",
+    "ToolError",
+    "fmt_inr",
+    "run_tool",
+    "structured",
+]
 
 
 async def crm_get_client(ctx: SessionContext, client_id_or_name: str) -> ToolResult:
@@ -72,9 +41,11 @@ async def crm_get_client(ctx: SessionContext, client_id_or_name: str) -> ToolRes
         raise ToolError("client not found")
     if client["client_id"] != ctx.client_id:
         raise ToolError("session isolation: another client's record is not accessible")
+    ctx.vault.register_client(client)
     for key in PII_FIELDS:
         client.pop(key, None)
-    return client, ctx.store.backend_name, f"{client['display_name']} · {client['city']}"
+    summary = f"{client['display_name']} · {client['city']}"  # local action log only
+    return sanitize_for_external_api(client, ctx.vault), ctx.store.backend_name, summary
 
 
 async def search_product_playbook(
@@ -82,7 +53,7 @@ async def search_product_playbook(
 ) -> ToolResult:
     if category not in ("", "factsheet", "playbook", "compliance"):
         category = ""
-    result = await ctx.knowledge.search(query[:300], category)
+    result = await ctx.knowledge.search(query[:300], category, vault=ctx.vault)
     top = result["citations"][0] if result["citations"] else "no match"
     return result, result["source_engine"], top
 
@@ -168,6 +139,7 @@ TOOLS: dict[str, Callable[..., Awaitable[ToolResult]]] = {
     "calc_goal_sip": calc_goal_sip,
     "update_session_ui": update_session_ui,
     "escalate_to_branch_head": escalate_to_branch_head,
+    **WEALTH_TOOLS,
 }
 
 
@@ -195,6 +167,16 @@ async def _invoke(ctx: SessionContext, name: str, args: dict[str, Any]) -> ToolR
     return await asyncio.wait_for(TOOLS[name](ctx, **args), ctx.settings.tool_timeout_s)
 
 
+def _to_model(ctx: SessionContext, payload: dict[str, Any]) -> dict[str, Any]:
+    """Zero-PII firewall on the tool response the Live model will receive."""
+    try:
+        return assert_zero_pii_outbound(
+            payload, boundary="live_tool_response", session_vault=ctx.vault
+        )
+    except PiiLeakError:
+        return structured({}, "error", "response withheld by Zero-PII firewall")
+
+
 async def run_tool(ctx: SessionContext, name: str, args: dict[str, Any]) -> dict[str, Any]:
     """Run one tool with sanitised args, guardrails and a hard timeout.
 
@@ -217,7 +199,7 @@ async def run_tool(ctx: SessionContext, name: str, args: dict[str, Any]) -> dict
         payload = {"error": summary}
         METRICS.inc("tool_errors_total", tool=name, kind="internal")
         log.exception("tool %s failed", name)
-    payload = structured(payload, status, summary, retryable)
+    payload = _to_model(ctx, structured(payload, status, summary, retryable))
     latency_ms = round((time.perf_counter_ns() - start) / 1e6, 2)
     entry = {
         "tool": name,

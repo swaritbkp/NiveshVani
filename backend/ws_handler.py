@@ -126,6 +126,9 @@ async def _runtime(ws: WebSocket, client_id: str, language: str, consent: bool) 
         knowledge=state.knowledge,
         settings=settings,
     )
+    record = await state.store.get_client(client_id)
+    if record:
+        ctx.vault.register_client(record)  # raw identity stays here; outbound gets tokens
     rt = SessionRuntime(ws, ctx, SessionBudget(settings), consent)
     if saved:
         resumption.restore(rt, saved)

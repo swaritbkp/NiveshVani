@@ -6,8 +6,10 @@ meetings plus any meeting synced through the CRM webhook).
 
 from __future__ import annotations
 
+import functools
 import os
 from collections import Counter
+from collections.abc import Callable
 from datetime import date
 from typing import Any
 
@@ -15,6 +17,7 @@ from backend.config import Settings
 from backend.crm_store import CrmStore
 from backend.knowledge import KnowledgeService, best_snippet
 from backend.observability import get_logger
+from backend.pii_vault import SessionVault, assert_zero_pii_outbound
 
 log = get_logger("branch_insights")
 
@@ -123,7 +126,32 @@ def route_offline(question: str, tools: InsightsTools) -> tuple[str, list[str]]:
     return " ".join(parts), used
 
 
-def build_agent(tools: InsightsTools, settings: Settings) -> Any:
+def branch_vault(clients: list[dict[str, Any]]) -> SessionVault:
+    """One vault for every client the branch head could name (CLIENT_REF_C001, ...)."""
+    vault = SessionVault()
+    for client in clients:
+        vault.register_client(client, ref=f"CLIENT_REF_{client.get('client_id', 'X')}")
+    return vault
+
+
+def firewalled(fn: Callable[..., dict[str, Any]], vault: SessionVault) -> Callable[..., Any]:
+    """Wrap an ADK tool so its output passes the Zero-PII firewall (signature kept)."""
+
+    @functools.wraps(fn)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        return assert_zero_pii_outbound(
+            fn(*args, **kwargs), boundary="adk_tool", session_vault=vault
+        )
+
+    return wrapper
+
+
+def adk_tools(tools: InsightsTools, vault: SessionVault) -> list[Callable[..., Any]]:
+    raw = [tools.get_top_objections, tools.get_due_followups, tools.get_coaching_playbook]
+    return [firewalled(fn, vault) for fn in raw]
+
+
+def build_agent(tools: InsightsTools, settings: Settings, vault: SessionVault | None = None) -> Any:
     """Construct the ADK LlmAgent (no network call happens here)."""
     from google.adk.agents import LlmAgent
 
@@ -132,7 +160,7 @@ def build_agent(tools: InsightsTools, settings: Settings) -> Any:
         model=settings.adk_model,
         description="Branch head analytics over synthetic meetings.",
         instruction=AGENT_INSTRUCTION,
-        tools=[tools.get_top_objections, tools.get_due_followups, tools.get_coaching_playbook],
+        tools=adk_tools(tools, vault or SessionVault()),
     )
 
 
@@ -160,6 +188,10 @@ async def answer_question(
 ) -> dict[str, Any]:
     """Answer a branch-head question and return chart-ready data."""
     tools = InsightsTools(await store.list_meetings(), knowledge)
+    vault = branch_vault(await store.list_clients())
+    safe_question = assert_zero_pii_outbound(question, boundary="adk_question", session_vault=vault)
+    top, due, playbook = adk_tools(tools, vault)  # audit what the agent's tools would return
+    top(), due(), playbook("FD is enough")
     engine = "offline_router"
     answer, used = route_offline(question, tools)
     if not settings.mock_live:  # pragma: no cover - needs Vertex AI
@@ -169,7 +201,7 @@ async def answer_question(
         os.environ.setdefault("GOOGLE_CLOUD_PROJECT", settings.gcp_project)
         os.environ.setdefault("GOOGLE_CLOUD_LOCATION", settings.gcp_location)
         try:
-            adk_answer = await run_adk(build_agent(tools, settings), question)
+            adk_answer = await run_adk(build_agent(tools, settings, vault), safe_question)
             if adk_answer.strip():
                 answer, engine, used = adk_answer.strip(), "google_adk", ["adk_agent"]
         except Exception as exc:

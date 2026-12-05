@@ -13,6 +13,7 @@ from starlette.websockets import WebSocketState
 from backend.audio_pipeline import DropOldestQueue
 from backend.guardrails import compliance_screen, detect_injection, needs_escalation
 from backend.observability import METRICS, get_logger, turn_id_var
+from backend.pii_vault import scrub_transcript_pii
 from backend.prompt_cards import enforce_whisper, macro_phase, should_whisper
 from backend.security import SessionBudget
 from backend.tools import SessionContext, run_tool
@@ -121,6 +122,7 @@ class SessionRuntime:
         self, speaker: str, text: str, final: bool = True, gloss: str = ""
     ) -> None:
         """Emit a caption; `gloss` is an English subtitle when one is known (scripted beats)."""
+        text = scrub_transcript_pii(text)
         if final and text.strip():
             self.ctx.transcript.append({"speaker": speaker, "text": text.strip()})
         event = {"type": "transcript", "speaker": speaker, "text": text, "final": final}

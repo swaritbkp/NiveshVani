@@ -12,6 +12,7 @@ import re
 import time
 
 from backend.guardrails import needs_escalation, parse_inr_amounts
+from backend.pii_vault import assert_zero_pii_outbound
 from backend.session import SessionRuntime
 from backend.tools import fmt_inr, run_tool
 
@@ -98,6 +99,10 @@ class MockLiveEngine:
             await emit({"type": "interim_input_transcription", "text": " ".join(words[:3]) + "…"})
         await self.rt.transcript("client", utterance, gloss=GLOSS.get(utterance, ""))
         await emit({"type": "speech_state", "state": "NON_SPEECH"})
+        # Same boundary as the real engine's send_client_content: audited, never sent anywhere.
+        assert_zero_pii_outbound(
+            utterance, boundary="live_client_content", session_vault=self.rt.ctx.vault
+        )
         if not await self.rt.screen_client_text(utterance):
             await emit({"type": "interaction_status", "status": "IDLE"})
             return

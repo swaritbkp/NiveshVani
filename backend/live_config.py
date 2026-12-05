@@ -13,6 +13,7 @@ from google.genai import types
 
 from backend.config import Settings
 from backend.observability import get_logger
+from backend.pii_vault import assert_zero_pii_outbound
 from backend.prompt_cards import system_instruction
 from backend.tools import FUNCTION_DECLARATIONS
 
@@ -119,7 +120,9 @@ def build_live_config(
     tools = [types.Tool(function_declarations=function_declarations(settings, minimal))]  # type: ignore[list-item]
     base: dict[str, Any] = {
         "response_modalities": [types.Modality.AUDIO],
-        "system_instruction": system_instruction(language),
+        "system_instruction": assert_zero_pii_outbound(
+            system_instruction(language), boundary="live_system_instruction"
+        ),
         "speech_config": speech_config(settings, minimal),
         "output_audio_transcription": types.AudioTranscriptionConfig(),
         "tools": tools,

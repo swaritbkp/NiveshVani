@@ -24,6 +24,7 @@ from backend.live_config import (
     open_live_session,
 )
 from backend.observability import METRICS, get_logger
+from backend.pii_vault import assert_zero_pii_outbound, scrub_transcript_pii
 from backend.prompt_cards import phase_instruction, stage_card
 from backend.session import SessionRuntime
 from backend.tools import run_tool
@@ -91,8 +92,13 @@ class GeminiLiveEngine:
         self._turn_started_ns = time.perf_counter_ns()
         self._first_output_seen = False
         await self.session.send_client_content(
-            turns=types.Content(role="user", parts=[types.Part(text=text)]), turn_complete=True
+            turns=types.Content(role="user", parts=[types.Part(text=self._out(text))]),
+            turn_complete=True,
         )
+
+    def _out(self, payload: Any, boundary: str = "live_client_content") -> Any:
+        """Every byte of text we hand the Live model passes the Zero-PII firewall."""
+        return assert_zero_pii_outbound(payload, boundary=boundary, session_vault=self.rt.ctx.vault)
 
     async def on_stage(self, stage: str) -> None:
         """Macro phase change: one context update. Within a phase: append a stage card.
@@ -105,7 +111,9 @@ class GeminiLiveEngine:
         if phase and await self._context_update(phase, language):
             return
         await self.session.send_client_content(
-            turns=types.Content(role="user", parts=[types.Part(text=stage_card(stage, language))]),
+            turns=types.Content(
+                role="user", parts=[types.Part(text=self._out(stage_card(stage, language)))]
+            ),
             turn_complete=False,
         )
 
@@ -114,7 +122,7 @@ class GeminiLiveEngine:
         if not (self.rt.ctx.settings.live_enable_context_updates and callable(updater)):
             return False
         try:
-            await updater(system_instruction=phase_instruction(phase, language))
+            await updater(system_instruction=self._out(phase_instruction(phase, language)))
         except Exception as exc:
             METRICS.inc("context_update_fallback_total")
             log.warning("context update rejected (%s); using client content", type(exc).__name__)
@@ -193,12 +201,14 @@ class GeminiLiveEngine:
     async def _transcripts(self, content: Any) -> None:
         interim = getattr(content, "interim_input_transcription", None)
         if interim is not None and getattr(interim, "text", None):
-            await self.rt.emit({"type": "interim_input_transcription", "text": interim.text})
+            text = scrub_transcript_pii(interim.text)
+            await self.rt.emit({"type": "interim_input_transcription", "text": text})
         heard = getattr(content, "input_transcription", None)
         if heard is not None and heard.text:
-            await self.rt.transcript("client", heard.text, final=bool(heard.finished))
+            text = scrub_transcript_pii(heard.text)  # before session state or any downstream API
+            await self.rt.transcript("client", text, final=bool(heard.finished))
             if heard.finished:
-                await self.rt.screen_client_text(heard.text)
+                await self.rt.screen_client_text(text)
         spoken = getattr(content, "output_transcription", None)
         if spoken is not None and spoken.text:
             await self.rt.whisper(self._accumulate(spoken.text), "explicit_cue", self._ttft())
@@ -222,5 +232,6 @@ class GeminiLiveEngine:
             if call.name == "update_session_ui" and "spin_stage" in args:
                 with contextlib.suppress(Exception):
                     await self.on_stage(str(args["spin_stage"]))
+            result = self._out(result, "live_tool_response")  # run_tool already scrubbed; belt
             responses.append(function_response(settings, call.id, call.name, result))
         await self.session.send_tool_response(function_responses=responses)

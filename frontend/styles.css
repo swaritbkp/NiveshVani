@@ -151,3 +151,7 @@ h2 { font: 600 20px var(--serif); margin: 0 0 8px; }
 .sub-gloss { margin: 2px 0 0; color: #d9e2dc; font-size: 15px; font-style: italic; }
 .sub-gloss:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.privacy-chip { display: inline-block; margin: 0 0 12px; padding: 4px 12px; border-radius: 999px;
+  font-size: 0.85rem; font-weight: 600; background: #e8f5ee; color: #0b6b3a; border: 1px solid #9bd3b5; }
+@media (prefers-color-scheme: dark) { .privacy-chip { background: #10331f; color: #9fe2bd; border-color: #2c6b48; } }

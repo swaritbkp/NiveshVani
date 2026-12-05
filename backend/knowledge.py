@@ -14,6 +14,7 @@ from typing import Any
 
 from backend.config import DATA_DIR, Settings
 from backend.observability import METRICS, get_logger
+from backend.pii_vault import SessionVault, assert_zero_pii_outbound
 
 log = get_logger("knowledge")
 _TOKEN = re.compile(r"[a-z0-9ऀ-ॿ਀-੿]+")
@@ -214,9 +215,15 @@ class KnowledgeService:
             for d, s in hits
         ]
 
-    async def search(self, query: str, category: str = "", top_k: int = 3) -> dict[str, Any]:
-        """Always returns {source_engine, latency_ms, citations, snippets, fallback_reason}."""
+    async def search(
+        self, query: str, category: str = "", top_k: int = 3, vault: SessionVault | None = None
+    ) -> dict[str, Any]:
+        """Always returns {source_engine, latency_ms, citations, snippets, fallback_reason}.
+
+        The query passes the Zero-PII firewall first, whichever engine answers it.
+        """
         start = time.perf_counter_ns()
+        query = assert_zero_pii_outbound(query, boundary="vertex_search", session_vault=vault)
         engine, reason, hits = "local_bm25_fallback", "vertex_not_configured", []
         if self.remote is not None and self.breaker.is_open:
             reason = "circuit_open"

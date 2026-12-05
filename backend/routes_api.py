@@ -12,6 +12,7 @@ from backend import post_meeting as pm
 from backend.branch_insights_adk import answer_question
 from backend.config import Settings
 from backend.mock_crm_webhook import deliver
+from backend.pii_vault import SessionVault
 from backend.schemas import ApproveRequest, EscalateRequest, InsightsRequest, PostMeetingRequest
 
 router = APIRouter(prefix="/api")
@@ -51,7 +52,11 @@ async def clients(request: Request) -> list[dict[str, str]]:
 @router.post("/post-meeting")
 async def post_meeting(req: PostMeetingRequest, request: Request) -> dict[str, Any]:
     s, state = _settings(request), request.app.state
-    highlights = await pm.llm_highlights(req, s)
+    vault = SessionVault()
+    record = await state.store.get_client(req.client_id)
+    if record:
+        vault.register_client(record)
+    highlights = await pm.llm_highlights(req, s, vault)
     try:
         return await pm.build_draft(req, state.store, state.knowledge, s, highlights)
     except ValueError as exc:
