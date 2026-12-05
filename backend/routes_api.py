@@ -21,7 +21,12 @@ from backend.audit_packet import (
 from backend.branch_insights_adk import answer_question
 from backend.client_summary import SUMMARY_HEADERS, render_client_summary
 from backend.config import Settings
-from backend.fairness_views import FAIRNESS_NOTE, TRUST_BANNER
+from backend.fairness_views import (
+    FAIRNESS_NOTE,
+    TRUST_BANNER,
+    commitment_fields,
+    whatsapp_variants,
+)
 from backend.mock_crm_webhook import deliver
 from backend.observability import METRICS
 from backend.pii_vault import AUDIT_SCOPE, SessionVault
@@ -81,6 +86,7 @@ async def post_meeting(req: PostMeetingRequest, request: Request) -> dict[str, A
     finally:
         AUDIT_SCOPE.reset(scope)
     draft["audit"] = build_audit(draft, req.session_id, dict(vault.outbound))
+    draft["whatsapp_variants"] = whatsapp_variants(draft)  # critic-checked, copy-ready
     return draft
 
 
@@ -91,11 +97,16 @@ async def approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
         raise HTTPException(404, "draft not found or expired")
     key = req.idempotency_key or f"approve-{req.draft_id}"
     payload = pm.webhook_payload(draft, req.approved_by)
-    payload["meeting"]["audit"] = {**draft.get("audit", {}), "approved_at": now_iso()}
+    approved_at = draft.setdefault("approved_at_utc", now_iso())  # replays keep one receipt
+    payload["meeting"]["audit"] = {**draft.get("audit", {}), "approved_at": approved_at}
+    client = await request.app.state.store.get_client(draft["client_id"]) or {}
+    receipt = commitment_fields(draft, client, approved_at)
+    payload["meeting"].update(receipt)
     payload["meeting"]["closure_plan"] = draft.get("closure_plan")
     payload["meeting"]["specialist_audit"] = draft.get("specialist_audit")
     ack = await deliver(_settings(request), payload, key, request.app.state.http_client_factory)
-    return {"draft_id": req.draft_id, "idempotency_key": key, **ack}
+    rid = receipt["commitment_receipt_id"]
+    return {"draft_id": req.draft_id, "idempotency_key": key, "commitment_receipt_id": rid, **ack}
 
 
 @router.get("/meetings/{record_id}/audit-packet", response_class=HTMLResponse)
@@ -112,14 +123,16 @@ async def audit_packet(
 
 @router.get("/meetings/{record_id}/client-summary", response_class=HTMLResponse)
 async def client_summary(
-    request: Request, record_id: str = Path(pattern=r"^[A-Za-z0-9_-]{1,40}$")
+    request: Request,
+    record_id: str = Path(pattern=r"^[A-Za-z0-9_-]{1,40}$"),
+    lang: Literal["en_roman", "pa", "hi"] = "en_roman",
 ) -> HTMLResponse:
     """Client Take-Home Sheet: the agreed plan, fairness note and risk line (escaped, no PII)."""
     meetings = await request.app.state.store.list_meetings()
     record = next((m for m in meetings if m.get("meeting_id") == record_id), None)
     if record is None:
         raise HTTPException(404, "meeting not found")
-    return HTMLResponse(render_client_summary(record), headers=SUMMARY_HEADERS)
+    return HTMLResponse(render_client_summary(record, lang), headers=SUMMARY_HEADERS)
 
 
 @router.post("/session/{session_id}/controls")

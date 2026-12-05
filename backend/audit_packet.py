@@ -20,6 +20,7 @@ from collections import OrderedDict
 from datetime import UTC, datetime
 from typing import Any
 
+from backend.fairness_views import RECEIPT_RECIPE
 from backend.pii_vault import SessionVault, outbound_audit_snapshot
 
 MAX_SESSIONS = 500
@@ -180,6 +181,18 @@ def _badge(zero: dict[str, Any]) -> str:
     )
 
 
+def _receipt(record: dict[str, Any]) -> str:
+    """The same NV code as the client's take-home, with the terms it was hashed from."""
+    code, terms = record.get("commitment_receipt_id"), record.get("commitment_terms") or {}
+    if not code:
+        return "<p>Not issued (record approved before receipts existed).</p>"
+    rows = _rows(
+        [(k, ", ".join(map(str, v)) if isinstance(v, list) else v) for k, v in terms.items()]
+    )
+    recipe = f"<p><small>{e(RECEIPT_RECIPE)}</small></p>"
+    return f"<p id='commitment-receipt'><b>{e(code)}</b></p>{rows}{recipe}"
+
+
 def render_audit_packet(record: dict[str, Any]) -> str:
     """Static, escaped HTML for one meeting record (works for records without an audit)."""
     a = record.get("audit") or {}
@@ -236,6 +249,7 @@ def render_audit_packet(record: dict[str, Any]) -> str:
         ("Review schedule", _items(a.get("review_schedule", []))),
         ("Distributor", _rows([("ARN", dist.get("arn")), ("EUIN", dist.get("euin"))])),
         ("Zero-PII firewall", _badge(a.get("zero_pii") or {})),
+        ("Commitment receipt", _receipt(record)),
     ]
     body = "".join(f"<h2>{e(title)}</h2>{content}" for title, content in sections)
     return (

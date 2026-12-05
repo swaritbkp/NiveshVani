@@ -13,6 +13,7 @@ from typing import Any
 from backend.audit_packet import PACKET_HEADERS, e
 from backend.closure_engine import REVIEW_DAYS, STEP_UP_PCT, plan_lines
 from backend.fairness_views import FAIRNESS_NOTE
+from backend.wealth_math import fmt_inr
 
 SUMMARY_HEADERS = dict(PACKET_HEADERS)
 STYLE = (
@@ -24,7 +25,99 @@ STYLE = (
     "font-variant-numeric:tabular-nums}th{font-weight:400;color:#555}"
     ".note{font:14px/1.5 system-ui,sans-serif;background:#fff;padding:.8rem 1rem;"
     "border-left:3px solid #184E3B}small{color:#555}"
+    ".receipt{font:600 1rem/1.4 Georgia,serif;color:#184E3B;letter-spacing:.04em}"
 )
+# Labels per script; values (amounts, goal, dates) are the record's own. en_roman is the default.
+TEXT: dict[str, dict[str, Any]] = {
+    "en_roman": {
+        "html_lang": "en",
+        "title": "Your plan, agreed today",
+        "agreed": "What we agreed",
+        "meeting": "Meeting",
+        "fair": "Fair to both of us",
+        "good": "Good to know",
+        "receipt": "Commitment receipt",
+        "labels": [
+            "Agreed goal",
+            "Starter SIP + yearly step-up",
+            "SIP date",
+            "First action today",
+            "Next review",
+            "Meeting date",
+            "Product",
+        ],
+        "sip": "₹{sip}/month, +{step}% each year",
+        "day": "Day {day} of each month",
+        "notes": [
+            "You can pause, lower or stop a SIP at any time.",
+            "The step-up is optional and can be changed every year.",
+            "Figures are illustrative at an assumed return; returns are not guaranteed.",
+        ],
+        "fairness": FAIRNESS_NOTE,
+        "verify": "The same code is printed on your distributor's audit packet. It is made from "
+        "the agreed terms alone, so any change to the plan changes the code.",
+    },
+    "pa": {
+        "html_lang": "pa",
+        "title": "ਅੱਜ ਪੱਕੀ ਹੋਈ ਤੁਹਾਡੀ ਯੋਜਨਾ",
+        "agreed": "ਅਸੀਂ ਕੀ ਤੈਅ ਕੀਤਾ",
+        "meeting": "ਮੀਟਿੰਗ",
+        "fair": "ਦੋਵਾਂ ਲਈ ਨਿਰਪੱਖ",
+        "good": "ਜਾਣਨ ਯੋਗ ਗੱਲਾਂ",
+        "receipt": "ਵਚਨ ਰਸੀਦ",
+        "labels": [
+            "ਤੈਅ ਟੀਚਾ",
+            "ਸ਼ੁਰੂਆਤੀ SIP + ਸਾਲਾਨਾ ਵਾਧਾ",
+            "SIP ਤਾਰੀਖ਼",
+            "ਅੱਜ ਦਾ ਪਹਿਲਾ ਕਦਮ",
+            "ਅਗਲੀ ਸਮੀਖਿਆ",
+            "ਮੀਟਿੰਗ ਦੀ ਤਾਰੀਖ਼",
+            "ਫੰਡ",
+        ],
+        "sip": "₹{sip}/ਮਹੀਨਾ, ਹਰ ਸਾਲ +{step}%",
+        "day": "ਹਰ ਮਹੀਨੇ ਦੀ {day} ਤਾਰੀਖ਼",
+        "notes": [
+            "ਤੁਸੀਂ SIP ਕਦੇ ਵੀ ਰੋਕ, ਘਟਾ ਜਾਂ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ।",
+            "ਸਾਲਾਨਾ ਵਾਧਾ ਤੁਹਾਡੀ ਮਰਜ਼ੀ ਹੈ ਅਤੇ ਹਰ ਸਾਲ ਬਦਲਿਆ ਜਾ ਸਕਦਾ ਹੈ।",
+            "ਅੰਕੜੇ ਅੰਦਾਜ਼ਨ ਰਿਟਰਨ 'ਤੇ ਸਿਰਫ਼ ਉਦਾਹਰਣ ਹਨ; ਰਿਟਰਨ ਦੀ ਗਾਰੰਟੀ ਨਹੀਂ ਹੈ।",
+        ],
+        "fairness": "ਇਕੁਇਟੀ ਥੋੜ੍ਹੇ ਸਮੇਂ ਵਿੱਚ ਉੱਪਰ-ਥੱਲੇ ਹੁੰਦੀ ਹੈ; AMFI-ਰਜਿਸਟਰਡ ਡਿਸਟ੍ਰੀਬਿਊਟਰ ਵਜੋਂ ਮੈਨੂੰ AMC "
+        "ਤੋਂ ਟ੍ਰੇਲ ਕਮਿਸ਼ਨ ਮਿਲਦਾ ਹੈ, ਤੁਹਾਡੇ ਤੋਂ ਕੋਈ ਵਾਧੂ ਫੀਸ ਨਹੀਂ; ਖੁਦ ਸੰਭਾਲਣ ਵਾਲਿਆਂ ਲਈ Direct "
+        "ਪਲਾਨ ਦਾ ਖਰਚਾ ਘੱਟ ਹੁੰਦਾ ਹੈ।",
+        "verify": "ਇਹੀ ਕੋਡ ਤੁਹਾਡੇ ਡਿਸਟ੍ਰੀਬਿਊਟਰ ਦੇ ਆਡਿਟ ਪੈਕੇਟ 'ਤੇ ਛਪਿਆ ਹੈ। ਇਹ ਸਿਰਫ਼ ਤੈਅ ਸ਼ਰਤਾਂ ਤੋਂ ਬਣਦਾ "
+        "ਹੈ, ਇਸ ਲਈ ਯੋਜਨਾ ਵਿੱਚ ਕੋਈ ਵੀ ਬਦਲਾਅ ਕੋਡ ਬਦਲ ਦਿੰਦਾ ਹੈ।",
+    },
+    "hi": {
+        "html_lang": "hi",
+        "title": "आज तय हुई आपकी योजना",
+        "agreed": "हमने क्या तय किया",
+        "meeting": "मीटिंग",
+        "fair": "दोनों के लिए निष्पक्ष",
+        "good": "जानने योग्य बातें",
+        "receipt": "प्रतिबद्धता रसीद",
+        "labels": [
+            "तय लक्ष्य",
+            "शुरुआती SIP + सालाना बढ़ोतरी",
+            "SIP तारीख़",
+            "आज का पहला कदम",
+            "अगली समीक्षा",
+            "मीटिंग की तारीख़",
+            "फ़ंड",
+        ],
+        "sip": "₹{sip}/महीना, हर साल +{step}%",
+        "day": "हर महीने की {day} तारीख़",
+        "notes": [
+            "आप SIP कभी भी रोक, घटा या बंद कर सकते हैं।",
+            "सालाना बढ़ोतरी आपकी मर्ज़ी है और हर साल बदली जा सकती है।",
+            "आंकड़े अनुमानित रिटर्न पर सिर्फ़ उदाहरण हैं; रिटर्न की गारंटी नहीं है।",
+        ],
+        "fairness": "इक्विटी थोड़े समय में ऊपर-नीचे होती है; AMFI-पंजीकृत डिस्ट्रीब्यूटर के रूप में मुझे "
+        "AMC से ट्रेल कमीशन मिलता है, आपसे कोई अतिरिक्त फ़ीस नहीं; खुद संभालने वालों के लिए "
+        "Direct प्लान का खर्च कम होता है।",
+        "verify": "यही कोड आपके डिस्ट्रीब्यूटर के ऑडिट पैकेट पर छपा है। यह सिर्फ़ तय शर्तों से बनता है, "
+        "इसलिए योजना में कोई भी बदलाव कोड बदल देता है।",
+    },
+}
 
 
 def plan_from_record(record: dict[str, Any]) -> dict[str, Any]:
@@ -48,24 +141,42 @@ def _rows(pairs: list[tuple[str, Any]]) -> str:
     return f"<table>{body}</table>"
 
 
-def render_client_summary(record: dict[str, Any]) -> str:
-    plan = plan_from_record(record)
-    lines = plan_lines(plan)
+def _plan_rows(plan: dict[str, Any], t: dict[str, Any]) -> list[tuple[str, Any]]:
+    values = [value for _, value in plan_lines(plan)]
+    sip = fmt_inr(plan["starter_sip_inr"])
+    values[1] = t["sip"].format(sip=sip, step=plan["step_up_pct"])
+    rows = list(zip(t["labels"][:2] + t["labels"][3:5], values, strict=True))
     if plan.get("sip_date"):
-        lines.insert(2, ("SIP date", f"Day {plan['sip_date']} of each month"))
-    meeting = [("Meeting date", record.get("date")), ("Product", record.get("product_discussed"))]
+        rows.insert(2, (t["labels"][2], t["day"].format(day=plan["sip_date"])))
+    return rows
+
+
+def _receipt(record: dict[str, Any], t: dict[str, Any]) -> str:
+    code = record.get("commitment_receipt_id")
+    if not code:
+        return ""
+    return (
+        f"<h2>{e(t['receipt'])}</h2><p class='receipt' id='commitment-receipt'>{e(code)}</p>"
+        f"<p><small>{e(t['verify'])}</small></p>"
+    )
+
+
+def render_client_summary(record: dict[str, Any], lang: str = "en_roman") -> str:
+    t = TEXT.get(lang, TEXT["en_roman"])
+    plan = plan_from_record(record)
+    meeting = list(
+        zip(t["labels"][5:], (record.get("date"), record.get("product_discussed")), strict=True)
+    )
+    notes = "".join(f"<li>{e(n)}</li>" for n in t["notes"])
     body = (
-        "<h1>Your plan, agreed today</h1>"
-        f"<h2>What we agreed</h2>{_rows(lines)}"
-        f"<h2>Meeting</h2>{_rows(meeting)}"
-        f"<h2>Fair to both of us</h2><p class='note'>{e(FAIRNESS_NOTE)}</p>"
-        "<h2>Good to know</h2><ul><li>You can pause, lower or stop a SIP at any time.</li>"
-        "<li>The step-up is optional and can be changed every year.</li>"
-        "<li>Figures are illustrative at an assumed return; returns are not guaranteed.</li>"
-        "</ul>"
+        f"<h1>{e(t['title'])}</h1>"
+        f"<h2>{e(t['agreed'])}</h2>{_rows(_plan_rows(plan, t))}"
+        f"<h2>{e(t['meeting'])}</h2>{_rows(meeting)}"
+        f"<h2>{e(t['fair'])}</h2><p class='note'>{e(t['fairness'])}</p>"
+        f"<h2>{e(t['good'])}</h2><ul>{notes}</ul>{_receipt(record, t)}"
     )
     return (
-        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        f"<!doctype html><html lang='{e(t['html_lang'])}'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
         f"<title>Your plan {e(record.get('meeting_id'))}</title><style>{STYLE}</style></head>"
         f"<body>{body}<p><small>Prepared by your AMFI-registered mutual fund distributor; "

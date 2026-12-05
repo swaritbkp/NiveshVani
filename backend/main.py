@@ -27,6 +27,7 @@ from backend.observability import (
     trace_id_var,
 )
 from backend.security import SecurityHeadersMiddleware, TokenBucketLimiter, client_ip
+from backend.walkin_intake import WalkInOverlayStore
 from backend.ws_handler import (
     EngineFactory,
     close_all,
@@ -76,7 +77,7 @@ def create_app(
         openapi_url=None,
     )
     app.state.settings = settings
-    app.state.store = build_store(settings)
+    app.state.store = WalkInOverlayStore(build_store(settings))  # walk-ins: memory only
     app.state.knowledge = KnowledgeService(
         settings, knowledge_remote if knowledge_remote is not None else vertex_remote(settings)
     )

@@ -9,12 +9,15 @@ deterministic (wealth_math), contains no client identity, and never calls a mode
 
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
 from backend.canvas_cards import CanvasCardEvent, client_text_is_safe
 from backend.client_proof import waiting_summary
+from backend.pii_vault import SessionVault, sanitize_for_external_api
 from backend.wealth_math import calc_inflation_adjusted_corpus, calc_post_tax_real_return, fmt_inr
 from backend.wealth_models import RISK_SCALE
 
@@ -159,3 +162,77 @@ def with_trace(card: CanvasCardEvent, state: Any) -> CanvasCardEvent:
     if card.card_type in ("goal_math", "closure_plan") and card.what_if_seed:
         update["cost_of_waiting"] = waiting_summary(card.what_if_seed)
     return card.model_copy(update={"client_safe_view": view.model_copy(update=update)})
+
+
+RECEIPT_FIELDS = (
+    "goal_label",
+    "goal_years",
+    "inflation_adjusted_target_inr",
+    "agreed_monthly_sip_inr",
+    "step_up_pct",
+    "tax_slab_pct",
+    "binding_risk_profile",
+    "ruled_out_option",
+    "cited_doc_ids",
+    "consent_status",
+    "approved_at_utc",
+)
+RECEIPT_RECIPE = (
+    "NV- + first 8 hex of SHA-256 over the agreed terms as JSON "
+    "(sorted keys, no spaces, UTF-8); no name, phone, PAN or address is in the terms."
+)
+
+
+def canonical_terms(
+    draft: dict[str, Any], client: dict[str, Any], approved_at_utc: str
+) -> dict[str, Any]:
+    """The non-PII terms both parties agreed to; family names in the goal become tokens."""
+    f, plan = draft.get("fields") or {}, draft.get("closure_plan") or {}
+    audit = draft.get("audit") or {}
+    vault = SessionVault()
+    vault.register_client(client)
+    years = int(f.get("years") or 0)
+    consent = {True: "granted", False: "declined"}.get(audit.get("consent_granted"))
+    return {
+        "goal_label": str(sanitize_for_external_api(str(f.get("goal", "")), vault)),
+        "goal_years": years,
+        "inflation_adjusted_target_inr": calc_inflation_adjusted_corpus(
+            float(f.get("goal_amount_inr") or 0), years, 8.0
+        ),
+        "agreed_monthly_sip_inr": int(plan.get("starter_sip_inr") or f.get("sip_amount_inr") or 0),
+        "step_up_pct": plan.get("step_up_pct", 0),
+        "tax_slab_pct": int(client.get("tax_slab_pct", 30)),
+        "binding_risk_profile": str((audit.get("risk_trace") or {}).get("effective", "")),
+        "ruled_out_option": RULED_OUT["closure_plan"],
+        "cited_doc_ids": sorted({str(c).split(":")[0].strip() for c in audit.get("citations", [])}),
+        "consent_status": consent or "not_recorded",
+        "approved_at_utc": approved_at_utc,
+    }
+
+
+def compute_commitment_receipt_id(terms: dict[str, Any]) -> str:
+    """Short, recomputable code: the same terms always give the same NV-XXXXXXXX."""
+    canonical = {k: terms.get(k) for k in RECEIPT_FIELDS}
+    blob = json.dumps(canonical, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return "NV-" + hashlib.sha256(blob.encode("utf-8")).hexdigest()[:8].upper()
+
+
+def commitment_fields(
+    draft: dict[str, Any], client: dict[str, Any], approved_at_utc: str
+) -> dict[str, Any]:
+    terms = canonical_terms(draft, client, approved_at_utc)
+    return {
+        "commitment_terms": terms,
+        "commitment_receipt_id": compute_commitment_receipt_id(terms),
+    }
+
+
+def whatsapp_variants(draft: dict[str, Any]) -> dict[str, str]:
+    """Three copy-ready recaps from the critic-checked texts (names filled in locally only)."""
+    recap = draft.get("whatsapp_recap") or {}
+    lang = draft.get("recap_language", "pa")
+    return {
+        "en_roman": str(recap.get(f"{lang}_romanized", "")),
+        "pa_native": str(recap.get("pa_native", "")),
+        "hi_native": str(recap.get("hi_native", "")),
+    }
