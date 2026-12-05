@@ -13,6 +13,7 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any
 
+from backend.adk_coaching import synthesize
 from backend.config import Settings
 from backend.crm_store import CrmStore
 from backend.knowledge import KnowledgeService, best_snippet
@@ -188,7 +189,8 @@ async def answer_question(
 ) -> dict[str, Any]:
     """Answer a branch-head question and return chart-ready data."""
     tools = InsightsTools(await store.list_meetings(), knowledge)
-    vault = branch_vault(await store.list_clients())
+    clients = await store.list_clients()
+    vault = branch_vault(clients)
     safe_question = assert_zero_pii_outbound(question, boundary="adk_question", session_vault=vault)
     top, due, playbook = adk_tools(tools, vault)  # audit what the agent's tools would return
     top(), due(), playbook("FD is enough")
@@ -213,4 +215,5 @@ async def answer_question(
         "chart": tools.get_top_objections(5)["objections"],
         "followups": tools.get_due_followups()["followups"][:8],
         "meetings_analysed": len(tools.meetings),
+        "coaching": synthesize(tools.meetings, clients, vault),
     }

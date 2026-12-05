@@ -14,6 +14,32 @@ async function postJson(url, body) {
   return data;
 }
 
+// Specialist audit badge: math, fairness, concision and how many critic revisions ran.
+const BADGES = [
+  ["math_verified", "Math verified", "Math needs review"],
+  ["fairness_passed", "Fair & SEBI-clean", "Fairness needs review"],
+  ["concise_ok", "Concise", "Too long"],
+];
+
+function renderSpecialists(audit) {
+  const box = $("specialist-badge");
+  box.replaceChildren();
+  box.hidden = !audit;
+  if (!audit) return;
+  for (const [key, ok, bad] of BADGES) {
+    const pill = document.createElement("span");
+    pill.className = `spec-pill ${audit[key] ? "ok" : "warn"}`;
+    pill.dataset.check = key;
+    pill.textContent = `${audit[key] ? "✓" : "!"} ${audit[key] ? ok : bad}`;
+    box.append(pill);
+  }
+  const rev = document.createElement("span");
+  rev.className = "spec-pill";
+  rev.dataset.check = "revisions_made";
+  rev.textContent = `${audit.revisions_made} critic revision${audit.revisions_made === 1 ? "" : "s"}`;
+  box.append(rev);
+}
+
 export function initReadback(meeting) {
   let draft = null;
   let voiceText = "";
@@ -60,6 +86,7 @@ export function initReadback(meeting) {
         voice_correction_text: voiceText,
       });
       $("summary").textContent = draft.summary_en;
+      renderSpecialists(draft.specialist_audit);
       renderWealth(draft.wealth, `${$("recap-lang").value}_${$("recap-script").value}`);
       renderRecap();
       renderDiffs(draft.corrections);

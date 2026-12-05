@@ -10,6 +10,8 @@ import uuid
 from datetime import date, timedelta
 from typing import Any
 
+from backend import closure_engine as closure
+from backend.adk_specialists import review_draft
 from backend.config import Settings
 from backend.crm_store import CrmStore
 from backend.guardrails import compliance_screen, detect_injection, needs_escalation
@@ -189,6 +191,10 @@ async def build_draft(
         "generator": "gemini" if llm_highlights else "deterministic_template",
         "wealth": wealth_section(client, joined, settings),
     }
+    plan = closure.plan_for_draft(draft, closure.closure_for(req.session_id))
+    draft["closure_plan"] = plan
+    draft["whatsapp_recap"] = {k: f"{v} {closure.recap_line(plan)}" for k, v in recap.items()}
+    draft["specialist_audit"] = await review_draft(draft, client, settings)
     if len(DRAFTS) >= MAX_DRAFTS:
         DRAFTS.pop(next(iter(DRAFTS)))
     DRAFTS[draft_id] = draft

@@ -260,3 +260,6 @@ kbd { font: 600 11px var(--mono); border: 1px solid currentColor; padding: 0 4px
 .wi-note[data-tone="good"] { color: var(--ok); }
 .wi-note[data-tone="warn"] { color: var(--amber-rule); }
 .num, output, .wi-result dd { font-variant-numeric: tabular-nums; }
+.spec-badges{display:flex;flex-wrap:wrap;gap:.4rem;margin:.2rem 0 .6rem}
+.spec-pill{font-size:.78rem;padding:.15rem .55rem;border-radius:999px;border:1px solid var(--line,#ccc)}
+.spec-pill.ok{border-color:#184E3B;color:#184E3B}.spec-pill.warn{border-color:#A63D2F;color:#A63D2F}

@@ -11,7 +11,6 @@ from fastapi import APIRouter, HTTPException, Path, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend import closure_engine as closure
 from backend import post_meeting as pm
 from backend.audit_packet import (
     PACKET_HEADERS,
@@ -82,11 +81,6 @@ async def post_meeting(req: PostMeetingRequest, request: Request) -> dict[str, A
     finally:
         AUDIT_SCOPE.reset(scope)
     draft["audit"] = build_audit(draft, req.session_id, dict(vault.outbound))
-    plan = closure.plan_for_draft(draft, closure.closure_for(req.session_id))
-    draft["closure_plan"] = plan
-    draft["whatsapp_recap"] = {
-        k: f"{v} {closure.recap_line(plan)}" for k, v in draft["whatsapp_recap"].items()
-    }
     return draft
 
 
@@ -99,6 +93,7 @@ async def approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
     payload = pm.webhook_payload(draft, req.approved_by)
     payload["meeting"]["audit"] = {**draft.get("audit", {}), "approved_at": now_iso()}
     payload["meeting"]["closure_plan"] = draft.get("closure_plan")
+    payload["meeting"]["specialist_audit"] = draft.get("specialist_audit")
     ack = await deliver(_settings(request), payload, key, request.app.state.http_client_factory)
     return {"draft_id": req.draft_id, "idempotency_key": key, **ack}
 
