@@ -18,7 +18,12 @@ from pydantic import BaseModel, ConfigDict
 from backend.canvas_cards import CanvasCardEvent, client_text_is_safe
 from backend.client_proof import waiting_summary
 from backend.pii_vault import SessionVault, sanitize_for_external_api
-from backend.wealth_math import calc_inflation_adjusted_corpus, calc_post_tax_real_return, fmt_inr
+from backend.wealth_math import (
+    calc_inflation_adjusted_corpus,
+    calc_post_tax_real_return,
+    calc_required_monthly_sip,
+    fmt_inr,
+)
 from backend.wealth_models import RISK_SCALE
 
 TRUST_BANNER = {
@@ -92,6 +97,14 @@ def _goal_math(seed: dict[str, Any]) -> tuple[list[str], str, str]:
     years, infl = float(seed.get("years", 0)), float(seed.get("inflation_pct", 8))
     target = calc_inflation_adjusted_corpus(cost, years, infl)
     inputs = [f"Today's cost ₹{fmt_inr(cost)}", f"{years:g} years", f"{infl:g}% inflation"]
+    rate, saved = float(seed.get("expected_cagr_pct", 12)), seed.get("existing_earmarked_inr", 0)
+    if saved:
+        fresh = calc_required_monthly_sip(target, years, rate)
+        inputs += [
+            f"{rate:g}% assumed return for your risk band",
+            f"Savings and running SIPs for this goal, valued today ₹{fmt_inr(saved)}",
+            f"Starting from zero savings instead: ₹{fmt_inr(fresh)}/mo",
+        ]
     formula = f"₹{fmt_inr(cost)} × (1 + {infl:g}%)^{years:g}"
     return inputs, formula, f"₹{fmt_inr(target)} needed in {years:g} years"
 
@@ -175,8 +188,18 @@ RECEIPT_FIELDS = (
     "ruled_out_option",
     "cited_doc_ids",
     "consent_status",
+    "consent_recorded_at_utc",
     "approved_at_utc",
 )
+CONSENT_STATUS = {True: "granted", False: "declined_quick_tap"}
+
+
+def consent_of(audit: dict[str, Any]) -> tuple[str, str]:
+    """(status, UTC time) from the live session's consent; never invented for a bare draft."""
+    status = CONSENT_STATUS.get(audit.get("consent_granted"), "not_recorded")
+    return status, str(audit.get("consent_at") or "") if status != "not_recorded" else ""
+
+
 RECEIPT_RECIPE = (
     "NV- + first 8 hex of SHA-256 over the agreed terms as JSON "
     "(sorted keys, no spaces, UTF-8); no name, phone, PAN or address is in the terms."
@@ -192,7 +215,7 @@ def canonical_terms(
     vault = SessionVault()
     vault.register_client(client)
     years = int(f.get("years") or 0)
-    consent = {True: "granted", False: "declined"}.get(audit.get("consent_granted"))
+    consent, consent_at = consent_of(audit)
     return {
         "goal_label": str(sanitize_for_external_api(str(f.get("goal", "")), vault)),
         "goal_years": years,
@@ -205,7 +228,8 @@ def canonical_terms(
         "binding_risk_profile": str((audit.get("risk_trace") or {}).get("effective", "")),
         "ruled_out_option": RULED_OUT["closure_plan"],
         "cited_doc_ids": sorted({str(c).split(":")[0].strip() for c in audit.get("citations", [])}),
-        "consent_status": consent or "not_recorded",
+        "consent_status": consent,
+        "consent_recorded_at_utc": consent_at,
         "approved_at_utc": approved_at_utc,
     }
 
@@ -224,6 +248,8 @@ def commitment_fields(
     return {
         "commitment_terms": terms,
         "commitment_receipt_id": compute_commitment_receipt_id(terms),
+        "consent_status": terms["consent_status"],
+        "consent_recorded_at_utc": terms["consent_recorded_at_utc"],
     }
 
 

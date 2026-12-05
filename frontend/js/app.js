@@ -24,7 +24,7 @@ export const meeting = {
   mode: "",
   transcript: [],
   corrections: [],
-  sipAmount: 9900,
+  sipAmount: 8610,
   goalAmount: 800000,
   years: 5,
 };

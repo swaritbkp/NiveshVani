@@ -135,11 +135,11 @@ def test_beat4_confirms_the_starter_sip_everywhere() -> None:
     tts = (root / "scripts" / "generate_sim_audio.py").read_text()
     html = (root / "frontend" / "index.html").read_text()
     match = SIP_CHANGE.search(BEATS[4])
-    assert match and match.groups() == ("9,900", "5,000")
+    assert match and match.groups() == ("8,610", "5,000")
     assert ce.stated_amount(BEATS[4]) == 5000 and "10%" in BEATS[4]
-    assert "₹5,000 instead of ₹9,900" in GLOSS[BEATS[4]]
-    assert "ਪੰਜ ਹਜ਼ਾਰ ਦੀ SIP" in tts and "ਪੱਚੀ ਸੌ" not in tts
+    assert "₹5,000 instead of ₹8,610" in GLOSS[BEATS[4]]
+    assert "ਅੱਠ ਹਜ਼ਾਰ ਛੇ ਸੌ ਦਸ ਦੀ ਥਾਂ ਪੰਜ ਹਜ਼ਾਰ ਦੀ SIP" in tts and "ਪੱਚੀ ਸੌ" not in tts
     assert (
-        "[4] Confirm (SIP 5000)" in html
-        and "sipAmount: 9900" in (root / "frontend" / "js" / "app.js").read_text()
+        "[4] Confirm (8,610 → 5,000 +10%)" in html
+        and "sipAmount: 8610" in (root / "frontend" / "js" / "app.js").read_text()
     )

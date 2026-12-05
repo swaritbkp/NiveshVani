@@ -156,13 +156,15 @@ class MockLiveEngine:
                 "active_prompt_card": "N",
             },
         )
-        monthly = sip.get("monthly_sip_rounded_inr")
+        gap = sip.get("net_gap_monthly_sip_inr")
+        monthly = gap or sip.get("monthly_sip_rounded_inr")
+        word, eng = ("Gap", "more SIP to close the gap") if gap else ("Goal", "SIP for the goal")
         line = (
-            f"Goal layi lagbhag ₹{fmt_inr(monthly)} mahina SIP; factsheet dikhao."
+            f"{word} layi lagbhag ₹{fmt_inr(monthly)} mahina SIP; factsheet dikhao."
             if monthly
             else "Goal di rakam te saal dobara puchho."
         )
-        gloss = f"About ₹{fmt_inr(monthly or 0)} a month SIP for the goal; show the factsheet."
+        gloss = f"About ₹{fmt_inr(monthly or 0)} a month {eng}; show the factsheet."
         await self.rt.whisper(line, "stage_stuck", self._ttft(started), gloss if monthly else "")
 
     async def _objection(self, query: str, label: str, card: str, started: int) -> None:

@@ -54,6 +54,12 @@ TEXT: dict[str, dict[str, Any]] = {
             "Figures are illustrative at an assumed return; returns are not guaranteed.",
         ],
         "fairness": FAIRNESS_NOTE,
+        "consent": "Your consent to this conversation",
+        "consent_words": {
+            "granted": "Given",
+            "declined_quick_tap": "Not given (quick taps only, no audio)",
+            "not_recorded": "Not recorded",
+        },
         "verify": "The same code is printed on your distributor's audit packet. It is made from "
         "the agreed terms alone, so any change to the plan changes the code.",
     },
@@ -84,6 +90,12 @@ TEXT: dict[str, dict[str, Any]] = {
         "fairness": "ਇਕੁਇਟੀ ਥੋੜ੍ਹੇ ਸਮੇਂ ਵਿੱਚ ਉੱਪਰ-ਥੱਲੇ ਹੁੰਦੀ ਹੈ; AMFI-ਰਜਿਸਟਰਡ ਡਿਸਟ੍ਰੀਬਿਊਟਰ ਵਜੋਂ ਮੈਨੂੰ AMC "
         "ਤੋਂ ਟ੍ਰੇਲ ਕਮਿਸ਼ਨ ਮਿਲਦਾ ਹੈ, ਤੁਹਾਡੇ ਤੋਂ ਕੋਈ ਵਾਧੂ ਫੀਸ ਨਹੀਂ; ਖੁਦ ਸੰਭਾਲਣ ਵਾਲਿਆਂ ਲਈ Direct "
         "ਪਲਾਨ ਦਾ ਖਰਚਾ ਘੱਟ ਹੁੰਦਾ ਹੈ।",
+        "consent": "ਇਸ ਗੱਲਬਾਤ ਲਈ ਤੁਹਾਡੀ ਸਹਿਮਤੀ",
+        "consent_words": {
+            "granted": "ਦਿੱਤੀ",
+            "declined_quick_tap": "ਨਹੀਂ ਦਿੱਤੀ (ਸਿਰਫ਼ ਟੈਪ, ਕੋਈ ਆਡੀਓ ਨਹੀਂ)",
+            "not_recorded": "ਦਰਜ ਨਹੀਂ",
+        },
         "verify": "ਇਹੀ ਕੋਡ ਤੁਹਾਡੇ ਡਿਸਟ੍ਰੀਬਿਊਟਰ ਦੇ ਆਡਿਟ ਪੈਕੇਟ 'ਤੇ ਛਪਿਆ ਹੈ। ਇਹ ਸਿਰਫ਼ ਤੈਅ ਸ਼ਰਤਾਂ ਤੋਂ ਬਣਦਾ "
         "ਹੈ, ਇਸ ਲਈ ਯੋਜਨਾ ਵਿੱਚ ਕੋਈ ਵੀ ਬਦਲਾਅ ਕੋਡ ਬਦਲ ਦਿੰਦਾ ਹੈ।",
     },
@@ -114,6 +126,12 @@ TEXT: dict[str, dict[str, Any]] = {
         "fairness": "इक्विटी थोड़े समय में ऊपर-नीचे होती है; AMFI-पंजीकृत डिस्ट्रीब्यूटर के रूप में मुझे "
         "AMC से ट्रेल कमीशन मिलता है, आपसे कोई अतिरिक्त फ़ीस नहीं; खुद संभालने वालों के लिए "
         "Direct प्लान का खर्च कम होता है।",
+        "consent": "इस बातचीत के लिए आपकी सहमति",
+        "consent_words": {
+            "granted": "दी गई",
+            "declined_quick_tap": "नहीं दी गई (सिर्फ़ टैप, कोई ऑडियो नहीं)",
+            "not_recorded": "दर्ज नहीं",
+        },
         "verify": "यही कोड आपके डिस्ट्रीब्यूटर के ऑडिट पैकेट पर छपा है। यह सिर्फ़ तय शर्तों से बनता है, "
         "इसलिए योजना में कोई भी बदलाव कोड बदल देता है।",
     },
@@ -167,6 +185,10 @@ def render_client_summary(record: dict[str, Any], lang: str = "en_roman") -> str
     meeting = list(
         zip(t["labels"][5:], (record.get("date"), record.get("product_discussed")), strict=True)
     )
+    status = str(record.get("consent_status") or "not_recorded")
+    when = str(record.get("consent_recorded_at_utc") or "")
+    words = t["consent_words"].get(status, t["consent_words"]["not_recorded"])
+    meeting.append((t["consent"], f"{words} · {when} UTC" if when else words))
     notes = "".join(f"<li>{e(n)}</li>" for n in t["notes"])
     body = (
         f"<h1>{e(t['title'])}</h1>"

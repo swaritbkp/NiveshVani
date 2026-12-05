@@ -193,11 +193,17 @@ def _receipt(record: dict[str, Any]) -> str:
     return f"<p id='commitment-receipt'><b>{e(code)}</b></p>{rows}{recipe}"
 
 
+CONSENT_LABEL = {"granted": "Granted", "declined_quick_tap": "Declined (Silent Quick-Tap)"}
+
+
 def render_audit_packet(record: dict[str, Any]) -> str:
     """Static, escaped HTML for one meeting record (works for records without an audit)."""
     a = record.get("audit") or {}
     dist = a.get("distributor") or {}
-    consent = {True: "Granted", False: "Declined (Silent Quick-Tap)"}.get(a.get("consent_granted"))
+    status = record.get("consent_status") or {True: "granted", False: "declined_quick_tap"}.get(
+        a.get("consent_granted"), "not_recorded"
+    )
+    consent = CONSENT_LABEL.get(status)
     sections = [
         (
             "Meeting",
@@ -217,7 +223,11 @@ def render_audit_packet(record: dict[str, Any]) -> str:
             _rows(
                 [
                     ("Client consent", consent or "Not recorded"),
-                    ("Consent time (UTC)", a.get("consent_at")),
+                    ("Consent status", status),
+                    (
+                        "Consent time (UTC)",
+                        record.get("consent_recorded_at_utc") or a.get("consent_at"),
+                    ),
                     (
                         "Raw audio stored",
                         "No, zero bytes" if not a.get("raw_audio_stored") else "Yes",

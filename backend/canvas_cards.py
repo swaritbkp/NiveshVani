@@ -181,10 +181,6 @@ def goal_math_card(
         Bar(label="Flat SIP to close gap", value_text=f"₹{flat}/mo"),
         Bar(label="10% step-up SIP start", value_text=f"₹{step}/mo", tone="good"),
         Bar(label="Horizon bucket", value_text=plan.horizon_bucket),
-        Bar(
-            label="SIP for stated amount (12% assumed)",
-            value_text=f"₹{fmt_inr(sip.get('monthly_sip_rounded_inr', 0))}/mo",
-        ),
     ]
     client = [
         Bar(label="Ready today", value_text=f"{funded:g}%", pct=funded),
@@ -195,7 +191,7 @@ def goal_math_card(
         card_id="goal_math_default",
         card_type="goal_math",
         client_view_eligible=True,
-        what_if_seed=what_if_seed(g),
+        what_if_seed=what_if_seed(g, risk),
         citations=["WM-TRUTH-01", "CFP-HIER-01", "CFP-ALLOC-01"],
         distributor_view=DistributorView(
             headline=f"{g['goal']}: ₹{target} in {years:g}y, {funded:g}% funded",

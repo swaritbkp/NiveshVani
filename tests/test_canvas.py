@@ -74,7 +74,7 @@ def test_client_views_are_safe_for_every_type() -> None:
     }
     ips = {"ips": {"risk": {"effective": "Moderate"}, "purpose": "p"}, "review_schedule": {}}
     cards: list[CanvasCardEvent] = [
-        goal_math_card({"monthly_sip_rounded_inr": 9900}, {"years": 5}, goal, "Moderate", "pa"),
+        goal_math_card({"monthly_sip_rounded_inr": 8610}, {"years": 5}, goal, "Moderate", "pa"),
         goal_math_card({}, {"target_amount_inr": 500000, "years": 3}, None, "x", "hi"),
         *(empathy_card(k, goal, "pa") for k in ("fd", "market_fall", "delay", "lic")),
         *(product_card(p, None, [], "en") for p in ("bank_fd", "sif", "pms", "aif", "switch")),

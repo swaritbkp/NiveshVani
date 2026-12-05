@@ -18,6 +18,7 @@ from backend.wealth_math import (
     calc_step_up_sip,
     future_value,
 )
+from backend.wealth_models import EXPECTED_RETURN_PCT
 
 
 class WhatIfRequest(BaseModel):
@@ -90,18 +91,21 @@ def what_if(req: WhatIfRequest) -> dict[str, Any]:
     }
 
 
-def what_if_seed(goal: dict[str, Any]) -> dict[str, float]:
-    """Slider start for a goal card. Earmarked savings are valued so that, at the 12%
-    slider CAGR, they grow to the benchmark's own projected corpus for this goal."""
+def what_if_seed(goal: dict[str, Any], risk: str = "") -> dict[str, float]:
+    """Slider start for a goal card. A benchmarked goal starts at the client's risk-aligned
+    illustrative return, and its earmarked savings (and running SIPs) are valued so that, at
+    that return, they grow to the benchmark's own projected corpus. So the slider, the cost of
+    waiting and the closure maths all start from the benchmark's net gap SIP."""
     years = min(15, max(3, round(float(goal.get("years", 5)))))
     projected = float(goal.get("projected_corpus_inr", 0) or 0)
     sip = float(goal.get("additional_monthly_sip_inr", 5_000) or 5_000)
+    rate = EXPECTED_RETURN_PCT.get(risk, 12.0) if projected else 12.0
     return {
         "goal_amount_today_inr": min(500_000_000, max(50_000, float(goal["today_cost_inr"]))),
         "years": years,
         "inflation_pct": 8.0,
         "monthly_sip_inr": min(25_000, max(1_000, round(sip / 500) * 500)),
         "step_up_pct": 0.0,
-        "expected_cagr_pct": 12.0,
-        "existing_earmarked_inr": round(projected / 1.12**years),
+        "expected_cagr_pct": rate,
+        "existing_earmarked_inr": round(projected / (1 + rate / 100) ** years),
     }

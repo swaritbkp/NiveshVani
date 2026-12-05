@@ -91,9 +91,27 @@ async def calc_goal_sip(
     ctx: SessionContext, target_amount_inr: float, years: float, expected_cagr_pct: float = 12.0
 ) -> ToolResult:
     result = goal_sip(float(target_amount_inr), float(years), float(expected_cagr_pct))
+    goal = getattr(getattr(ctx, "canvas", None), "goal", None) or {}
+    if _same_goal(goal, float(target_amount_inr), float(years)):
+        # One number path: the benchmarked net gap after earmarked savings and running SIPs.
+        result["net_gap_monthly_sip_inr"] = int(goal["additional_monthly_sip_inr"])
+        result["funded_ratio_pct"] = goal.get("funded_ratio_pct")
     ctx.last_sip = result
-    summary = f"₹{fmt_inr(result['monthly_sip_rounded_inr'])}/month for {years:g}y"
+    gap = result.get("net_gap_monthly_sip_inr")
+    summary = (
+        f"+₹{fmt_inr(gap)}/month net gap for {years:g}y ({result['funded_ratio_pct']:g}% funded)"
+        if gap is not None
+        else f"₹{fmt_inr(result['monthly_sip_rounded_inr'])}/month for {years:g}y"
+    )
     return result, "python_deterministic", summary
+
+
+def _same_goal(goal: dict[str, Any], target: float, years: float) -> bool:
+    """The spoken goal is the benchmarked CRM goal (same today's cost, same horizon)."""
+    if not goal or goal.get("additional_monthly_sip_inr") is None:
+        return False
+    cost = float(goal.get("today_cost_inr", 0) or 0)
+    return abs(cost - target) <= 0.01 * cost and abs(float(goal.get("years", 0)) - years) < 0.5
 
 
 async def update_session_ui(

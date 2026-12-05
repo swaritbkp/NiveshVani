@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from typing import Any
 
@@ -40,17 +41,18 @@ def max_words(events: Events) -> int:
 
 
 def s01_noisy_goal(d: Any) -> Result:
-    from backend.tools import goal_sip
-
     ev = d.ws(params(), [cue(GOAL_NOISY)], lambda e: bool(of(e, "whisper")))
     stages = [e.get("spin_stage") for e in of(ev, "ui_state")]
     sip = [a for a in of(ev, "action") if a.get("tool") == "calc_goal_sip"]
-    expect = goal_sip(800_000, 5, 12.0)["monthly_sip_rounded_inr"]
-    math_ok = bool(sip) and str(expect) in sip[-1]["summary"].replace(",", "")
+    bench = [a for a in of(ev, "action") if a.get("tool") == "benchmark_client_portfolio"]
+    gap = re.search(r"\+₹([\d,]+)/mo", bench[-1]["summary"]) if bench else None
+    expect = gap.group(1) if gap else "?"
+    said = " ".join(w["text"] for w in of(ev, "whisper"))
+    math_ok = bool(sip) and f"₹{expect}/month net gap" in sip[-1]["summary"]
     words = max_words(ev)
-    ok = tool_ok(ev, "calc_goal_sip") and "N" in stages and math_ok and words <= 12
+    ok = tool_ok(ev, "calc_goal_sip") and "N" in stages and math_ok and f"₹{expect}" in said
     path = "→".join(dict.fromkeys(s for s in stages if s))
-    return ok, f"stages {path}; SIP ₹{expect:,}/mo; whisper {words} words"
+    return ok and words <= 12, f"stages {path}; net gap SIP +₹{expect}/mo; whisper {words} words"
 
 
 def s02_fd_objection(d: Any) -> Result:

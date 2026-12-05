@@ -25,6 +25,7 @@ from backend.fairness_views import (
     FAIRNESS_NOTE,
     TRUST_BANNER,
     commitment_fields,
+    consent_of,
     whatsapp_variants,
 )
 from backend.mock_crm_webhook import deliver
@@ -86,6 +87,7 @@ async def post_meeting(req: PostMeetingRequest, request: Request) -> dict[str, A
     finally:
         AUDIT_SCOPE.reset(scope)
     draft["audit"] = build_audit(draft, req.session_id, dict(vault.outbound))
+    draft["consent_status"], draft["consent_recorded_at_utc"] = consent_of(draft["audit"])
     draft["whatsapp_variants"] = whatsapp_variants(draft)  # critic-checked, copy-ready
     return draft
 

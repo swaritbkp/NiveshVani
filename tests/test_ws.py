@@ -51,7 +51,7 @@ def test_full_demo_arc(client: TestClient) -> None:
     assert of(ev, "citation")
     assert of(ev, "escalation")
     correction = of(ev, "correction")[0]
-    assert (str(correction["old"]), str(correction["new"])) == ("9900", "5000")
+    assert (str(correction["old"]), str(correction["new"])) == ("8610", "5000")
     usage = of(ev, "usage")[-1]
     assert usage["cost_inr_session"] > 0 and usage["cap_inr"] == 60.0
     assert ev[-1]["reason"] == "client_end"
