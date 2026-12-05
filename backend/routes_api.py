@@ -4,14 +4,16 @@ Branch Insights (ADK), demo reset and the eval-only Vertex timeout probe."""
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, ConfigDict
 
 from backend import post_meeting as pm
 from backend.branch_insights_adk import answer_question
 from backend.config import Settings
 from backend.mock_crm_webhook import deliver
+from backend.observability import METRICS
 from backend.pii_vault import SessionVault
 from backend.schemas import ApproveRequest, EscalateRequest, InsightsRequest, PostMeetingRequest
 
@@ -100,7 +102,20 @@ async def demo_reset(request: Request) -> dict[str, str]:
     """Clear demo writes (meetings, tasks, idempotency keys, drafts); seed data stays."""
     s = _settings(request)
     if s.demo_reset_token and request.headers.get("x-demo-token") != s.demo_reset_token:
-        raise HTTPException(403, "demo reset token required")
+        raise HTTPException(401, "demo reset token required")
     await request.app.state.store.reset()
     pm.DRAFTS.clear()
     return {"status": "reset"}
+
+
+class UiTelemetry(BaseModel):
+    """PII-free UI counters: only a fixed event name and state ever arrive here."""
+
+    model_config = ConfigDict(extra="forbid")
+    event: Literal["client_view_toggle"]
+    state: Literal["open", "close"]
+
+
+@router.post("/ui/telemetry", status_code=204)
+async def ui_telemetry(body: UiTelemetry) -> None:
+    METRICS.inc("client_view_toggles_total", state=body.state)

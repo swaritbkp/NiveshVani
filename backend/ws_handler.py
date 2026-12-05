@@ -13,6 +13,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from backend import resumption
 from backend.audio_pipeline import DropOldestQueue, forward_inbound
+from backend.canvas_session import hydration_event
 from backend.config import Settings
 from backend.guardrails import consent_allows_audio
 from backend.observability import METRICS, get_logger, session_id_var, turn_id_var
@@ -133,6 +134,7 @@ async def _runtime(ws: WebSocket, client_id: str, language: str, consent: bool) 
     if saved:
         resumption.restore(rt, saved)
     rt.resumption_handle = rt.resumption_handle or ws.query_params.get("resume") or None
+    rt.mic_available = ws.query_params.get("mic_available", "true") != "false"  # judge mode
     await resumption.seed_spend(state.store)
     return rt
 
@@ -156,7 +158,10 @@ async def live_endpoint(ws: WebSocket) -> None:
             engine = state.engine_factory(rt, rt.resumption_handle)
             await engine.start()
             tasks.append(asyncio.create_task(forward_inbound(inbound, engine.on_audio)))
-        await rt.emit(_session_event(rt, engine))
+        event = _session_event(rt, engine)
+        await rt.emit(event)
+        if event["resumed"]:  # reconnect: restore ribbon, cards, stage and cost in one frame
+            await rt.emit(hydration_event(rt.ctx, event["spin_stage"], event["cost_inr_session"]))
         await _pump(ws, rt, engine, inbound, settings)
     except WebSocketDisconnect:
         pass
@@ -175,7 +180,10 @@ def _session_event(rt: SessionRuntime, engine: Engine | None) -> dict[str, Any]:
         "mode": "live" if engine else "silent_quick_tap",
         "engine": engine.name if engine else "none",
         "client_id": rt.ctx.client_id,
-        "resumed": rt.persisted_cost > 0 or rt.ctx.ui_state.get("spin_stage", "S") != "S",
+        "resumed": rt.persisted_cost > 0
+        or rt.ctx.ui_state.get("spin_stage", "S") != "S"
+        or bool(rt.ctx.canvas.cards),
+        "mic_available": getattr(rt, "mic_available", True),
         "spin_stage": rt.ctx.ui_state.get("spin_stage", "S"),
         "cost_inr_session": round(rt.budget.cost_inr, 4),
         "max_session_seconds": s.max_session_seconds,

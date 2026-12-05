@@ -5,7 +5,11 @@ Not a pixel render: it checks the contract the browser depends on.
 1. Every static asset the page and service worker load returns 200 with the right type.
 2. Every element id the JS modules look up with $("…") exists in index.html.
 3. A scripted demo over the WebSocket (beats 1-4 plus a barge-in) emits every event the
-   UI renders: subtitles with English gloss, prompt card ids, barge-in flush_ms, usage.
+   UI renders: subtitles with English gloss, prompt card ids, barge-in flush_ms, usage,
+   readiness ribbon and Moment Canvas cards.
+4. The Moment Canvas contract: ribbon, canvas, rail, a Client View dialog with focus trap
+   and pin lock, the Agent Loop drawer, the no-mic silent source and the 401 token dialog,
+   with zero innerHTML in canvas.js.
 
 Usage:
     MOCK_LIVE=true uvicorn backend.main:app --port 8000 &
@@ -29,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
 ID_REF = re.compile(r"""\$\(\s*["']([\w-]+)["']\s*\)""")
 SW_SHELL = re.compile(r'"(/[^"]*)"')
+UNSAFE_DOM = re.compile(r"\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write")
 
 
 def static_assets(http: httpx.Client) -> list[str]:
@@ -55,6 +60,38 @@ def dom_contract(html: str) -> list[str]:
             if ref not in ids:
                 missing.append(f"{module.name}: #{ref}")
     return missing
+
+
+def _has(html: str, element_id: str, *attrs: str) -> bool:
+    tag = re.search(rf'<[^>]*id="{element_id}"[^>]*>', html)
+    return bool(tag) and all(a in tag.group(0) for a in attrs)
+
+
+def canvas_contract(html: str) -> dict[str, bool]:
+    """Static checks the Moment Canvas and Client View rely on."""
+    js = {p.name: p.read_text() for p in (FRONTEND / "js").glob("*.js")}
+    canvas, audio, demo = js["canvas.js"], js["audio.js"], js["demo-ui.js"]
+    ribbon = ("rb-emergency", "rb-term", "rb-nominee", "rb-risk", "rb-tone")
+    return {
+        "ribbon_present": all(_has(html, r) for r in ribbon),
+        "canvas_present": _has(html, "moment-canvas") and _has(html, "canvas-bars"),
+        "rail_present": _has(html, "card-rail"),
+        "client_view_dialog": _has(
+            html, "client-view-overlay", 'role="dialog"', 'aria-modal="true"', "hidden"
+        ),
+        "client_view_pin_lock": "pinnedId" in canvas and "trapFocus" in canvas,
+        "client_view_safe_only": "client_safe_view" in canvas
+        and "distributor_view" not in canvas.split("function paintClient")[1].split("\n}")[0],
+        "canvas_no_innerhtml": not any(UNSAFE_DOM.search(src) for src in js.values()),
+        "agent_loop_drawer": _has(html, "agent-loop") and "Draft & Gate" in demo,
+        "no_mic_silent_source": "createConstantSource" in audio and "gain.value = 0" in audio,
+        "judge_banner": _has(html, "judge-banner", 'role="status"'),
+        "token_dialog_401": _has(html, "token-dialog", 'role="dialog"', 'aria-modal="true"')
+        and "status === 401" in demo
+        and "sessionStorage" in demo
+        and "window.prompt" not in demo,
+        "hotkeys_skip_inputs": "input, select, textarea" in canvas,
+    }
 
 
 async def scripted_demo(base: str) -> dict[str, Any]:
@@ -87,6 +124,10 @@ async def scripted_demo(base: str) -> dict[str, Any]:
         "whispers": kinds.count("whisper"),
         "escalations": kinds.count("escalation"),
         "usage_events": kinds.count("usage"),
+        "readiness_ribbons": kinds.count("readiness_ribbon"),
+        "canvas_cards": sorted(
+            (e["card_id"], e["client_view_eligible"]) for e in events if e["type"] == "canvas_card"
+        ),
     }
 
 
@@ -99,7 +140,9 @@ def main() -> int:
         html = http.get("/").text
         asset_problems = static_assets(http)
     missing_ids = dom_contract(html)
+    canvas = canvas_contract(html)
     demo = asyncio.run(scripted_demo(base))
+    cards = dict(demo["canvas_cards"])
     checks = {
         "static_assets_ok": not asset_problems,
         "dom_ids_ok": not missing_ids,
@@ -108,6 +151,10 @@ def main() -> int:
         "barge_in_flush_reported": bool(demo["barge_in_flush_ms"]),
         "whispers_rendered": demo["whispers"] >= 3,
         "escalation_rendered": demo["escalations"] == 1,
+        "ribbon_rendered": demo["readiness_ribbons"] >= 1,
+        "canvas_cards_rendered": {"goal_math_default", "empathy_fd"} <= set(cards),
+        "private_cards_not_client_eligible": cards.get("product_branch_handoff") is False,
+        **canvas,
     }
     report = {"checks": checks, "demo": demo, "problems": asset_problems + missing_ids}
     print(json.dumps(report, indent=2, ensure_ascii=False))

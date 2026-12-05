@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from backend.canvas_session import CanvasState
 from backend.config import Settings
 from backend.crm_store import CrmStore
 from backend.knowledge import KnowledgeService
@@ -41,6 +42,7 @@ class SessionContext:
     action_log: list[dict[str, Any]] = field(default_factory=list)
     last_sip: dict[str, Any] | None = None
     vault: SessionVault = field(default_factory=SessionVault)
+    canvas: CanvasState = field(default_factory=CanvasState)
 
 
 class ToolError(ValueError):

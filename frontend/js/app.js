@@ -5,6 +5,7 @@ import { initReadback } from "./readback.js";
 import { initInsights } from "./insights.js";
 import { $, initTabs, li, prepend } from "./ui-kit.js";
 import { bargeBadge, initAgentLoop, initDemoChrome, markLoop, setInterim, setVad, subtitle } from "./demo-ui.js";
+import { canvasHandlers, initCanvas, judgeMode, resetCanvas } from "./canvas.js";
 
 const STAGES = ["S", "P", "I", "N", "READBACK"];
 
@@ -69,6 +70,7 @@ function setMode(mode, engine) {
 }
 
 const handlers = {
+  ...canvasHandlers,
   session(ev) {
     meeting.sessionId = ev.session_id;
     meeting.mode = ev.mode;
@@ -152,18 +154,25 @@ async function start(consent) {
   $("coach").hidden = false;
   $("end-btn").disabled = false;
   setStage("S");
+  let micOk = false;
   if (consent) {
     audio = new AudioEngine((buf) => socket && socket.sendBinary(buf));
     try {
-      const micOk = await audio.init({ useMic: true });
+      micOk = await audio.init({ useMic: true });
       $("mic-status").dataset.mic = micOk ? "Microphone on" : "Microphone unavailable · simulator only";
+      judgeMode(!micOk);
     } catch (err) {
       $("mic-status").dataset.mic = "Audio engine unavailable in this browser";
       audio = null;
     }
   }
   socket = new LiveSocket({
-    params: { client_id: meeting.clientId, lang: meeting.lang, consent: consent ? "granted" : "declined" },
+    params: {
+      client_id: meeting.clientId,
+      lang: meeting.lang,
+      consent: consent ? "granted" : "declined",
+      mic_available: String(micOk),
+    },
     onEvent,
     onAudio: (buf) => audio && audio.playCoachPcm(buf),
     onState,
@@ -228,7 +237,7 @@ function bindLive() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
-    if ($("coach").hidden || $("tab-live").hidden) return;
+    if ($("coach").hidden || $("tab-live").hidden || !$("client-view-overlay").hidden) return;
     if (["1", "2", "3", "4"].includes(e.key)) simBeat(Number(e.key));
     if (e.key === "t" || e.key === "T") toggleTraffic();
   });
@@ -237,6 +246,7 @@ function bindLive() {
 function resetUi() {
   if (socket) { socket.close(); socket = null; }
   endUi("Demo reset");
+  resetCanvas();
   for (const id of ["captions", "action-log", "diffs"]) $(id).replaceChildren();
   $("whisper-text").textContent = "Listening. The coach speaks only when needed.";
   $("whisper-meta").textContent = "";
@@ -271,6 +281,7 @@ async function loadClients() {
 initTabs();
 bindLive();
 initDemoChrome(resetUi);
+initCanvas();
 initReadback(meeting);
 initInsights();
 loadClients().catch(() => { $("mode-badge").textContent = "Offline"; });

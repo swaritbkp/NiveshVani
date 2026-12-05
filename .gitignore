@@ -17,3 +17,4 @@ eval_report.md
 *.pem
 service-account*.json
 credentials*.json
+scratch/

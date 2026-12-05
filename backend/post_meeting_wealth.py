@@ -20,24 +20,36 @@ from backend.wealth_models import GoalFunding, HouseholdFinancialProfile
 from backend.wealth_tools import profile_from_client
 
 WEALTH_RECAP = {
-    "pa_romanized": "Sat Sri Akal {ref} ji! Tuhadi FD te policy ne parivaar nu suraksha "
-    "ditti hai, eh mazboot neev hai. {goal} da goal (₹{target}) hune {funded}% tayyar hai; "
-    "₹{extra} mahina hor SIP naal, ja ₹{stepup} ton shuru karke har saal 10% vadha ke, poora "
-    "ho sakda hai. Agli review 3 mahine baad. Mutual fund nivesh bazaar de jokham de adheen "
-    "han; return pakke nahi hunde.",
-    "pa_native": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {ref} ਜੀ! ਤੁਹਾਡੀ FD ਅਤੇ ਪਾਲਿਸੀ ਨੇ ਪਰਿਵਾਰ ਨੂੰ ਸੁਰੱਖਿਆ ਦਿੱਤੀ ਹੈ, "
-    "ਇਹ ਮਜ਼ਬੂਤ ਨੀਂਹ ਹੈ। {goal} ਦਾ ਟੀਚਾ (₹{target}) ਹੁਣ {funded}% ਤਿਆਰ ਹੈ; ₹{extra} ਮਹੀਨਾ ਹੋਰ "
-    "SIP ਨਾਲ, ਜਾਂ ₹{stepup} ਤੋਂ ਸ਼ੁਰੂ ਕਰਕੇ ਹਰ ਸਾਲ 10% ਵਧਾ ਕੇ, ਪੂਰਾ ਹੋ ਸਕਦਾ ਹੈ। ਅਗਲੀ ਸਮੀਖਿਆ "
-    "3 ਮਹੀਨੇ ਬਾਅਦ। ਮਿਊਚਲ ਫੰਡ ਨਿਵੇਸ਼ ਬਾਜ਼ਾਰ ਦੇ ਜੋਖਮ ਦੇ ਅਧੀਨ ਹਨ; ਰਿਟਰਨ ਪੱਕੇ ਨਹੀਂ ਹੁੰਦੇ।",
-    "hi_romanized": "Namaste {ref} ji! Aapki FD aur policy ne parivaar ko suraksha di hai, "
-    "yeh mazboot neev hai. {goal} ka lakshya (₹{target}) abhi {funded}% taiyaar hai; "
-    "₹{extra} mahina aur SIP se, ya ₹{stepup} se shuru karke har saal 10% badhakar, poora "
-    "ho sakta hai. Agli review 3 mahine baad. Mutual fund nivesh bazaar jokhimon ke adheen "
+    "pa_romanized": "Sat Sri Akal {ref} ji! Parivaar di mann di shanti surakhit karna ik "
+    "kadam-dar-kadam safar hai, koi jaldi nahi. Tuhadi FD te policy mazboot neev han. "
+    "{goal} da goal (₹{target}) hune {funded}% tayyar hai; ₹{extra} mahina hor SIP, ja ₹{stepup} "
+    "ton shuru karke har saal 10% vadha ke, poora ho sakda hai. Term cover, emergency fund te "
+    "har nivesh vich nominee di jaanch agli mulakaat vich karange. Review: har 3 mahine, 6 mahine "
+    "te saal baad. Eh {arn} (EUIN {euin}) di incidental jaankari hai, nivesh salah nahi; tax "
+    "layi apne CA naal pakka karo. Mutual fund nivesh bazaar de jokham de adheen han; return "
+    "pakke nahi hunde.",
+    "pa_native": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {ref} ਜੀ! ਪਰਿਵਾਰ ਦੀ ਮਨ ਦੀ ਸ਼ਾਂਤੀ ਸੁਰੱਖਿਅਤ ਕਰਨਾ ਇੱਕ ਕਦਮ-ਦਰ-ਕਦਮ ਸਫ਼ਰ "
+    "ਹੈ, ਕੋਈ ਜਲਦੀ ਨਹੀਂ। ਤੁਹਾਡੀ FD ਅਤੇ ਪਾਲਿਸੀ ਮਜ਼ਬੂਤ ਨੀਂਹ ਹਨ। {goal} ਦਾ ਟੀਚਾ (₹{target}) ਹੁਣ "
+    "{funded}% ਤਿਆਰ ਹੈ; ₹{extra} ਮਹੀਨਾ ਹੋਰ SIP, ਜਾਂ ₹{stepup} ਤੋਂ ਸ਼ੁਰੂ ਕਰਕੇ ਹਰ ਸਾਲ 10% ਵਧਾ ਕੇ, "
+    "ਪੂਰਾ ਹੋ ਸਕਦਾ ਹੈ। ਟਰਮ ਕਵਰ, ਐਮਰਜੈਂਸੀ ਫੰਡ ਅਤੇ ਹਰ ਨਿਵੇਸ਼ ਵਿੱਚ ਨੌਮਿਨੀ ਦੀ ਜਾਂਚ ਅਗਲੀ ਮੁਲਾਕਾਤ ਵਿੱਚ "
+    "ਕਰਾਂਗੇ। ਸਮੀਖਿਆ: ਹਰ 3 ਮਹੀਨੇ, 6 ਮਹੀਨੇ ਅਤੇ ਸਾਲ ਬਾਅਦ। ਇਹ {arn} (EUIN {euin}) ਦੀ ਇਤਫ਼ਾਕੀਆ "
+    "ਜਾਣਕਾਰੀ ਹੈ, ਨਿਵੇਸ਼ ਸਲਾਹ ਨਹੀਂ; ਟੈਕਸ ਲਈ ਆਪਣੇ CA ਨਾਲ ਪੱਕਾ ਕਰੋ। ਮਿਊਚਲ ਫੰਡ ਨਿਵੇਸ਼ ਬਾਜ਼ਾਰ ਦੇ "
+    "ਜੋਖਮ ਦੇ ਅਧੀਨ ਹਨ; ਰਿਟਰਨ ਪੱਕੇ ਨਹੀਂ ਹੁੰਦੇ।",
+    "hi_romanized": "Namaste {ref} ji! Parivaar ki mann ki shanti surakshit karna ek "
+    "kadam-dar-kadam safar hai, koi jaldi nahi. Aapki FD aur policy mazboot neev hain. "
+    "{goal} ka lakshya (₹{target}) abhi {funded}% taiyaar hai; ₹{extra} mahina aur SIP, ya "
+    "₹{stepup} se shuru karke har saal 10% badhakar, poora ho sakta hai. Term cover, emergency "
+    "fund aur har nivesh mein nominee ki jaanch agli mulaqat mein karenge. Review: har 3 mahine, "
+    "6 mahine aur saal baad. Yeh {arn} (EUIN {euin}) ki incidental jaankari hai, nivesh salah "
+    "nahi; tax ke liye apne CA se pakka karein. Mutual fund nivesh bazaar jokhimon ke adheen "
     "hain; return pakke nahi hote.",
-    "hi_native": "नमस्ते {ref} जी! आपकी FD और पॉलिसी ने परिवार को सुरक्षा दी है, यह मज़बूत नींव "
-    "है। {goal} का लक्ष्य (₹{target}) अभी {funded}% तैयार है; ₹{extra} महीना और SIP से, या "
-    "₹{stepup} से शुरू करके हर साल 10% बढ़ाकर, पूरा हो सकता है। अगली समीक्षा 3 महीने बाद। "
-    "म्यूचुअल फंड निवेश बाज़ार जोखिमों के अधीन हैं; रिटर्न पक्के नहीं होते।",
+    "hi_native": "नमस्ते {ref} जी! परिवार की मन की शांति सुरक्षित करना एक कदम-दर-कदम सफ़र है, कोई "
+    "जल्दी नहीं। आपकी FD और पॉलिसी मज़बूत नींव हैं। {goal} का लक्ष्य (₹{target}) अभी {funded}% "
+    "तैयार है; ₹{extra} महीना और SIP, या ₹{stepup} से शुरू करके हर साल 10% बढ़ाकर, पूरा हो सकता "
+    "है। टर्म कवर, इमरजेंसी फंड और हर निवेश में नॉमिनी की जाँच अगली मुलाक़ात में करेंगे। समीक्षा: "
+    "हर 3 महीने, 6 महीने और साल बाद। यह {arn} (EUIN {euin}) की आनुषंगिक जानकारी है, निवेश "
+    "सलाह नहीं; टैक्स के लिए अपने CA से पक्का करें। म्यूचुअल फंड निवेश बाज़ार जोखिमों के अधीन हैं; "
+    "रिटर्न पक्के नहीं होते।",
 }
 
 
@@ -81,7 +93,7 @@ def ips_card(p: HouseholdFinancialProfile, settings: Settings) -> dict[str, Any]
     return {"ips": ips.model_dump(), "review_schedule": schedule.model_dump()}
 
 
-def _recap(goal: GoalFunding | None, vault: SessionVault) -> dict[str, Any]:
+def _recap(goal: GoalFunding | None, vault: SessionVault, settings: Settings) -> dict[str, Any]:
     if goal is None:
         return {"template": {}, "local": {}}
     fields = {
@@ -91,6 +103,8 @@ def _recap(goal: GoalFunding | None, vault: SessionVault) -> dict[str, Any]:
         "funded": f"{goal.funded_ratio_pct:g}",
         "extra": fmt_inr(goal.additional_monthly_sip_inr),
         "stepup": fmt_inr(goal.step_up_10pct_sip_inr),
+        "arn": settings.distributor_arn,
+        "euin": settings.distributor_euin,
     }
     template = {k: v.format(**fields) for k, v in WEALTH_RECAP.items()}
     safe = assert_zero_pii_outbound(template, boundary="wealth_recap_template", session_vault=vault)
@@ -114,6 +128,6 @@ def wealth_section(
     return {
         "portfolio_benchmark": bench,
         "ips_review": ips_card(profile, settings),
-        "recap": _recap(first[0] if first else None, vault),
+        "recap": _recap(first[0] if first else None, vault, settings),
         "flags": [{"rule": r, "fix": FIXES[r][0], "doc_id": FIXES[r][1]} for r in flags.rules],
     }

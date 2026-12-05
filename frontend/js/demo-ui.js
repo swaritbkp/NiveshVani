@@ -15,6 +15,7 @@ const STEP_FOR = {
   transcript: "perceive", speech_state: "perceive", interim_input_transcription: "perceive",
   ui_state: "decide", context_update: "decide", citation: "ground", whisper: "whisper",
   guardrail: "gate", compliance_flag: "gate", correction: "gate", escalation: "act",
+  readiness_ribbon: "decide", canvas_card: "ground", session_hydrated: "decide",
 };
 
 function row(key, title, help) {
@@ -101,6 +102,40 @@ async function postReset(token) {
   return fetch("/api/demo/reset", { method: "POST", headers });
 }
 
+// Accessible token dialog (role=dialog, aria-modal, focus trap, Escape cancels).
+// The token lives only in sessionStorage for this tab.
+function askToken() {
+  return new Promise((resolve) => {
+    const dlg = $("token-dialog");
+    const input = $("token-input");
+    const back = document.activeElement;
+    const done = (value) => {
+      dlg.hidden = true;
+      $("token-form").removeEventListener("submit", submit);
+      $("token-cancel").removeEventListener("click", cancel);
+      dlg.removeEventListener("keydown", key);
+      (back || $("reset-btn")).focus();
+      resolve(value);
+    };
+    const submit = (e) => { e.preventDefault(); done(input.value.trim()); };
+    const cancel = () => done("");
+    const key = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); done(""); return; }
+      if (e.key !== "Tab") return;
+      const nodes = [...dlg.querySelectorAll("input, button")];
+      const [first, last] = [nodes[0], nodes[nodes.length - 1]];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    $("token-form").addEventListener("submit", submit);
+    $("token-cancel").addEventListener("click", cancel);
+    dlg.addEventListener("keydown", key);
+    input.value = "";
+    dlg.hidden = false;
+    input.focus();
+  });
+}
+
 function setDrawer(open) {
   $("agent-loop").hidden = !open;
   $("loop-btn").setAttribute("aria-expanded", String(open));
@@ -117,8 +152,9 @@ export function initDemoChrome(onReset) {
     let token = sessionStorage.getItem("demoToken") || "";
     try {
       let resp = await postReset(token);
-      if (resp.status === 403) {
-        token = window.prompt("Demo reset token") || "";
+      if (resp.status === 401) {
+        sessionStorage.removeItem("demoToken");
+        token = await askToken();
         if (!token) { toast("Reset cancelled", "warn"); return; }
         resp = await postReset(token);
       }

@@ -131,7 +131,7 @@ def test_escalate_and_reset(client: TestClient) -> None:
 def test_demo_reset_token(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = make_settings(monkeypatch, DEMO_RESET_TOKEN="r-token")
     with TestClient(build_app(settings)) as c:
-        assert c.post("/api/demo/reset").status_code == 403
+        assert c.post("/api/demo/reset").status_code == 401
         assert c.post("/api/demo/reset", headers={"x-demo-token": "r-token"}).status_code == 200
 
 

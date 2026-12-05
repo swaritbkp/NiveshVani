@@ -10,6 +10,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from backend.canvas_session import on_tool
 from backend.corpus import CATEGORIES
 from backend.guardrails import sanitize_args, screen_tool_call
 from backend.observability import METRICS, get_logger
@@ -229,4 +230,5 @@ async def run_tool(ctx: SessionContext, name: str, args: dict[str, Any]) -> dict
         },
     )
     await ctx.emit({"type": "action", **entry})
+    await on_tool(ctx, name, args, payload)  # Moment Canvas: local UI only, no LLM call
     return payload

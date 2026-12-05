@@ -11,6 +11,7 @@ from fastapi import WebSocket
 from starlette.websockets import WebSocketState
 
 from backend.audio_pipeline import DropOldestQueue
+from backend.canvas_session import on_transcript
 from backend.guardrails import compliance_screen, detect_injection, needs_escalation
 from backend.observability import METRICS, get_logger, turn_id_var
 from backend.pii_vault import scrub_transcript_pii
@@ -126,6 +127,7 @@ class SessionRuntime:
         text = scrub_transcript_pii(text)
         if final and text.strip():
             self.ctx.transcript.append({"speaker": speaker, "text": text.strip()})
+            await on_transcript(self.ctx, speaker, text)
         event = {"type": "transcript", "speaker": speaker, "text": text, "final": final}
         await self.emit({**event, "gloss": gloss} if gloss else event)
 

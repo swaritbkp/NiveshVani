@@ -127,6 +127,7 @@ class MockLiveEngine:
     async def _goal(self, text: str, started: int) -> None:
         ctx = self.rt.ctx
         await run_tool(ctx, "crm_get_client", {"client_id_or_name": ctx.client_id})
+        await run_tool(ctx, "benchmark_client_portfolio", {"client_id": ctx.client_id})
         for stage, need in (("P", "Education goal"), ("I", "Fees rise faster than FD")):
             await run_tool(ctx, "update_session_ui", {"spin_stage": stage, "need_found": need})
         await self._think()
@@ -245,6 +246,7 @@ class MockLiveEngine:
         await self.rt.emit(
             {"type": "correction", "field": "sip_amount_inr", "old": old, "new": new}
         )
+        await run_tool(ctx, "generate_ips_and_review_plan", {"client_id": ctx.client_id})
         if ctx.last_sip is not None:
             ctx.last_sip["agreed_sip_inr"] = new
         await self.rt.whisper(

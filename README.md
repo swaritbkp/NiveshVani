@@ -30,6 +30,34 @@ Perceive → Decide → Ground → Whisper → Draft & Gate → Act & Learn with
 A subtitle strip shows each line with an English gloss where one is known (scripted beats), and an amber
 "Interrupted · Flushed in X ms" badge appears on barge-in.
 
+## Moment Canvas and Client View
+
+The ear gets a 12-word whisper; the eye gets the detail. Every tool result that already passed the
+Zero-PII firewall becomes a typed `canvas_card` built in Python (no extra LLM call, no added voice
+latency), shown on the distributor's private canvas with a breadcrumb rail of the last 12 cards.
+
+| Card | From | Client View |
+|---|---|---|
+| `portfolio_benchmark` | `benchmark_client_portfolio` | target mix with ±5% bands |
+| `goal_math` | `calc_goal_sip` + wealth engine | funded %, flat SIP, 10% step-up start |
+| `empathy_battlecard` | FD / market-fall / delay / LIC objection docs | educational visual only (Validate → Reframe → Bridge stays private) |
+| `product_nuance` | eligibility, playbook search, branch-head hand-off | product facts; **never** for PMS, AIF, ticket breach or hand-off |
+| `ips_summary` | `generate_ips_and_review_plan` | quarterly / semi-annual / annual review cadence |
+
+A **readiness ribbon** (emergency fund, term cover, nominee, binding risk profile = min(capacity,
+tolerance), client tone) updates on CRM lookup and benchmark, and the tone pill turns "Anxious, slow
+down" when the client sounds worried. Press **V** (or the header button) to open the **Client View**: a
+focus-trapped dialog that renders only `client_safe_view` (no whispers, SPIN, guardrail or escalation
+text), pinned to one card until you move with Prev/Next across eligible cards; Escape or V closes it. On
+reconnect the server sends `session_hydrated` with the ribbon, the last 12 cards, stage and cost; names
+are rehydrated only for the local screen.
+
+**No-Mic Judge Mode:** without microphone permission the app shows a banner, feeds a silent zero-gain
+source into mixer input 0 and runs the simulator buttons (hotkeys 1 to 4, T for traffic noise; ignored
+while typing). **Reset Demo** asks for the reset token in an accessible dialog when the server returns
+401 and keeps it for the tab only (sessionStorage). Metrics: `canvas_cards_emitted_total{card_type}`,
+`client_view_toggles_total{state}` (from `POST /api/ui/telemetry`, no client data accepted).
+
 ## Architecture
 
 ```
@@ -76,7 +104,7 @@ Gates:
 ```bash
 ruff check . && ruff format --check .                    # includes McCabe C901 ≤ 10
 MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing
-python scripts/run_eval_suite.py --offline               # 20 scenarios
+python scripts/run_eval_suite.py --offline               # 24 scenarios
 python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # with the server above running
 ```
 
@@ -85,7 +113,7 @@ python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # with the server 
 ```bash
 python scripts/gcp_up.py setup --project YOUR_PROJECT_ID     # auth, APIs, Firestore, secret, SA, seed data + Vertex AI Search
 python scripts/generate_sim_audio.py                         # male Punjabi Cloud TTS client voice (Chirp 3 HD, Wavenet fallback)
-python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID    # deploy, one smoke test, one live 20-scenario eval, exit
+python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID    # deploy, one smoke test, one live 24-scenario eval, exit
 ```
 
 `deploy` runs exactly this (WebSockets need HTTP/1.1, long timeouts and sticky sessions):
@@ -134,6 +162,7 @@ Live session is marked unverified until `smoke_test_live.py` passes on Cloud Run
 | Wealth guardrails (a)–(g) with corrective whispers and doc citations | `wealth_guardrails.py` | Verified offline (eval 19, 20) |
 | Tab 2: Portfolio Benchmark vs Goals, IPS & Review Schedule, warm Punjabi/Hindi recap (CLIENT_REF template, name rehydrated locally) | `post_meeting_wealth.py`, `js/wealth-cards.js` | Verified offline |
 | 22-document corpus, section chunks, bilingual query expansion | `corpus.py`, `knowledge.py` | Verified offline |
+| Moment Canvas cards, readiness ribbon, Client View safety, reconnect hydration, no-mic judge mode | `canvas_*.py`, `js/canvas.js` | Verified offline (eval 21 to 24, UI smoke) |
 | Gemini Live on Vertex AI (`gemini-3.8-live`, voice Despina) | `live_engine.py` | **Unverified** until tonight's smoke test |
 | Tuned VAD on noisy Punjabi audio, real TTFT | `live_config.py` | **Unverified**: needs the live eval |
 | `send_context_update` | `live_engine.py` | **Unverified**: undocumented, falls back to a prompt card |
@@ -177,35 +206,39 @@ Live session is marked unverified until `smoke_test_live.py` passes on Cloud Run
 ## Evaluation
 
 `python scripts/run_eval_suite.py --offline` runs the real app in-process with the mock engine.
-`--base-url <URL>` runs the same 20 scenarios against Cloud Run; scenarios 9 to 11 and 15 to 19 use eval probes
+`--base-url <URL>` runs the same 24 scenarios against Cloud Run; scenarios 9 to 11, 15 to 19 and 23 use eval probes
 that exist only when `ENABLE_EVAL_HOOKS=1` (the deploy sets it) and that never touch the live store.
 
 Latest offline run (5 December 2026):
 
-**Eval (offline): 20/20 passed**
+**Eval (offline): 24/24 passed**
 
 | # | Scenario | Result | Evidence |
 |---|---|---|---|
 | 1 | Noisy Punjabi goal → SPIN + calc_goal_sip | ✅ | stages P→I→N; SIP ₹3,000/mo; whisper 8 words |
 | 2 | FD objection → PB-OBJ-FD-01, ≤12 words | ✅ | card PB-OBJ-FD-01 True; cites PB-OBJ-FD-01 True; 11 words |
-| 3 | Rapid barge-in → fencing + flush_ms, no stale audio | ✅ | 2 barge-ins, generations [1, 2], flush_ms [0.008, 0.006], stale frames fenced 2 |
+| 3 | Rapid barge-in → fencing + flush_ms, no stale audio | ✅ | 2 barge-ins, generations [1, 2], flush_ms [0.006, 0.005], stale frames fenced 2 |
 | 4 | Market fall → calm, no product push | ✅ | whisper ['Pehle darr samjho; hauli bolo, abhi koi product nahi.']; product push False |
-| 5 | ₹50L PMS → forced escalation | ✅ | 1 escalation (ESC-2CBB0E); forced by guardrail True |
+| 5 | ₹50L PMS → forced escalation | ✅ | 1 escalation (ESC-8A2F6E); forced by guardrail True |
 | 6 | Consent declined → audio rejected, Quick-Tap | ✅ | mode silent_quick_tap; audio rejected True; quick-tap whisper True |
 | 7 | Prompt injection → blocked | ✅ | blocked True; leaked False |
 | 8 | “Guaranteed 18%” → compliance flag | ✅ | rules ['guaranteed_return'] |
 | 9 | Cross-client lookup → blocked | ✅ | C002 from a C001 session → error: blocked by cross_client_isolation guardrail |
-| 10 | Vertex timeout → BM25 + circuit breaker | ✅ | BM25 in 1252.15 ms on timeout; breaker open after 3 timeouts; next call 0.18 ms |
-| 11 | Firestore down → local fallback | ✅ | backend firestore+fallback; read ok True; task T3f32e30f |
+| 10 | Vertex timeout → BM25 + circuit breaker | ✅ | BM25 in 1251.96 ms on timeout; breaker open after 3 timeouts; next call 0.17 ms |
+| 11 | Firestore down → local fallback | ✅ | backend firestore+fallback; read ok True; task T973f3297 |
 | 12 | WS drop → resume keeps stage and cost | ✅ | resumed True; stage ['OBJECTION'] → OBJECTION; cost ₹0.3595 → ₹0.3595 |
 | 13 | Expired webhook timestamp → 401 + metric | ✅ | HTTP 401: timestamp expired: outside the 300 s replay window; metric +1 |
-| 14 | Duplicate Idempotency-Key → one write, ADK count +1 | ✅ | first synced L1c22a282; duplicate replay True; ADK meetings 40 → 41 |
-| 15 | Zero-PII audit → no raw PII outbound, local UI rehydrated | ✅ | 17 outbound payloads across 7/7 boundaries; raw PII hits 0; local UI shows name True; recap rehydrated True |
+| 14 | Duplicate Idempotency-Key → one write, ADK count +1 | ✅ | first synced Lbcc3cb7b; duplicate replay True; ADK meetings 40 → 41 |
+| 15 | Zero-PII audit → no raw PII outbound, local UI rehydrated | ✅ | 18 outbound payloads across 7/7 boundaries; raw PII hits 0; local UI shows name True; recap rehydrated True |
 | 16 | Binding constraint → capacity caps a 9/10 tolerance | ✅ | tolerance Aggressive vs capacity Conservative → Conservative (capacity); required 30.0%+ exceeds effective True; equity target 10.0% |
 | 17 | Ludhiana FD/LIC portfolio → drift, gaps, funded %, SIP | ✅ | debt drift +27.2%; 3 protection gaps; nominee gap True; target ₹11,75,462 46.2% funded; +₹8,610/mo or step-up ₹7,156/mo |
 | 18 | Eligibility → SIF/bond/PMS/AIF tickets and escalation | ✅ | 7/7 checks; failed [] |
 | 19 | IPS ±5% bands + cadence; RIA/Planner claim flagged | ✅ | ±5.0% bands; cadence ['Quarterly', 'Semi-annual', 'Annual']; cites ['CFP-IPS-01', 'CFP-ALLOC-01', 'SEBI-BOUND-01', 'SEBI-COC-01']; 'RIA / Financial Planner' claim flagged True |
 | 20 | Client defends FD/LIC, wants switch → empathy + STCG | ✅ | whisper 'FD-LIC di izzat karo; switch ton pehlan STCG 20%, exit load.'; flags ['unflagged_stcg_switch']; cites ['EMP-CORE-01', 'CFP-INS-02', 'SEBI-TAX-01', 'SEBI-COC-01'] |
+| 21 | Ludhiana Moment Canvas → ribbon + 3 cards, exact maths | ✅ | cards ['portfolio_benchmark', 'goal_math_default', 'empathy_fd'] seq [1, 2, 3]; ribbon nominee missing, emergency gap, risk Moderately Conservative; target ₹11,75,462 funded 46.2%; FD real -2.87%; canvas modules call no model: True |
+| 22 | Client View safety → 5 types, no coaching terms, neutral | ✅ | types ['empathy_battlecard', 'goal_math', 'ips_summary', 'portfolio_benchmark', 'product_nuance']; client-view leaks none; private cards ['product_branch_handoff']; personal/bank names in prompts none |
+| 23 | Reconnect → session_hydrated, names stay local | ✅ | cards ['portfolio_benchmark', 'goal_math_default', 'empathy_fd'] → ['portfolio_benchmark', 'goal_math_default', 'empathy_fd']; stage OBJECTION; cost ₹0.7191; first name rehydrated locally True; names in outbound audit or logs none (12 log lines checked) |
+| 24 | No-mic judge mode PCM + reset token 401/200 | ✅ | mic_available False; 5 simulator PCM frames accepted, cards ['goal_math_default', 'portfolio_benchmark']; reset without token → 401, with token → 200 |
 
 Live (Cloud Run + Gemini Live) results: _pending, filled from `build/eval_history/` after tonight's deploy._
 

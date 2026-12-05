@@ -42,6 +42,15 @@ export class AudioEngine {
         micOk = true;
       } catch { micOk = false; }
     }
+    if (!micOk) {
+      // No-Mic Judge Mode: a silent zero-gain source keeps mixer input 0 fed, so 16 kHz
+      // PCM frames keep streaming and the simulator WAVs on input 1 are heard by the server.
+      this.nullSource = this.ctx.createConstantSource();
+      const silent = this.ctx.createGain();
+      silent.gain.value = 0;
+      this.nullSource.connect(silent).connect(this.mixer, 0, 0);
+      this.nullSource.start();
+    }
     return micOk;
   }
 
@@ -102,6 +111,7 @@ export class AudioEngine {
   async close() {
     this.flush();
     if (this.micStream) this.micStream.getTracks().forEach((t) => t.stop());
+    if (this.nullSource) { try { this.nullSource.stop(); } catch { /* already stopped */ } }
     if (this.ctx) await this.ctx.close();
     this.ctx = null;
   }

@@ -1,5 +1,11 @@
 # CLAUDE.md · working notes for agents in this repo
 
+## PERMANENT WORKFLOW RULE
+
+**Automatic Markdown Handoff Rule:** After every run, you MUST write the complete run report to
+`docs/HANDOFF_REPORT.md` AND paste the full report in clean Markdown format directly in your final
+chat response without waiting to be asked.
+
 Nivesh Vaani: Punjabi-first in-ear SPIN coach for mutual fund distributors. One Cloud Run service
 (`nivesh-vaani`, us-central1) = FastAPI backend + static PWA. See README.md for the product story.
 
@@ -9,8 +15,8 @@ Nivesh Vaani: Punjabi-first in-ear SPIN coach for mutual fund distributors. One 
 pip install -r requirements-dev.txt
 MOCK_LIVE=1 USE_LOCAL_STORE=1 uvicorn backend.main:app --port 8080 --reload   # offline dev server
 ruff check . && ruff format --check .                                          # lint gate (zero errors)
-MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing   # tests, keep ≥ 85% (now 99%)
-python scripts/run_eval_suite.py --offline                                     # must stay 8/8
+MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing   # tests, keep ≥ 85%
+python scripts/run_eval_suite.py --offline                                     # must stay 24/24
 python scripts/run_eval_suite.py --base-url https://<service-url>              # live eval
 python scripts/smoke_test_live.py [--audio]                                    # endpoint/model/flags/fallback report
 python scripts/generate_sim_audio.py [--offline]                               # simulator WAVs (16 kHz mono)
@@ -64,3 +70,6 @@ Input transcription gets `custom_vocabulary` (domain terms) only when the SDK ha
 - Python modules ≤ 280 lines, full type hints, concise docstrings, conventional commits.
 - Frontend: no inline scripts or styles (CSP), DOM writes via `textContent`, keyboard reachable, aria-live
   on whisper, captions and action log.
+- Moment Canvas (`backend/canvas_cards.py`, `frontend/js/canvas.js`): cards are built from tool payloads with
+  zero extra LLM calls; rehydrated names go only to the browser WebSocket and local session state. The
+  Client View renders `client_safe_view` only. No personal, employer or bank names in prompts or client views.

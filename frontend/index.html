@@ -24,6 +24,7 @@
       <span class="hud-item">Time <strong id="time-hud">0:00</strong></span>
       <button id="loop-btn" class="ghost small" type="button" aria-controls="agent-loop" aria-expanded="false">Agent Loop</button>
       <button id="reset-btn" class="ghost small" type="button">Reset Demo</button>
+      <button id="client-view-btn" class="primary small" type="button" aria-haspopup="dialog" aria-controls="client-view-overlay" aria-expanded="false">Client View <kbd>V</kbd></button>
     </div>
   </header>
 
@@ -67,7 +68,21 @@
         </div>
       </div>
 
+      <div id="judge-banner" class="judge" role="status" hidden>
+        <p>Mic unavailable — running in Simulator-Only Judge Mode</p>
+        <button id="judge-dismiss" class="ghost small" type="button">Dismiss</button>
+      </div>
+
       <div id="coach" class="coach" hidden>
+        <section class="ribbon" aria-label="Readiness ribbon">
+          <ul class="ribbon-pills" role="list">
+            <li id="rb-emergency" class="rb" data-tone="neutral"><span class="rb-label">Emergency Fund</span><strong class="rb-value">—</strong></li>
+            <li id="rb-term" class="rb" data-tone="neutral"><span class="rb-label">Term Cover</span><strong class="rb-value">—</strong></li>
+            <li id="rb-nominee" class="rb" data-tone="neutral"><span class="rb-label">Nominee</span><strong class="rb-value">—</strong></li>
+            <li id="rb-risk" class="rb" data-tone="neutral"><span class="rb-label">Binding Risk Profile</span><strong class="rb-value">—</strong></li>
+            <li id="rb-tone" class="rb" data-tone="neutral"><span class="rb-label">Client Tone</span><strong class="rb-value">Calm</strong></li>
+          </ul>
+        </section>
         <ol class="spin" aria-label="SPIN stage">
           <li data-stage="S"><b>S</b> Situation</li>
           <li data-stage="P"><b>P</b> Problem</li>
@@ -87,6 +102,22 @@
               <p id="whisper-text" class="whisper-text">Listening. The coach speaks only when needed.</p>
               <p id="whisper-meta" class="meta"></p>
             </div>
+            <section id="moment-canvas" class="canvas card" aria-labelledby="canvas-title">
+              <div class="canvas-head">
+                <h2 id="canvas-title" class="eyebrow">Moment Card <span id="canvas-type" class="meta"></span></h2>
+                <span id="canvas-eligible" class="pill"></span>
+              </div>
+              <div aria-live="polite">
+                <p id="canvas-empty" class="meta">Cards appear as the conversation moves. Numbers live here, not in the ear.</p>
+                <h3 id="canvas-headline" class="canvas-headline"></h3>
+                <p id="canvas-cue" class="canvas-cue"></p>
+                <p id="canvas-bridge" class="canvas-bridge"></p>
+                <p id="canvas-alert" class="canvas-alert" role="note" hidden></p>
+                <ol id="canvas-bars" class="bars"></ol>
+                <ul id="canvas-cites" class="docs" aria-label="Grounding documents"></ul>
+              </div>
+              <nav id="card-rail" class="rail" aria-label="Card history"></nav>
+            </section>
             <div id="subtitles" class="subtitles" aria-live="polite" hidden>
               <span id="sub-who" class="eyebrow">Client</span>
               <p id="sub-text" class="sub-text" lang="pa-Latn"></p>
@@ -125,13 +156,13 @@
         </div>
 
         <details id="sim" class="sim card">
-          <summary>Client Voice Simulator <span class="meta">hotkeys 1–4, T for traffic</span></summary>
+          <summary>Client Voice Simulator <span class="meta">hotkeys 1–4, T for traffic, V for Client View</span></summary>
           <div class="row">
-            <button type="button" data-beat="1">1 · Goal (Punjabi)</button>
-            <button type="button" data-beat="2">2 · “FD hi theek hai”</button>
-            <button type="button" data-beat="3">3 · PMS ₹50L</button>
-            <button type="button" data-beat="4">4 · SIP ₹2,500 read-back</button>
-            <button type="button" id="traffic-btn" aria-pressed="false">T · Ludhiana traffic</button>
+            <button type="button" data-beat="1">[1] Goal (8L / 5yr Punjabi)</button>
+            <button type="button" data-beat="2">[2] Objection (FD hi theek hai)</button>
+            <button type="button" data-beat="3">[3] Escalation (50L PMS)</button>
+            <button type="button" data-beat="4">[4] Confirm (SIP 2500)</button>
+            <button type="button" id="traffic-btn" aria-pressed="false">[T] Ludhiana Traffic Bed</button>
           </div>
           <form id="cue-form" class="row">
             <label class="grow">Type a client line
@@ -233,6 +264,35 @@
       </div>
     </section>
   </main>
+  <div id="client-view-overlay" class="cv-overlay" role="dialog" aria-modal="true" aria-labelledby="cv-title" hidden>
+    <div class="cv-sheet">
+      <p class="cv-kicker">Your family's plan · step by step</p>
+      <h2 id="cv-title" class="cv-title"></h2>
+      <p id="cv-local" class="cv-local"></p>
+      <p id="cv-sub" class="cv-sub"></p>
+      <ol id="cv-visual" class="bars cv-visual"></ol>
+      <p id="cv-disclaimer" class="cv-disclaimer"></p>
+      <div class="cv-nav">
+        <button id="cv-prev" class="ghost" type="button">Prev</button>
+        <span id="cv-count" class="meta" aria-live="polite"></span>
+        <button id="cv-next" class="ghost" type="button">Next</button>
+        <button id="cv-close" class="primary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="token-dialog" class="cv-overlay" role="dialog" aria-modal="true" aria-labelledby="token-title" hidden>
+    <form id="token-form" class="cv-sheet token-sheet">
+      <h2 id="token-title" class="cv-title">Demo reset token</h2>
+      <p class="meta">This server protects Reset Demo. The token is kept for this browser tab only.</p>
+      <label>Token <input id="token-input" type="password" autocomplete="off" maxlength="200" required></label>
+      <div class="cv-nav">
+        <button id="token-cancel" class="ghost" type="button">Cancel</button>
+        <button class="primary" type="submit">Reset</button>
+      </div>
+    </form>
+  </div>
+
   <footer class="foot">Synthetic demo data only · Mutual fund investments are subject to market risks · Distributor execution, not investment advice.</footer>
 </body>
 </html>

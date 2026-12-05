@@ -13,6 +13,7 @@ import time
 from typing import Any
 
 from backend.budget import GLOBAL_SPEND, ist_day
+from backend.canvas_session import CanvasState
 from backend.crm_store import CrmStore
 from backend.observability import METRICS, get_logger
 from backend.session import SessionRuntime
@@ -36,6 +37,7 @@ def snapshot(rt: SessionRuntime) -> dict[str, Any]:
         "last_sip": ctx.last_sip,
         "escalations": [e.get("task_id") for e in ctx.escalations],
         "budget": rt.budget.snapshot(),
+        "canvas": ctx.canvas.snapshot(),  # tokenised form: names are rehydrated on send
         "expires_at": time.time() + ctx.settings.resume_ttl_s,
     }
 
@@ -75,6 +77,7 @@ def restore(rt: SessionRuntime, state: dict[str, Any]) -> None:
     rt.phase = str(state.get("phase") or rt.phase)
     rt.resumption_handle = state.get("resumption_handle")
     rt.budget.restore(state.get("budget") or {})
+    ctx.canvas = CanvasState.restore(state.get("canvas"))
     rt.persisted_cost = rt.budget.cost_inr
 
 
