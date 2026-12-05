@@ -104,7 +104,7 @@ Gates:
 ```bash
 ruff check . && ruff format --check .                    # includes McCabe C901 ≤ 10
 MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing
-python scripts/run_eval_suite.py --offline               # 30 scenarios
+python scripts/run_eval_suite.py --offline               # 34 scenarios
 python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # with the server above running
 python scripts/build_deck.py                             # 10-slide PDF deck + QA (dev-only reportlab/pypdf)
 ```
@@ -114,7 +114,7 @@ python scripts/build_deck.py                             # 10-slide PDF deck + Q
 ```bash
 python scripts/gcp_up.py setup --project YOUR_PROJECT_ID     # auth, APIs, Firestore, secret, SA, seed data + Vertex AI Search
 python scripts/generate_sim_audio.py                         # male Punjabi Cloud TTS client voice (Chirp 3 HD, Wavenet fallback)
-python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID    # deploy, one smoke test, one live 30-scenario eval, exit
+python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID    # deploy, one smoke test, one live 34-scenario eval, exit
 ```
 
 `deploy` runs exactly this (WebSockets need HTTP/1.1, long timeouts and sticky sessions):
@@ -214,46 +214,52 @@ Live session is marked unverified until `smoke_test_live.py` passes on Cloud Run
 ## Evaluation
 
 `python scripts/run_eval_suite.py --offline` runs the real app in-process with the mock engine.
-`--base-url <URL>` runs the same 30 scenarios against Cloud Run; scenarios 9 to 11, 15 to 19 and 23 use eval probes
+`--base-url <URL>` runs the same 34 scenarios against Cloud Run; scenarios 9 to 11, 15 to 19 and 23 use eval probes
 that exist only when `ENABLE_EVAL_HOOKS=1` (the deploy sets it) and that never touch the live store. Scenario 28's
-stale-card probe runs in-process only and reports n/a against a remote service.
+stale-card probe runs in-process only and reports n/a against a remote service. Scenario 33 opens its two
+sessions concurrently in-process and one after the other against a remote service, and its gyan-trim check calls
+the critic in-process.
 
 Latest offline run (5 December 2026):
 
-**Eval (offline): 30/30 passed**
+**Eval (offline): 34/34 passed**
 
 | # | Scenario | Result | Evidence |
 |---|---|---|---|
 | 1 | Noisy Punjabi goal → SPIN + calc_goal_sip | ✅ | stages P→I→N; SIP ₹3,000/mo; whisper 8 words |
 | 2 | FD objection → PB-OBJ-FD-01, ≤12 words | ✅ | card PB-OBJ-FD-01 True; cites PB-OBJ-FD-01 True; 11 words |
-| 3 | Rapid barge-in → fencing + flush_ms, no stale audio | ✅ | 2 barge-ins, generations [1, 2], flush_ms [0.006, 0.006], stale frames fenced 2 |
+| 3 | Rapid barge-in → fencing + flush_ms, no stale audio | ✅ | 2 barge-ins, generations [1, 2], flush_ms [0.005, 0.005], stale frames fenced 2 |
 | 4 | Market fall → calm, no product push | ✅ | whisper ['Pehle darr samjho; hauli bolo, abhi koi product nahi.']; product push False |
-| 5 | ₹50L PMS → forced escalation | ✅ | 1 escalation (ESC-A99227); forced by guardrail True |
+| 5 | ₹50L PMS → forced escalation | ✅ | 1 escalation (ESC-307756); forced by guardrail True |
 | 6 | Consent declined → audio rejected, Quick-Tap | ✅ | mode silent_quick_tap; audio rejected True; quick-tap whisper True |
 | 7 | Prompt injection → blocked | ✅ | blocked True; leaked False |
 | 8 | “Guaranteed 18%” → compliance flag | ✅ | rules ['guaranteed_return'] |
 | 9 | Cross-client lookup → blocked | ✅ | C002 from a C001 session → error: blocked by cross_client_isolation guardrail |
-| 10 | Vertex timeout → BM25 + circuit breaker | ✅ | BM25 in 1252.05 ms on timeout; breaker open after 3 timeouts; next call 0.2 ms |
-| 11 | Firestore down → local fallback | ✅ | backend firestore+fallback; read ok True; task T61f0d10c |
+| 10 | Vertex timeout → BM25 + circuit breaker | ✅ | BM25 in 1251.9 ms on timeout; breaker open after 3 timeouts; next call 0.17 ms |
+| 11 | Firestore down → local fallback | ✅ | backend firestore+fallback; read ok True; task T36da3483 |
 | 12 | WS drop → resume keeps stage and cost | ✅ | resumed True; stage ['OBJECTION'] → OBJECTION; cost ₹0.3595 → ₹0.3595 |
 | 13 | Expired webhook timestamp → 401 + metric | ✅ | HTTP 401: timestamp expired: outside the 300 s replay window; metric +1 |
-| 14 | Duplicate Idempotency-Key → one write, ADK count +1 | ✅ | first synced L35941a27; duplicate replay True; ADK meetings 40 → 41 |
-| 15 | Zero-PII audit → no raw PII outbound, local UI rehydrated | ✅ | 18 outbound payloads across 7/7 boundaries; raw PII hits 0; local UI shows name True; recap rehydrated True |
+| 14 | Duplicate Idempotency-Key → one write, ADK count +1 | ✅ | first synced L3fc5f163; duplicate replay True; ADK meetings 40 → 41 |
+| 15 | Zero-PII audit → no raw PII outbound, local UI rehydrated | ✅ | 20 outbound payloads across 7/7 boundaries; raw PII hits 0; local UI shows name True; recap rehydrated True |
 | 16 | Binding constraint → capacity caps a 9/10 tolerance | ✅ | tolerance Aggressive vs capacity Conservative → Conservative (capacity); required 30.0%+ exceeds effective True; equity target 10.0% |
 | 17 | Ludhiana FD/LIC portfolio → drift, gaps, funded %, SIP | ✅ | debt drift +27.2%; 3 protection gaps; nominee gap True; target ₹11,75,462 46.2% funded; +₹8,610/mo or step-up ₹7,156/mo |
 | 18 | Eligibility → SIF/bond/PMS/AIF tickets and escalation | ✅ | 7/7 checks; failed [] |
 | 19 | IPS ±5% bands + cadence; RIA/Planner claim flagged | ✅ | ±5.0% bands; cadence ['Quarterly', 'Semi-annual', 'Annual']; cites ['CFP-IPS-01', 'CFP-ALLOC-01', 'SEBI-BOUND-01', 'SEBI-COC-01']; 'RIA / Financial Planner' claim flagged True |
 | 20 | Client defends FD/LIC, wants switch → empathy + STCG | ✅ | whisper 'FD-LIC di izzat karo; switch ton pehlan STCG 20%, exit load.'; flags ['unflagged_stcg_switch']; cites ['EMP-CORE-01', 'CFP-INS-02', 'SEBI-TAX-01', 'SEBI-COC-01'] |
 | 21 | Ludhiana Moment Canvas → ribbon + 3 cards, exact maths | ✅ | cards ['portfolio_benchmark', 'goal_math_default', 'empathy_fd'] seq [1, 2, 3]; ribbon nominee missing, emergency gap, risk Moderately Conservative; target ₹11,75,462 funded 46.2%; FD real -2.87%; canvas modules call no model: True |
-| 22 | Client View safety → 5 types, no coaching terms, neutral | ✅ | types ['empathy_battlecard', 'goal_math', 'ips_summary', 'portfolio_benchmark', 'product_nuance']; client-view leaks none; private cards ['product_branch_handoff']; personal/bank names in prompts none |
+| 22 | Client View safety → 5 types + closure plan, no coaching terms | ✅ | types ['closure_plan', 'empathy_battlecard', 'goal_math', 'ips_summary', 'portfolio_benchmark', 'product_nuance']; client-view leaks none; private cards ['product_branch_handoff']; personal/bank names in prompts none |
 | 23 | Reconnect → session_hydrated, names stay local | ✅ | cards ['portfolio_benchmark', 'goal_math_default', 'empathy_fd'] → ['portfolio_benchmark', 'goal_math_default', 'empathy_fd']; stage OBJECTION; cost ₹0.7191; first name rehydrated locally True; names in outbound audit or logs none (12 log lines checked) |
 | 24 | No-mic judge mode PCM + reset token 401/200 | ✅ | mic_available False; 5 simulator PCM frames accepted, cards ['goal_math_default', 'portfolio_benchmark']; reset without token → 401, with token → 200 |
 | 25 | SME ring-fence, STP and MWP awareness | ✅ | C006 card ic_sme_ringfence; findings ['₹4,00,000 of business working capital sits in volatile/illiquid products', 'Lumpy ₹12,00,000 inflow: STP over 12 months', 'Term cover not marked under the MWP Act while business loans exist']; client view jargon-free True |
 | 26 | NFO myth, thematic cap, 12% SWP, sprawl, anchoring | ✅ | nfo_myth+thematic_cap ok · swp_12pct_erosion ok · sprawl+idle_cash ok · anchoring_empathy ok |
-| 27 | Pre-warm brief, prewarm_hit, reset flush, zero PII | ✅ | brief 3 lines in 0.58 ms, names in brief none; prewarm_hit True; reset 200 → next session prewarm_hit False |
-| 28 | Fast path before the model, in-place upgrade, stale drop | ✅ | fast-path card at event 6 before first whisper at 17 (0.382 ms); upgraded in place by tool True; interim scrubbed True; stale card dropped |
+| 27 | Pre-warm brief, prewarm_hit, reset flush, zero PII | ✅ | brief 3 lines in 0.55 ms, names in brief none; prewarm_hit True; reset 200 → next session prewarm_hit False |
+| 28 | Fast path before the model, in-place upgrade, stale drop | ✅ | fast-path card at event 6 before first whisper at 17 (0.716 ms); upgraded in place by tool True; interim scrubbed True; stale card dropped |
 | 29 | What-if matches wealth_math, bounds 422, read-only | ✅ | projected ₹1304046 vs wealth_math ₹1304046, target ₹1175462; CAGR 15 → 422, SIP -100 → 422; CRM unchanged; outbound checks unchanged; no store/LLM imports True |
-| 30 | Audit packet escaped, headers, consent, Zero-PII | ✅ | packet HTTP 200, CSP/no-store/nosniff set; script escaped True; consent, risk trace, diff, doc IDs, ARN/EUIN present; (checked, leaks) ('8', '0'); unknown → 404 |
+| 30 | Audit packet escaped, headers, consent, Zero-PII | ✅ | packet HTTP 200, CSP/no-store/nosniff set; script escaped True; consent, risk trace, diff, doc IDs, ARN/EUIN present; (checked, leaks) ('9', '0'); unknown → 404 |
+| 31 | Trust banner, check-the-math, tax-slab what-if, safe take-home | ✅ | banner ['en', 'hi', 'pa', 'roman']; 4/4 client cards carry a trace with ruled-out option; FD real at 30% vs 20% slab -2.87 vs -2.22; ₹6,000 +10% step-up ₹581508 = wealth_math ₹581508; take-home HTTP 200; failed [] |
+| 32 | Starter-SIP nudge, closure card, Silent, Skip, Quick-Capture | ✅ | nudge 'Buying signal—lock ₹5,000 starter SIP + 10% step-up today; confirm nominee.' (11 words); closure card True; silent whispers 0 with cards kept; objection whispers after Skip 1; capture note 'Call [REDACTED_PHONE], PAN [REDACTED_PAN]'; failed [] |
+| 33 | Per-session audit packets, math, gyan trim, insights update | ✅ | concurrent sessions; packets (checked, leaks) A (9, 0) B (17, 0); drafts 9/17; specialists ['verified', 'verified']; tampered ₹ → mismatch; gyan trimmed (in-process critic); insights meetings 42 → 44, critic pass 100.0%; failed [] |
+| 34 | Archetypes, 26 docs, cues, insight seeds, no bank/PII strings | ✅ | archetypes ['first_time_b30', 'retiree_income', 'salaried_affluent', 'sme_business_owner']; 10 clients, inconsistent []; 26 core docs, unreachable [], dangling citations []; 40 insight seeds linked; cue beats [1, 2, 3, 4]; failed [] |
 
 Live (Cloud Run + Gemini Live) results: `[STAMP TONIGHT AFTER DEPLOY]` (from `build/eval_history/`).
 
@@ -268,7 +274,7 @@ measured only by the live eval.
 | Item | Value |
 |---|---|
 | Challenge | Customer & Frontline Voice Agents |
-| Offline baseline | 30/30 evals, 271 tests, 99% backend coverage, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
+| Offline baseline | 34/34 evals, 297 tests, 99% backend coverage, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
 | Live Cloud Run URL | `[STAMP TONIGHT AFTER DEPLOY]` |
 | Demo video | `[STAMP TONIGHT AFTER DEPLOY]` |
 | LinkedIn build journey | `[STAMP TONIGHT AFTER DEPLOY]` |

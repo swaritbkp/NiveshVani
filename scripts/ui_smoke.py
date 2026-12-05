@@ -13,6 +13,9 @@ Not a pixel render: it checks the contract the browser depends on.
 5. Practitioner surfaces: Walk-In Brief (+ live /api/session/prewarm), Latency Waterfall,
    Acoustic Presence Ring, What-If sliders (+ live /api/wealth/what-if), Export Audit
    Packet button, and a Latin-script title_roman on every client-safe card.
+6. Product surfaces (scripts/ui_product_checks.py): intensity toggle, agenda chips,
+   Quick-Capture chips, Check-the-Math drawer, tax-slab what-if, Take-Home export,
+   specialist badge and zero HTML sinks across the page, JS and service worker.
 
 Usage:
     MOCK_LIVE=true uvicorn backend.main:app --port 8000 &
@@ -31,6 +34,9 @@ from typing import Any
 
 import httpx
 import websockets
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ui_product_checks import product_contract
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
@@ -179,6 +185,7 @@ def main() -> int:
         html = http.get("/").text
         asset_problems = static_assets(http)
         practitioner = practitioner_contract(html, http)
+        product = product_contract(html, http)
     missing_ids = dom_contract(html)
     canvas = canvas_contract(html)
     demo = asyncio.run(scripted_demo(base))
@@ -197,6 +204,7 @@ def main() -> int:
         "title_roman_on_cards": demo["title_roman_ascii"],
         **canvas,
         **practitioner,
+        **product,
     }
     report = {"checks": checks, "demo": demo, "problems": asset_problems + missing_ids}
     print(json.dumps(report, indent=2, ensure_ascii=False))
