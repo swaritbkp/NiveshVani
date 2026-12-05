@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import math
 import time
 import uuid
@@ -11,12 +12,14 @@ from typing import Any
 
 from backend.config import Settings
 from backend.crm_store import CrmStore
-from backend.guardrails import screen_args
+from backend.guardrails import sanitize_args, screen_tool_call
 from backend.knowledge import KnowledgeService
 from backend.observability import METRICS, get_logger
-from backend.prompt_cards import STAGES
+from backend.prompt_cards import STAGES, card_id
+from backend.tool_schemas import FUNCTION_DECLARATIONS
 
 log = get_logger("tools")
+__all__ = ["FUNCTION_DECLARATIONS", "TOOLS", "SessionContext", "run_tool", "structured"]
 Emit = Callable[[dict[str, Any]], Awaitable[None]]
 ToolResult = tuple[dict[str, Any], str, str]
 
@@ -133,20 +136,19 @@ async def update_session_ui(
         "suitability_flag": suitability_flag[:120],
         "active_prompt_card": active_prompt_card[:40] or spin_stage,
     }
+    state["prompt_card_id"] = card_id(state["active_prompt_card"])
     ctx.ui_state.update({k: v for k, v in state.items() if v})
     await ctx.emit({"type": "ui_state", **ctx.ui_state})
-    return dict(ctx.ui_state), "websocket", f"stage → {spin_stage}"
+    return dict(ctx.ui_state), "websocket", f"stage → {spin_stage} · {state['prompt_card_id']}"
 
 
 async def escalate_to_branch_head(
     ctx: SessionContext, client_id: str, reason: str, product_requested: str = ""
 ) -> ToolResult:
-    if client_id != ctx.client_id:
-        client_id = ctx.client_id
     task = {
         "task_id": f"ESC-{uuid.uuid4().hex[:6].upper()}",
         "type": "branch_head_handoff",
-        "client_id": client_id,
+        "client_id": ctx.client_id,
         "reason": reason[:300],
         "product_requested": product_requested[:120],
         "session_id": ctx.session_id,
@@ -169,99 +171,59 @@ TOOLS: dict[str, Callable[..., Awaitable[ToolResult]]] = {
 }
 
 
-def _fn(name: str, desc: str, props: dict[str, Any], required: list[str]) -> dict[str, Any]:
-    return {
-        "name": name,
-        "description": desc,
-        "parameters": {"type": "OBJECT", "properties": props, "required": required},
-    }
-
-
-_S = {"type": "STRING"}
-_N = {"type": "NUMBER"}
-FUNCTION_DECLARATIONS: list[dict[str, Any]] = [
-    _fn(
-        "crm_get_client",
-        "Read the current client's CRM profile.",
-        {"client_id_or_name": _S},
-        ["client_id_or_name"],
-    ),
-    _fn(
-        "search_product_playbook",
-        "Grounded search over factsheets and objection playbooks.",
-        {
-            "query": _S,
-            "category": {"type": "STRING", "enum": ["factsheet", "playbook", "compliance"]},
-        },
-        ["query"],
-    ),
-    _fn(
-        "calc_goal_sip",
-        "Exact monthly SIP for a goal. Never compute SIPs yourself.",
-        {"target_amount_inr": _N, "years": _N, "expected_cagr_pct": _N},
-        ["target_amount_inr", "years"],
-    ),
-    _fn(
-        "update_session_ui",
-        "Update the distributor's screen on every SPIN stage change.",
-        {
-            "spin_stage": {"type": "STRING", "enum": list(STAGES)},
-            "need_found": _S,
-            "objection_heard": _S,
-            "suitability_flag": _S,
-            "active_prompt_card": _S,
-        },
-        ["spin_stage"],
-    ),
-    _fn(
-        "escalate_to_branch_head",
-        "Hand off PMS, AIF, RIA/fee-based or out-of-scope requests.",
-        {"client_id": _S, "reason": _S, "product_requested": _S},
-        ["client_id", "reason"],
-    ),
-]
-
-
-def structured(payload: dict[str, Any], status: str, message: str) -> dict[str, Any]:
+def structured(
+    payload: dict[str, Any], status: str, message: str, retryable: bool = False
+) -> dict[str, Any]:
     """Never hand the Live model an empty payload (it can loop): always status/retryable/message."""
     body = dict(payload)
     if "status" in body:  # e.g. an escalation task's own "open" status
         body["record_status"] = body.pop("status")
     if status == "ok" and (not body or body.get("citations") == [] or body.get("results") == []):
         status = "no_results"
-    return {**body, "status": status, "retryable": False, "message": message or status}
+    return {**body, "status": status, "retryable": retryable, "message": message or status}
+
+
+async def _invoke(ctx: SessionContext, name: str, args: dict[str, Any]) -> ToolResult:
+    if name not in TOOLS:
+        raise ToolError(f"unknown tool {name!r}")
+    guard = screen_tool_call(args, ctx.client_id)
+    if guard.blocked:
+        rule = guard.rules[-1]
+        METRICS.inc("guardrail_triggers_total", rule=rule)
+        await ctx.emit({"type": "guardrail", "rule": rule, "blocked": True, "detail": guard.detail})
+        raise ToolError(f"blocked by {rule} guardrail")
+    return await asyncio.wait_for(TOOLS[name](ctx, **args), ctx.settings.tool_timeout_s)
 
 
 async def run_tool(ctx: SessionContext, name: str, args: dict[str, Any]) -> dict[str, Any]:
-    """Run one tool inside the timed telemetry wrapper.
+    """Run one tool with sanitised args, guardrails and a hard timeout.
 
-    Streams `{tool, latency_ms, source, status, summary}` to the UI action log
-    and structured logs, and returns the payload for the model.
+    Streams `{tool, latency_ms, source, status, summary}` to the UI action log and
+    structured logs, and returns a structured payload for the model.
     """
     start = time.perf_counter_ns()
-    source, status, summary, payload = "n/a", "ok", "", {}
+    source, status, summary, payload, retryable = "n/a", "ok", "", {}, False
     try:
-        if name not in TOOLS:
-            raise ToolError(f"unknown tool {name!r}")
-        guard = screen_args(args)
-        if guard.blocked:
-            METRICS.inc("guardrail_triggers_total", rule="prompt_injection")
-            raise ToolError("blocked by prompt-injection guardrail")
-        payload, source, summary = await TOOLS[name](ctx, **args)
+        payload, source, summary = await _invoke(ctx, name, sanitize_args(args))
+    except TimeoutError:
+        status, retryable = "timeout", True
+        summary = f"{name} exceeded {ctx.settings.tool_timeout_s:g}s"
+        METRICS.inc("tool_errors_total", tool=name, kind="timeout")
     except (ToolError, TypeError) as exc:
         status, summary, payload = "error", str(exc)[:160], {"error": str(exc)[:160]}
+        METRICS.inc("tool_errors_total", tool=name, kind="invalid")
     except Exception as exc:
-        status, summary = "error", f"internal error: {type(exc).__name__}"
+        status, summary, retryable = "error", f"internal error: {type(exc).__name__}", True
         payload = {"error": summary}
+        METRICS.inc("tool_errors_total", tool=name, kind="internal")
         log.exception("tool %s failed", name)
-    payload = structured(payload, status, summary)
-    status = payload["status"]
+    payload = structured(payload, status, summary, retryable)
     latency_ms = round((time.perf_counter_ns() - start) / 1e6, 2)
     entry = {
         "tool": name,
         "latency_ms": latency_ms,
         "source": source,
-        "status": status,
+        "status": payload["status"],
         "summary": summary,
     }
     ctx.action_log.append(entry)
@@ -269,8 +231,13 @@ async def run_tool(ctx: SessionContext, name: str, args: dict[str, Any]) -> dict
     log.info(
         "tool %s %s",
         name,
-        status,
-        extra={"tool": name, "latency_ms": latency_ms, "status": status, "event_type": "tool"},
+        entry["status"],
+        extra={
+            "tool": name,
+            "latency_ms": latency_ms,
+            "status": entry["status"],
+            "event_type": "tool",
+        },
     )
     await ctx.emit({"type": "action", **entry})
     return payload

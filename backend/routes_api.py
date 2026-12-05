@@ -1,0 +1,117 @@
+"""JSON API used by the PWA: config, clients, post-meeting draft/approve, escalation,
+Branch Insights (ADK), demo reset and the eval-only Vertex timeout probe."""
+
+from __future__ import annotations
+
+import asyncio
+import time
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request
+
+from backend import post_meeting as pm
+from backend.branch_insights_adk import answer_question
+from backend.config import Settings
+from backend.knowledge import KnowledgeService
+from backend.mock_crm_webhook import deliver
+from backend.schemas import ApproveRequest, EscalateRequest, InsightsRequest, PostMeetingRequest
+
+router = APIRouter(prefix="/api")
+
+
+def _settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+@router.get("/config")
+async def ui_config(request: Request) -> dict[str, Any]:
+    s = _settings(request)
+    return {
+        "mock_live": s.mock_live,
+        "max_session_seconds": s.max_session_seconds,
+        "max_session_cost_inr": s.max_session_cost_inr,
+        "languages": ["pa", "hi-en"],
+        "live_model": "mock-live" if s.mock_live else s.live_model,
+        "vad": {
+            "tuned": s.live_enable_vad_tuning,
+            "start": s.vad_start_sensitivity,
+            "end": s.vad_end_sensitivity,
+            "silence_ms": s.vad_silence_duration_ms,
+        },
+        "guardrails": ["prompt_injection", "sebi_mfd_boundary", "cross_client", "dpdp_consent"],
+        "distributor": {"arn": s.distributor_arn, "euin": s.distributor_euin},
+    }
+
+
+@router.get("/clients")
+async def clients(request: Request) -> list[dict[str, str]]:
+    rows = await request.app.state.store.list_clients()
+    keys = ("client_id", "display_name", "city", "preferred_language")
+    return [{k: c[k] for k in keys} for c in rows]
+
+
+@router.post("/post-meeting")
+async def post_meeting(req: PostMeetingRequest, request: Request) -> dict[str, Any]:
+    s, state = _settings(request), request.app.state
+    highlights = await pm.llm_highlights(req, s)
+    try:
+        return await pm.build_draft(req, state.store, state.knowledge, s, highlights)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.post("/post-meeting/approve")
+async def approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
+    draft = pm.DRAFTS.get(req.draft_id)
+    if draft is None:
+        raise HTTPException(404, "draft not found or expired")
+    key = req.idempotency_key or f"approve-{req.draft_id}"
+    payload = pm.webhook_payload(draft, req.approved_by)
+    ack = await deliver(_settings(request), payload, key, request.app.state.http_client_factory)
+    return {"draft_id": req.draft_id, "idempotency_key": key, **ack}
+
+
+@router.post("/escalate")
+async def escalate(req: EscalateRequest, request: Request) -> dict[str, Any]:
+    task_id = await request.app.state.store.add_task(
+        {
+            "type": "branch_head_handoff",
+            "client_id": req.client_id,
+            "reason": req.reason,
+            "product_requested": req.product_requested,
+            "status": "open",
+            "created_at": time.time(),
+        }
+    )
+    return {"status": "escalated", "task_id": task_id}
+
+
+@router.post("/branch-insights")
+async def branch_insights(req: InsightsRequest, request: Request) -> dict[str, Any]:
+    state = request.app.state
+    return await answer_question(req.question, state.store, state.knowledge, _settings(request))
+
+
+@router.post("/demo/reset")
+async def demo_reset(request: Request) -> dict[str, str]:
+    """Clear demo writes (meetings, tasks, idempotency keys, drafts); seed data stays."""
+    s = _settings(request)
+    if s.demo_reset_token and request.headers.get("x-demo-token") != s.demo_reset_token:
+        raise HTTPException(403, "demo reset token required")
+    await request.app.state.store.reset()
+    pm.DRAFTS.clear()
+    return {"status": "reset"}
+
+
+@router.get("/eval/vertex-timeout-probe")
+async def vertex_timeout_probe(request: Request, q: str = "FD hi theek hai") -> dict[str, Any]:
+    """Eval hook: a Vertex call that never answers, to prove the BM25 fallback SLA."""
+    s = _settings(request)
+    if not s.enable_eval_hooks:
+        raise HTTPException(404, "not found")
+
+    async def slow(_: str, __: int) -> list[dict[str, Any]]:
+        await asyncio.sleep(10)
+        return []
+
+    return await KnowledgeService(s, slow).search(q[:200], "playbook")

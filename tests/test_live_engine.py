@@ -127,6 +127,7 @@ async def test_engine_lifecycle_and_messages(runtime) -> None:  # type: ignore[n
     await engine.handle_message(NS(server_content=content2))
     whispers = [w["text"] for w in ws.of("whisper")]
     assert whispers[-1] == "FD ton vadh return dasso."
+    await rt.drain_audio()
     assert ws.audio == [b"\x01\x02"]
     assert ws.of("usage")[-1]["tokens_in"] == 100
     assert ws.of("go_away")
@@ -185,7 +186,7 @@ async def test_context_updates_switch_off(runtime, monkeypatch: pytest.MonkeyPat
     engine.session = session
     await engine.on_stage("OBJECTION")
     kind, kw = session.sent[-1]
-    assert kind == "content" and "[COACH CARD]" in kw["turns"].parts[0].text
+    assert kind == "content" and "[COACH CARD " in kw["turns"].parts[0].text
 
 
 async def test_read_loop_reports_drop(runtime) -> None:  # type: ignore[no-untyped-def]

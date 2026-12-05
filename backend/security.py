@@ -7,13 +7,15 @@ import hmac
 import ipaddress
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from urllib.parse import urlparse
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from backend.budget import GLOBAL_SPEND, IST, SessionBudget, ist_day
 from backend.config import Settings
-from backend.observability import METRICS
+
+__all__ = ["GLOBAL_SPEND", "IST", "SessionBudget", "ist_day"]
 
 PERMISSIONS_POLICY = (
     "microphone=(self), camera=(), geolocation=(), payment=(), usb=(), "
@@ -91,7 +93,8 @@ class TokenBucketLimiter:
             bucket = self._buckets.get(key)
             if bucket is None:
                 if len(self._buckets) >= self.max_keys:
-                    self._buckets.clear()
+                    # Evict the least recently created key, never everyone's buckets.
+                    self._buckets.pop(next(iter(self._buckets)))
                 bucket = self._buckets[key] = _Bucket(self.burst, now)
             bucket.tokens = min(self.burst, bucket.tokens + (now - bucket.updated) * self.rate)
             bucket.updated = now
@@ -133,15 +136,28 @@ def sign_payload(secret: str, timestamp: str, body: bytes) -> str:
     return "sha256=" + mac.hexdigest()
 
 
+MAX_FUTURE_SKEW_S = 5
+
+
+def timestamp_problem(timestamp: str, tolerance_s: int = 300, now: float | None = None) -> str:
+    """Replay window check: '' when fresh, else 'malformed', 'expired' or 'future'."""
+    try:
+        sent = int(timestamp)
+    except (TypeError, ValueError):
+        return "malformed"
+    age = (time.time() if now is None else now) - sent
+    if age > tolerance_s:
+        return "expired"
+    if age < -MAX_FUTURE_SKEW_S:
+        return "future"
+    return ""
+
+
 def verify_signature(
     secret: str, timestamp: str, body: bytes, signature: str, tolerance_s: int = 300
 ) -> bool:
-    """Constant-time signature check with a replay window."""
-    try:
-        age = abs(time.time() - int(timestamp))
-    except (TypeError, ValueError):
-        return False
-    if age > tolerance_s:
+    """Constant-time HMAC check inside the replay window (future-dated stamps rejected)."""
+    if timestamp_problem(timestamp, tolerance_s):
         return False
     return hmac.compare_digest(sign_payload(secret, timestamp, body), signature or "")
 
@@ -166,60 +182,3 @@ def validate_webhook_target(url: str, settings: Settings) -> str:
     if (ip.is_private or ip.is_link_local or ip.is_reserved) and host not in local_names:
         raise ValueError("private network targets are blocked")
     return url
-
-
-@dataclass
-class SessionBudget:
-    """Hard cap on one Live session's wall time and estimated INR spend."""
-
-    settings: Settings
-    started: float = field(default_factory=time.monotonic)
-    tokens_in: int = 0
-    tokens_out: int = 0
-    cost_inr: float = 0.0
-
-    def add_usage(self, tokens_in: int, tokens_out: int) -> float:
-        """Record usage and return the incremental cost in INR."""
-        delta = (
-            tokens_in * self.settings.price_in_per_mtok_inr
-            + tokens_out * self.settings.price_out_per_mtok_inr
-        ) / 1_000_000
-        self.tokens_in += tokens_in
-        self.tokens_out += tokens_out
-        self.cost_inr += delta
-        GLOBAL_SPEND.add(delta)
-        METRICS.inc("tokens_total", tokens_in, direction="in")
-        METRICS.inc("tokens_total", tokens_out, direction="out")
-        METRICS.inc("estimated_cost_inr_total", delta)
-        return delta
-
-    @property
-    def elapsed_s(self) -> float:
-        return time.monotonic() - self.started
-
-    def exceeded(self) -> str | None:
-        """Name of the limit that was hit, or None."""
-        if self.elapsed_s >= self.settings.max_session_seconds:
-            return "max_session_seconds"
-        if self.cost_inr >= self.settings.max_session_cost_inr:
-            return "max_session_cost_inr"
-        if GLOBAL_SPEND.total >= self.settings.max_global_cost_inr:
-            return "max_global_cost_inr"
-        return None
-
-
-class _GlobalSpend:
-    def __init__(self) -> None:
-        self.total = 0.0
-        self._lock = threading.Lock()
-
-    def add(self, amount: float) -> None:
-        with self._lock:
-            self.total += amount
-
-    def reset(self) -> None:
-        with self._lock:
-            self.total = 0.0
-
-
-GLOBAL_SPEND = _GlobalSpend()

@@ -57,7 +57,10 @@ class OfflineDriver:
                 ws.send_bytes(m) if isinstance(m, bytes) else ws.send_json(m)
             ws.send_json({"type": "end"})
             while True:
-                ev = ws.receive_json()
+                msg = ws.receive()
+                if msg.get("text") is None:  # coach audio frames are binary: not events
+                    continue
+                ev = json.loads(msg["text"])
                 events.append(ev)
                 if ev["type"] == "session_end":
                     return events

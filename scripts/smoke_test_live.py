@@ -12,7 +12,7 @@ Checks, in order, and prints one JSON report:
 
 Usage:
     MOCK_LIVE=0 GOOGLE_CLOUD_PROJECT=my-proj python scripts/smoke_test_live.py [--audio]
-    MOCK_LIVE=0 USE_VERTEXAI=false GEMINI_API_KEY=... GEMINI_LIVE_MODEL=gemini-4-live \
+    MOCK_LIVE=0 USE_VERTEXAI=false GEMINI_API_KEY=... GEMINI_LIVE_MODEL=gemini-3.8-live \
         python scripts/smoke_test_live.py        # Gemini Developer API latency benchmark
 """
 
@@ -40,8 +40,108 @@ from backend.knowledge import KnowledgeService, vertex_remote  # noqa: E402
 from backend.live_config import make_client, open_live_session, optional_flags  # noqa: E402
 from backend.live_engine import PCM_MIME  # noqa: E402
 from backend.mock_live import BEATS  # noqa: E402
+from backend.prompt_cards import phase_instruction  # noqa: E402
 
 BEAT1_WAV = ROOT / "frontend" / "sim" / "beat1_goal_punjabi.wav"
+
+
+class LiveProbe:
+    """One real Live turn with the app's exact config; collects what the server sends."""
+
+    def __init__(self, session: Any) -> None:
+        self.session = session
+        self.start = time.perf_counter()
+        self.out_text: list[str] = []
+        self.in_text: list[str] = []
+        self.tools: list[str] = []
+        self.events: dict[str, int] = {}
+        self.usage: dict[str, Any] = {}
+        self.first_output_ms: float | None = None
+        self.audio_bytes = 0
+
+    def _count(self, key: str) -> None:
+        self.events[key] = self.events.get(key, 0) + 1
+
+    def _first_output(self) -> None:
+        if self.first_output_ms is None:
+            self.first_output_ms = round((time.perf_counter() - self.start) * 1000, 1)
+
+    async def send_turn(self, use_audio: bool) -> None:
+        self.start = time.perf_counter()
+        if not (use_audio and BEAT1_WAV.exists()):
+            turn = types.Content(role="user", parts=[types.Part(text=BEATS[1])])
+            await self.session.send_client_content(turns=[turn], turn_complete=True)
+            return
+        with wave.open(str(BEAT1_WAV)) as w:
+            pcm = w.readframes(w.getnframes())
+        for i in range(0, len(pcm), 3200):  # 100 ms chunks, real-time pacing
+            await self.session.send_realtime_input(
+                audio=types.Blob(data=pcm[i : i + 3200], mime_type=PCM_MIME)
+            )
+            await asyncio.sleep(0.1)
+        await self.session.send_realtime_input(audio_stream_end=True)
+
+    async def read(self) -> None:
+        """Consume server messages until the turn completes."""
+        async for msg in self.session.receive():
+            for key in ("voice_activity", "tool_call", "go_away"):
+                if getattr(msg, key, None) is not None:
+                    self._count(key)
+            if msg.tool_call:
+                await self._answer_tools(msg.tool_call.function_calls or [])
+            if msg.usage_metadata:
+                self.usage = {
+                    "prompt_tokens": msg.usage_metadata.prompt_token_count,
+                    "response_tokens": msg.usage_metadata.response_token_count,
+                }
+            if msg.server_content and self._content(msg.server_content):
+                return
+
+    async def _answer_tools(self, calls: list[Any]) -> None:
+        self.tools.extend(c.name for c in calls)
+        body = {"status": "ok", "retryable": False, "message": "smoke", "scheduling": "WHEN_IDLE"}
+        await self.session.send_tool_response(
+            function_responses=[
+                types.FunctionResponse(id=c.id, name=c.name, response=body) for c in calls
+            ]
+        )
+
+    def _content(self, sc: Any) -> bool:
+        for key in ("interim_input_transcription", "interaction_status", "interrupted"):
+            if getattr(sc, key, None):
+                self._count(key)
+        if sc.input_transcription and sc.input_transcription.text:
+            self.in_text.append(sc.input_transcription.text)
+        if sc.output_transcription and sc.output_transcription.text:
+            self._first_output()
+            self.out_text.append(sc.output_transcription.text)
+        for part in (sc.model_turn.parts if sc.model_turn else None) or []:
+            if part.inline_data and part.inline_data.data:
+                self.audio_bytes += len(part.inline_data.data)
+                self._first_output()
+        return bool(sc.turn_complete)
+
+    async def context_update(self) -> str:
+        """Try the (undocumented) mid-session system-instruction update the app uses."""
+        updater = getattr(self.session, "send_context_update", None)
+        if not callable(updater):
+            return "not_in_sdk"
+        try:
+            await updater(system_instruction=phase_instruction("OBJECTION_COACHING", "pa"))
+        except Exception as exc:
+            return f"rejected: {type(exc).__name__}: {str(exc)[:120]}"
+        return "accepted"
+
+    def report(self) -> dict[str, Any]:
+        return {
+            "first_output_ms": self.first_output_ms,
+            "output_transcript": "".join(self.out_text)[:400],
+            "input_transcript": "".join(self.in_text)[:400],
+            "tool_calls": self.tools,
+            "audio_bytes": self.audio_bytes,
+            "server_events": self.events,
+            "usage": self.usage,
+        }
 
 
 async def live_check(settings: Any, use_audio: bool, timeout_s: float) -> dict[str, Any]:
@@ -52,86 +152,24 @@ async def live_check(settings: Any, use_audio: bool, timeout_s: float) -> dict[s
         "voice": settings.live_voice,
         "requested_flags": optional_flags(settings),
     }
-    out_text, in_text, tools = [], [], []
-    events: dict[str, int] = {}
-    first_output_ms = None
-    audio_bytes = 0
     cm, session, fallback = await open_live_session(client, settings, "pa")
     report.update(connected=True, config_fallback=fallback)
     requested = report["requested_flags"]
     report["flags_active"] = {} if fallback else {k: v for k, v in requested.items() if v}
+    probe = LiveProbe(session)
     try:
-        start = time.perf_counter()
-        if use_audio and BEAT1_WAV.exists():
-            with wave.open(str(BEAT1_WAV)) as w:
-                pcm = w.readframes(w.getnframes())
-            for i in range(0, len(pcm), 3200):  # 100 ms chunks, real-time pacing
-                await session.send_realtime_input(
-                    audio=types.Blob(data=pcm[i : i + 3200], mime_type=PCM_MIME)
-                )
-                await asyncio.sleep(0.1)
-            await session.send_realtime_input(audio_stream_end=True)
-        else:
-            turn = types.Content(role="user", parts=[types.Part(text=BEATS[1])])
-            await session.send_client_content(turns=[turn], turn_complete=True)
-
-        async def read() -> None:
-            nonlocal first_output_ms, audio_bytes
-            async for msg in session.receive():
-                for key in ("voice_activity", "tool_call", "go_away"):
-                    if getattr(msg, key, None) is not None:
-                        events[key] = events.get(key, 0) + 1
-                if msg.tool_call:
-                    calls = msg.tool_call.function_calls or []
-                    tools.extend(c.name for c in calls)
-                    await session.send_tool_response(
-                        function_responses=[
-                            types.FunctionResponse(id=c.id, name=c.name, response={"ok": True})
-                            for c in calls
-                        ]
-                    )
-                sc = msg.server_content
-                if msg.usage_metadata:
-                    report["usage"] = {
-                        "prompt_tokens": msg.usage_metadata.prompt_token_count,
-                        "response_tokens": msg.usage_metadata.response_token_count,
-                    }
-                if not sc:
-                    continue
-                for key in ("interim_input_transcription", "interaction_status", "interrupted"):
-                    if getattr(sc, key, None):
-                        events[key] = events.get(key, 0) + 1
-                if sc.input_transcription and sc.input_transcription.text:
-                    in_text.append(sc.input_transcription.text)
-                if sc.output_transcription and sc.output_transcription.text:
-                    if first_output_ms is None:
-                        first_output_ms = round((time.perf_counter() - start) * 1000, 1)
-                    out_text.append(sc.output_transcription.text)
-                for part in (sc.model_turn.parts if sc.model_turn else None) or []:
-                    if part.inline_data and part.inline_data.data:
-                        audio_bytes += len(part.inline_data.data)
-                        if first_output_ms is None:
-                            first_output_ms = round((time.perf_counter() - start) * 1000, 1)
-                if sc.turn_complete:
-                    return
-
+        await probe.send_turn(use_audio)
         try:
-            await asyncio.wait_for(read(), timeout=timeout_s)
+            await asyncio.wait_for(probe.read(), timeout=timeout_s)
             report["turn_complete"] = True
         except TimeoutError:
             report["turn_complete"] = False
+        if settings.live_enable_context_updates:
+            report["context_update"] = await probe.context_update()
     finally:
         with contextlib.suppress(Exception):
             await cm.__aexit__(None, None, None)
-    report.update(
-        first_output_ms=first_output_ms,
-        output_transcript="".join(out_text)[:400],
-        input_transcript="".join(in_text)[:400],
-        tool_calls=tools,
-        audio_bytes=audio_bytes,
-        server_events=events,
-    )
-    return report
+    return {**report, **probe.report()}
 
 
 async def text_check(settings: Any) -> dict[str, Any]:

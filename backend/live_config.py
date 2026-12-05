@@ -61,6 +61,7 @@ def speech_config(settings: Settings, minimal: bool = False) -> types.SpeechConf
     voice = types.VoiceConfig(
         prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=settings.live_voice)
     )
+    # Native-audio Live models reject language_code; it is sent only when explicitly set.
     if not minimal and settings.live_language and has_field(types.SpeechConfig, "language_code"):
         return types.SpeechConfig(voice_config=voice, language_code=settings.live_language)
     return types.SpeechConfig(voice_config=voice)
@@ -202,12 +203,11 @@ def tool_scheduling(name: str, result: dict[str, Any]) -> str:
 def function_response(
     settings: Settings, call_id: str | None, name: str, result: dict[str, Any]
 ) -> types.FunctionResponse:
-    """Tool response keeping the {status, retryable, message, ...} contract."""
-    if non_blocking_enabled(settings) and has_field(types.FunctionResponse, "scheduling"):
-        return types.FunctionResponse(
-            id=call_id,
-            name=name,
-            response=result,
-            scheduling=tool_scheduling(name, result),  # type: ignore[arg-type]
-        )
+    """Tool response keeping the {status, retryable, message, ...} contract.
+
+    For NON_BLOCKING tools the Live API reads `scheduling` from inside the `response`
+    object (SILENT / WHEN_IDLE / INTERRUPT), not from a separate field.
+    """
+    if non_blocking_enabled(settings):
+        result = {**result, "scheduling": tool_scheduling(name, result)}
     return types.FunctionResponse(id=call_id, name=name, response=result)

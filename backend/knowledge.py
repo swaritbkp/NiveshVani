@@ -6,7 +6,7 @@ import asyncio
 import math
 import re
 import time
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -116,25 +116,44 @@ def best_snippet(doc: Doc, query: str, width: int = 240) -> str:
 
 
 class CircuitBreaker:
-    """Opens after `threshold` consecutive failures; half-opens after `cooldown_s`."""
+    """Time-windowed breaker: opens after `threshold` failures within `window_s`.
 
-    def __init__(self, threshold: int = 3, cooldown_s: float = 30.0) -> None:
-        self.threshold, self.cooldown_s = threshold, cooldown_s
-        self.failures = 0
+    While open, calls skip Vertex AI Search entirely (BM25 answers in milliseconds);
+    after `cooldown_s` it half-opens and lets one trial call through.
+    """
+
+    def __init__(
+        self, threshold: int = 3, cooldown_s: float = 30.0, window_s: float = 60.0
+    ) -> None:
+        self.threshold, self.cooldown_s, self.window_s = threshold, cooldown_s, window_s
+        self._failures: deque[float] = deque()
         self.opened_at: float | None = None
 
     @property
+    def failures(self) -> int:
+        self._expire(time.monotonic())
+        return len(self._failures)
+
+    def _expire(self, now: float) -> None:
+        while self._failures and now - self._failures[0] > self.window_s:
+            self._failures.popleft()
+
+    @property
     def is_open(self) -> bool:
-        # After the cooldown the breaker half-opens and allows one trial call.
         return self.opened_at is not None and time.monotonic() - self.opened_at < self.cooldown_s
 
     def record(self, ok: bool) -> None:
+        now = time.monotonic()
         if ok:
-            self.failures, self.opened_at = 0, None
+            self._failures.clear()
+            self.opened_at = None
             return
-        self.failures += 1
-        if self.failures >= self.threshold:
-            self.opened_at = time.monotonic()
+        self._failures.append(now)
+        self._expire(now)
+        if len(self._failures) >= self.threshold:
+            if self.opened_at is None or now - self.opened_at >= self.cooldown_s:
+                METRICS.inc("circuit_breaker_open_total", dependency="vertex_ai_search")
+            self.opened_at = now
 
 
 def vertex_remote(settings: Settings) -> RemoteSearch | None:

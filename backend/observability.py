@@ -15,6 +15,9 @@ from backend.guardrails import scrub_pii
 
 request_id_var: ContextVar[str] = ContextVar("request_id", default="")
 session_id_var: ContextVar[str] = ContextVar("session_id", default="")
+trace_id_var: ContextVar[str] = ContextVar("trace_id", default="")
+turn_id_var: ContextVar[str] = ContextVar("turn_id", default="")
+LATENCY_SERIES = ("whisper_ttft_ms", "tool_latency_ms", "barge_in_flush_ms")
 
 _SEVERITY = {
     logging.DEBUG: "DEBUG",
@@ -34,6 +37,8 @@ _EXTRA_KEYS = (
     "phase",
     "error",
     "stripped",
+    "direction",
+    "reason",
 )
 
 
@@ -46,8 +51,10 @@ class JsonFormatter(logging.Formatter):
             "message": scrub_pii(record.getMessage()),
             "time": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(record.created)) + "Z",
             "logger": record.name,
+            "trace_id": trace_id_var.get(),
             "request_id": request_id_var.get(),
             "session_id": session_id_var.get(),
+            "turn_id": turn_id_var.get(),
         }
         for key in _EXTRA_KEYS:
             if hasattr(record, key):
@@ -150,8 +157,7 @@ class Metrics:
         return {
             "counters": counters,
             "gauges": gauges,
-            "whisper_ttft_ms": self.summary("whisper_ttft_ms"),
-            "tool_latency_ms": self.summary("tool_latency_ms"),
+            **{name: self.summary(name) for name in LATENCY_SERIES},
         }
 
     def as_prometheus(self) -> str:
@@ -162,7 +168,7 @@ class Metrics:
             for name, series in sorted(self.counters.items()):
                 lines.append(f"# TYPE nivesh_{name} counter")
                 lines += [f"nivesh_{name}{_label_str(k)} {v}" for k, v in series.items()]
-        for name in ("whisper_ttft_ms", "tool_latency_ms"):
+        for name in LATENCY_SERIES:
             lines.append(f"# TYPE nivesh_{name} summary")
             for key, values in list(self.samples.get(name, {}).items()):
                 vals = list(values)

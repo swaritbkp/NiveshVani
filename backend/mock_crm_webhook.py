@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 import time
 import uuid
 from collections.abc import Callable
@@ -16,7 +17,12 @@ from pydantic import ValidationError
 from backend.config import Settings
 from backend.observability import METRICS, get_logger
 from backend.schemas import WebhookPayload
-from backend.security import sign_payload, validate_webhook_target, verify_signature
+from backend.security import (
+    sign_payload,
+    timestamp_problem,
+    validate_webhook_target,
+    verify_signature,
+)
 
 log = get_logger("crm_webhook")
 router = APIRouter()
@@ -66,9 +72,16 @@ async def deliver(
                         raise HTTPException(502, f"CRM webhook rejected: {resp.status_code}")
                     return {**resp.json(), "webhook_latency_ms": latency, "attempts": attempt + 1}
                 last_error = f"HTTP {resp.status_code}"
-            if attempt < max_retries:
-                await asyncio.sleep(backoff_s * 2**attempt)
+            if attempt < max_retries:  # bounded exponential backoff with full jitter
+                METRICS.inc("webhook_retries_total")
+                await asyncio.sleep(random.uniform(0, backoff_s * 2**attempt))  # noqa: S311
     METRICS.inc("webhook_failures_total")
+    log.error(
+        "dead letter: CRM webhook failed after %d attempts (%s)",
+        max_retries + 1,
+        last_error,
+        extra={"event_type": "dead_letter", "error": last_error, "status": idempotency_key[:16]},
+    )
     raise HTTPException(502, f"CRM webhook failed after retries: {last_error}")
 
 
@@ -84,6 +97,10 @@ async def receive_webhook(
     body = await request.body()
     if len(body) > 32_768:
         raise HTTPException(413, "payload too large")
+    stale = timestamp_problem(x_niveshvaani_timestamp)
+    if stale:
+        METRICS.inc("webhook_replay_rejected_total", reason=stale)
+        raise HTTPException(401, f"timestamp {stale}: outside the 300 s replay window")
     if not verify_signature(
         settings.webhook_secret, x_niveshvaani_timestamp, body, x_niveshvaani_signature
     ):
@@ -97,7 +114,7 @@ async def receive_webhook(
         raise HTTPException(422, "invalid payload") from exc
     store = request.app.state.store
     async with _idem_lock:
-        previous = await store.get_idempotent(idempotency_key)
+        previous = await store.get_idempotent(idempotency_key, settings.idempotency_ttl_s)
         if previous is not None:
             METRICS.inc("webhook_idempotent_replays_total")
             return {**previous, "idempotent_replay": True}

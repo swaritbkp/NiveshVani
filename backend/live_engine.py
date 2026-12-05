@@ -23,7 +23,7 @@ from backend.live_config import (
     make_client,
     open_live_session,
 )
-from backend.observability import get_logger
+from backend.observability import METRICS, get_logger
 from backend.prompt_cards import phase_instruction, stage_card
 from backend.session import SessionRuntime
 from backend.tools import run_tool
@@ -95,20 +95,33 @@ class GeminiLiveEngine:
         )
 
     async def on_stage(self, stage: str) -> None:
-        """Macro phase change: one context update. Within a phase: append a stage card."""
+        """Macro phase change: one context update. Within a phase: append a stage card.
+
+        `send_context_update` is not in the public Live API docs (it exists in SDK 3.7),
+        so any failure falls back to the documented `send_client_content`.
+        """
         language = self.rt.ctx.language
         phase = self.rt.advance_phase(stage)
-        settings = self.rt.ctx.settings
-        updater = getattr(self.session, "send_context_update", None)
-        if phase and settings.live_enable_context_updates and callable(updater):
-            await updater(system_instruction=phase_instruction(phase, language))
-            log.info("context_update", extra={"event_type": "context_update", "phase": phase})
-            await self.rt.emit({"type": "context_update", "phase": phase})
+        if phase and await self._context_update(phase, language):
             return
         await self.session.send_client_content(
             turns=types.Content(role="user", parts=[types.Part(text=stage_card(stage, language))]),
             turn_complete=False,
         )
+
+    async def _context_update(self, phase: str, language: str) -> bool:
+        updater = getattr(self.session, "send_context_update", None)
+        if not (self.rt.ctx.settings.live_enable_context_updates and callable(updater)):
+            return False
+        try:
+            await updater(system_instruction=phase_instruction(phase, language))
+        except Exception as exc:
+            METRICS.inc("context_update_fallback_total")
+            log.warning("context update rejected (%s); using client content", type(exc).__name__)
+            return False
+        log.info("context_update", extra={"event_type": "context_update", "phase": phase})
+        await self.rt.emit({"type": "context_update", "phase": phase})
+        return True
 
     async def close(self) -> None:
         if self._reader is not None:
@@ -166,6 +179,18 @@ class GeminiLiveEngine:
         status = _enum_name(getattr(content, "interaction_status", None))
         if status in {"IN_PROGRESS", "IDLE", "REQUIRES_ACTION"}:
             await self.rt.emit({"type": "interaction_status", "status": status})
+        await self._transcripts(content)
+        turn = getattr(content, "model_turn", None)
+        for part in getattr(turn, "parts", None) or []:  # never assume one part per event
+            blob = getattr(part, "inline_data", None)
+            if blob is not None and blob.data:
+                await self.rt.send_audio(blob.data)
+        if getattr(content, "turn_complete", False):
+            self._turn_started_ns = None
+            self._first_output_seen = False
+            self._turn_text = ""
+
+    async def _transcripts(self, content: Any) -> None:
         interim = getattr(content, "interim_input_transcription", None)
         if interim is not None and getattr(interim, "text", None):
             await self.rt.emit({"type": "interim_input_transcription", "text": interim.text})
@@ -176,21 +201,17 @@ class GeminiLiveEngine:
                 await self.rt.screen_client_text(heard.text)
         spoken = getattr(content, "output_transcription", None)
         if spoken is not None and spoken.text:
-            ttft = None
-            if not self._first_output_seen and self._turn_started_ns is not None:
-                ttft = round((time.perf_counter_ns() - self._turn_started_ns) / 1e6, 2)
-                self._first_output_seen = True
-            self._turn_text += spoken.text
-            await self.rt.whisper(self._turn_text, "explicit_cue", ttft)
-        turn = getattr(content, "model_turn", None)
-        for part in getattr(turn, "parts", None) or []:  # never assume one part per event
-            blob = getattr(part, "inline_data", None)
-            if blob is not None and blob.data:
-                await self.rt.send_audio(blob.data)
-        if getattr(content, "turn_complete", False):
-            self._turn_started_ns = None
-            self._first_output_seen = False
-            self._turn_text = ""
+            await self.rt.whisper(self._accumulate(spoken.text), "explicit_cue", self._ttft())
+
+    def _accumulate(self, text: str) -> str:
+        self._turn_text += text
+        return self._turn_text
+
+    def _ttft(self) -> float | None:
+        if self._first_output_seen or self._turn_started_ns is None:
+            return None
+        self._first_output_seen = True
+        return round((time.perf_counter_ns() - self._turn_started_ns) / 1e6, 2)
 
     async def _handle_tool_call(self, calls: list[Any]) -> None:
         settings = self.rt.ctx.settings

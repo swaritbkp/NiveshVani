@@ -31,6 +31,7 @@ _YEARS = re.compile(r"(\d{1,2})\s*(saal|sal|years?|yrs?)", re.I)
 _GOAL = re.compile(r"padhai|education|shaadi|wedding|retire|ghar|house", re.I)
 
 TOKENS_PER_BEAT = (850, 140)
+_COACH_FRAME = bytes(960)  # 20 ms of 24 kHz PCM16 silence: exercises the audio path, inaudible
 
 
 class MockLiveEngine:
@@ -72,7 +73,10 @@ class MockLiveEngine:
         """Handle a client utterance (simulator beat or typed cue)."""
         started = time.perf_counter_ns()
         if self.rt.coach_speaking:
+            interrupted = self.rt.generation
             await self.rt.barge_in(started)
+            # A late frame from the interrupted turn (the real race): fenced, never played.
+            await self.rt.send_audio(_COACH_FRAME, interrupted)
         utterance = BEATS.get(beat or 0, text)
         emit = self.rt.emit
         await emit({"type": "speech_state", "state": "SPEECH"})
@@ -86,7 +90,10 @@ class MockLiveEngine:
             return
         await emit({"type": "interaction_status", "status": "IN_PROGRESS"})
         async with self.lock:
+            generation = self.rt.generation
             await self._respond(utterance, started)
+            for _ in range(3):
+                await self.rt.send_audio(_COACH_FRAME, generation)
             await self.rt.record_usage(*TOKENS_PER_BEAT)
         await self._sync_phase()
         await emit({"type": "interaction_status", "status": "IDLE"})
@@ -182,15 +189,16 @@ class MockLiveEngine:
                 "active_prompt_card": "ESCALATE",
             },
         )
-        await run_tool(
-            ctx,
-            "escalate_to_branch_head",
-            {
-                "client_id": ctx.client_id,
-                "reason": "Client asked for PMS (₹50L ticket).",
-                "product_requested": "PMS",
-            },
-        )
+        if not ctx.escalations:  # the forced-escalation guardrail usually got there first
+            await run_tool(
+                ctx,
+                "escalate_to_branch_head",
+                {
+                    "client_id": ctx.client_id,
+                    "reason": "Client asked for PMS (₹50L ticket).",
+                    "product_requested": "PMS",
+                },
+            )
         await self.rt.whisper(
             "PMS branch head nu saunpo; sada scope sirf mutual fund.",
             "suitability_mismatch",

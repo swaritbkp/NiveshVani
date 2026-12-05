@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from backend.mock_live import BEATS
-from tests.conftest import ORIGIN, build_app, make_settings
+from tests.conftest import ORIGIN, build_app, make_settings, next_event
 
 
 def run(
@@ -21,7 +21,7 @@ def run(
             ws.send_bytes(m) if isinstance(m, bytes) else ws.send_json(m)
         ws.send_json({"type": "end"})
         while True:
-            ev = ws.receive_json()
+            ev = next_event(ws)
             events.append(ev)
             if ev["type"] == "session_end":
                 return events
@@ -110,7 +110,7 @@ def test_rejected_connections(client: TestClient, query: str, headers: dict[str,
         pytest.raises(WebSocketDisconnect) as exc,
         client.websocket_connect(f"/ws/live?{query}", headers=headers) as ws,
     ):
-        ws.receive_json()
+        next_event(ws)
     assert exc.value.code == 1008
 
 
@@ -118,13 +118,13 @@ def test_frame_caps(client: TestClient) -> None:
     with client.websocket_connect(
         "/ws/live?client_id=C001&lang=pa&consent=granted", headers=ORIGIN
     ) as ws:
-        assert ws.receive_json()["type"] in {"engine", "session"}
+        assert next_event(ws)["type"] in {"engine", "session"}
         ws.send_text("{" + " " * 5000 + "}")
         ws.send_bytes(b"\x00" * 70_000)
         codes = []
         with pytest.raises(WebSocketDisconnect) as exc:  # noqa: PT012 - drain until close
             while True:
-                ev = ws.receive_json()
+                ev = next_event(ws)
                 if ev["type"] == "error":
                     codes.append(ev["code"])
     assert codes == ["frame_too_large", "frame_too_large"]
@@ -140,7 +140,7 @@ def test_ws_rate_limit(monkeypatch: pytest.MonkeyPatch) -> None:
             pytest.raises(WebSocketDisconnect) as exc,
             c.websocket_connect("/ws/live?client_id=C001&lang=pa", headers=ORIGIN) as ws,
         ):
-            ws.receive_json()
+            next_event(ws)
     assert exc.value.code == 1013
 
 
@@ -155,7 +155,7 @@ def test_budget_watchdog_ends_session(monkeypatch: pytest.MonkeyPatch) -> None:
         ws.send_json({"type": "sim_beat", "beat": 1})
         reasons = []
         while True:
-            ev = ws.receive_json()
+            ev = next_event(ws)
             if ev["type"] == "session_end":
                 reasons.append(ev["reason"])
                 break

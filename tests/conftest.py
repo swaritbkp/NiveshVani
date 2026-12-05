@@ -119,3 +119,15 @@ def runtime(ctx: SessionContext) -> tuple[SessionRuntime, FakeWS]:
     ws = FakeWS()
     rt = SessionRuntime(ws, ctx, SessionBudget(ctx.settings), consent=True)  # type: ignore[arg-type]
     return rt, ws
+
+
+def next_event(ws: Any) -> dict[str, Any]:
+    """Next JSON event from a TestClient WebSocket, skipping binary coach-audio frames."""
+    while True:
+        message = ws.receive()
+        if message.get("type") == "websocket.close":
+            ws._raise_on_close(message)
+        if message.get("text") is not None:
+            import json
+
+            return json.loads(message["text"])

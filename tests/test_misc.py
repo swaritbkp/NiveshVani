@@ -52,6 +52,7 @@ async def test_runtime_after_close_and_send_failures(runtime) -> None:  # type: 
     rt.closed = False
     ws.send_bytes = broken
     await rt.send_audio(b"\x00")
+    await rt.drain_audio()
     assert rt.closed
 
 

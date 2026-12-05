@@ -65,7 +65,7 @@ class Settings:
     use_vertexai: bool = True
     gemini_api_key: str = field(default="", repr=False)
     thinking_level: str = ""
-    live_language: str = "en-IN"
+    live_language: str = ""  # native-audio Live models reject speech_config.language_code
     live_enable_vad_tuning: bool = True
     vad_start_sensitivity: str = "LOW"
     vad_end_sensitivity: str = "LOW"
@@ -81,6 +81,14 @@ class Settings:
     max_session_seconds: int = 720
     max_session_cost_inr: float = 60.0
     max_global_cost_inr: float = 4000.0
+    max_daily_cost_inr: float = 1500.0
+    tool_timeout_s: float = 2.5
+    audio_in_queue_max: int = 64
+    audio_out_queue_max: int = 256
+    resume_ttl_s: int = 7200
+    idempotency_ttl_s: int = 86400
+    distributor_arn: str = "ARN-000000 (synthetic demo)"
+    distributor_euin: str = "E000000 (synthetic demo)"
     price_in_per_mtok_inr: float = 255.0
     price_out_per_mtok_inr: float = 1020.0
     allowed_origins: tuple[str, ...] = field(default_factory=tuple)
@@ -126,7 +134,7 @@ class Settings:
             problems.append("GEMINI_API_KEY is required when USE_VERTEXAI=false")
         if not self.mock_live and len(self.webhook_secret) < 16:
             problems.append("WEBHOOK_SECRET must be at least 16 characters when MOCK_LIVE=0")
-        if self.max_session_seconds <= 0 or self.max_session_cost_inr <= 0:
+        if min(self.max_session_seconds, self.max_session_cost_inr, self.max_daily_cost_inr) <= 0:
             problems.append("session budget limits must be positive")
         if urlparse(self.self_base_url).scheme not in {"http", "https"}:
             problems.append("SELF_BASE_URL must be an http(s) URL")
@@ -151,7 +159,7 @@ def get_settings() -> Settings:
         use_vertexai=_bool("USE_VERTEXAI", True),
         gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
         thinking_level=_optional("GEMINI_THINKING_LEVEL", "").upper(),
-        live_language=_optional("GEMINI_LIVE_LANGUAGE", "en-IN", alias="LIVE_LANGUAGE_CODE"),
+        live_language=_optional("GEMINI_LIVE_LANGUAGE", "", alias="LIVE_LANGUAGE_CODE"),
         live_enable_vad_tuning=_bool("LIVE_ENABLE_VAD_TUNING", True),
         vad_start_sensitivity=os.getenv("VAD_START_SENSITIVITY", "LOW").strip().upper(),
         vad_end_sensitivity=os.getenv("VAD_END_SENSITIVITY", "LOW").strip().upper(),
@@ -166,6 +174,14 @@ def get_settings() -> Settings:
         max_session_seconds=_int("MAX_SESSION_SECONDS", 720),
         max_session_cost_inr=_float("MAX_SESSION_COST_INR", 60.0),
         max_global_cost_inr=_float("MAX_GLOBAL_COST_INR", 4000.0),
+        max_daily_cost_inr=_float("MAX_DAILY_COST_INR", 1500.0),
+        tool_timeout_s=_float("TOOL_TIMEOUT_S", 2.5),
+        audio_in_queue_max=_int("AUDIO_IN_QUEUE_MAX", 64),
+        audio_out_queue_max=_int("AUDIO_OUT_QUEUE_MAX", 256),
+        resume_ttl_s=_int("RESUME_TTL_S", 7200),
+        idempotency_ttl_s=_int("IDEMPOTENCY_TTL_S", 86400),
+        distributor_arn=os.getenv("DISTRIBUTOR_ARN", "ARN-000000 (synthetic demo)"),
+        distributor_euin=os.getenv("DISTRIBUTOR_EUIN", "E000000 (synthetic demo)"),
         price_in_per_mtok_inr=_float("PRICE_IN_PER_MTOK_INR", 255.0),
         price_out_per_mtok_inr=_float("PRICE_OUT_PER_MTOK_INR", 1020.0),
         allowed_origins=_csv("ALLOWED_ORIGINS", "http://localhost:8080,http://127.0.0.1:8080"),

@@ -154,13 +154,13 @@ def test_live_env_forwarded_to_cloud_run(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("USE_VERTEXAI", "false")
     env = gcp.live_env()
     assert env["USE_VERTEXAI"] == "true" and "GEMINI_API_KEY" not in env
-    assert env["GEMINI_LIVE_LANGUAGE"] == "en-IN" and env["VAD_SILENCE_DURATION_MS"] == "800"
+    assert env["GEMINI_LIVE_LANGUAGE"] == "off" and env["VAD_SILENCE_DURATION_MS"] == "800"
     assert "GEMINI_THINKING_LEVEL" not in env  # empty = omitted
     monkeypatch.setenv("GEMINI_LIVE_LANGUAGE", "")
-    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "MINIMAL")
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "LOW")
     monkeypatch.setenv("LIVE_ENABLE_VAD_TUNING", "0")
     env = gcp.live_env()
-    assert env["GEMINI_LIVE_LANGUAGE"] == "off" and env["GEMINI_THINKING_LEVEL"] == "MINIMAL"
+    assert env["GEMINI_LIVE_LANGUAGE"] == "off" and env["GEMINI_THINKING_LEVEL"] == "LOW"
     assert env["LIVE_ENABLE_VAD_TUNING"] == "0"
     monkeypatch.delenv("GEMINI_LIVE_LANGUAGE")
     monkeypatch.setenv("LIVE_LANGUAGE_CODE", "hi-IN")

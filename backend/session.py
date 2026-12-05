@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import time
 from typing import Any, Protocol
 
 from fastapi import WebSocket
 from starlette.websockets import WebSocketState
 
-from backend.guardrails import compliance_screen, detect_injection
-from backend.observability import METRICS, get_logger
+from backend.audio_pipeline import DropOldestQueue
+from backend.guardrails import compliance_screen, detect_injection, needs_escalation
+from backend.observability import METRICS, get_logger, turn_id_var
 from backend.prompt_cards import enforce_whisper, macro_phase, should_whisper
 from backend.security import SessionBudget
-from backend.tools import SessionContext
+from backend.tools import SessionContext, run_tool
 
 log = get_logger("session")
 
@@ -44,7 +46,13 @@ class SessionRuntime:
         self.closed = False
         self.speaking_until = 0.0
         self.phase = "DISCOVERY_SPIN"
+        self.generation = 0
+        self.persisted_cost = 0.0
         self._send_lock = asyncio.Lock()
+        self._outbound: DropOldestQueue[tuple[int, bytes]] = DropOldestQueue(
+            ctx.settings.audio_out_queue_max, "out"
+        )
+        self._sender: asyncio.Task[None] | None = None
         ctx.emit = self.emit
 
     async def emit(self, event: dict[str, Any]) -> None:
@@ -57,14 +65,57 @@ class SessionRuntime:
             except (RuntimeError, ConnectionError):
                 self.closed = True
 
-    async def send_audio(self, pcm: bytes) -> None:
-        if self.closed or self.ws.application_state != WebSocketState.CONNECTED:
+    async def send_audio(self, pcm: bytes, generation: int | None = None) -> None:
+        """Queue coach audio for the browser, fenced by turn generation.
+
+        Audio stamped with an older generation (a turn the client already interrupted)
+        is dropped here and never reaches the speaker.
+        """
+        gen = self.generation if generation is None else generation
+        if self.closed:
+            return
+        if gen < self.generation:
+            METRICS.inc("audio_frames_dropped_total", direction="out", reason="stale_generation")
+            return
+        self._outbound.put((gen, pcm))
+        if self._sender is None or self._sender.done():
+            self._sender = asyncio.create_task(self._send_loop())
+
+    async def _send_loop(self) -> None:
+        while not self.closed:
+            gen, pcm = await self._outbound.get()
+            try:
+                await self._send_frame(gen, pcm)
+            finally:
+                self._outbound.task_done()
+
+    async def _send_frame(self, gen: int, pcm: bytes) -> None:
+        if self.ws.application_state != WebSocketState.CONNECTED:
             return
         async with self._send_lock:
+            if gen != self.generation:  # checked under the lock: no stale frame after a flush
+                METRICS.inc(
+                    "audio_frames_dropped_total", direction="out", reason="stale_generation"
+                )
+                return
             try:
                 await self.ws.send_bytes(pcm)
             except (RuntimeError, ConnectionError):
                 self.closed = True
+
+    async def drain_audio(self, timeout_s: float = 2.0) -> None:
+        """Wait until queued coach audio is sent or dropped (tests, graceful close)."""
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(self._outbound.join(), timeout_s)
+
+    async def aclose(self) -> None:
+        """Stop the outbound sender (idempotent)."""
+        self.closed = True
+        self._outbound.clear()
+        if self._sender is not None:
+            self._sender.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await self._sender
 
     async def transcript(self, speaker: str, text: str, final: bool = True) -> None:
         if final and text.strip():
@@ -95,11 +146,32 @@ class SessionRuntime:
         return True
 
     async def barge_in(self, started_ns: int) -> None:
-        """Tell the browser to flush queued coach audio immediately."""
+        """Client spoke over the coach: fence the old turn, flush queued audio, tell the browser.
+
+        `latency_ms` is detection latency (turn start → interrupt); `flush_ms` is how long the
+        server took to invalidate and drop the stale turn's audio.
+        """
+        flush_start = time.perf_counter_ns()
+        self.generation += 1
+        turn_id_var.set(str(self.generation))
+        dropped = self._outbound.clear()
+        if dropped:
+            METRICS.inc("audio_frames_dropped_total", dropped, direction="out", reason="barge_in")
         self.speaking_until = 0.0
+        flush_ms = round((time.perf_counter_ns() - flush_start) / 1e6, 3)
         latency = round((time.perf_counter_ns() - started_ns) / 1e6, 2)
         METRICS.inc("barge_in_total")
-        await self.emit({"type": "barge_in", "latency_ms": latency})
+        METRICS.observe("barge_in_flush_ms", flush_ms)
+        log.info("barge_in", extra={"event_type": "barge_in", "latency_ms": flush_ms})
+        await self.emit(
+            {
+                "type": "barge_in",
+                "latency_ms": latency,
+                "flush_ms": flush_ms,
+                "generation": self.generation,
+                "frames_dropped": dropped,
+            }
+        )
 
     def advance_phase(self, stage: str) -> str | None:
         """Return the new macro phase when `stage` crosses one, else None (no-op)."""
@@ -152,4 +224,25 @@ class SessionRuntime:
             await self.whisper(
                 "Guaranteed return mat bolo; risk saaf dasso.", "suitability_mismatch"
             )
+        await self.enforce_scope(text)
         return True
+
+    async def enforce_scope(self, text: str) -> None:
+        """Force a branch-head hand-off for PMS/AIF/RIA or ₹50L+ discretionary asks.
+
+        The model is told to escalate; this server-side rule makes sure it happens even
+        when the model does not call the tool.
+        """
+        if not needs_escalation(text) or self.ctx.escalations:
+            return
+        METRICS.inc("guardrail_triggers_total", rule="forced_escalation")
+        await run_tool(
+            self.ctx,
+            "escalate_to_branch_head",
+            {
+                "client_id": self.ctx.client_id,
+                "reason": "Outside MFD scope (PMS/AIF/RIA or ₹50L+ ticket): forced by guardrail.",
+                "product_requested": "PMS/AIF/RIA",
+            },
+        )
+        await self.emit({"type": "guardrail", "rule": "forced_escalation", "blocked": False})

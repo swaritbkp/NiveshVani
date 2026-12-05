@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from types import SimpleNamespace as NS
 from typing import Any
@@ -22,7 +21,7 @@ from backend.live_config import (
     tool_scheduling,
 )
 from backend.live_engine import GeminiLiveEngine
-from tests.conftest import build_app, make_settings
+from tests.conftest import build_app, make_settings, next_event
 from tests.test_live_engine import FakeConnect, FakeSession
 
 
@@ -54,7 +53,7 @@ def test_validate_requires_key_for_gemini_api(monkeypatch: pytest.MonkeyPatch) -
 
 def test_full_config_defaults(settings) -> None:  # type: ignore[no-untyped-def]
     cfg = build_live_config(settings, "pa")
-    assert cfg.speech_config.language_code == "en-IN"
+    assert cfg.speech_config.language_code is None  # native audio rejects language_code
     vad = cfg.realtime_input_config.automatic_activity_detection
     assert vad.start_of_speech_sensitivity == types.StartSensitivity.START_SENSITIVITY_LOW
     assert vad.end_of_speech_sensitivity == types.EndSensitivity.END_SENSITIVITY_LOW
@@ -190,6 +189,7 @@ async def test_server_events_forwarded(runtime) -> None:  # type: ignore[no-unty
     assert [e["state"] for e in ws.of("speech_state")] == ["SPEECH", "NON_SPEECH"]
     assert ws.of("interim_input_transcription")[0]["text"] == "FD hi"
     assert [e["status"] for e in ws.of("interaction_status")] == ["IN_PROGRESS", "IDLE"]
+    await rt.drain_audio()
     assert ws.of("barge_in") and ws.audio == [b"\x01", b"\x02\x03"]
 
 
@@ -204,8 +204,8 @@ async def test_non_blocking_tool_responses(runtime) -> None:  # type: ignore[no-
     ]
     await engine.handle_message(NS(server_content=None, tool_call=NS(function_calls=calls)))
     sip, esc = session.sent[-1][1]["function_responses"]
-    assert sip.scheduling == types.FunctionResponseScheduling.WHEN_IDLE
-    assert esc.scheduling == types.FunctionResponseScheduling.INTERRUPT
+    assert sip.response["scheduling"] == "WHEN_IDLE"  # inside the response dict, per the docs
+    assert esc.response["scheduling"] == "INTERRUPT"
     for r in (sip, esc):
         assert r.response["status"] == "ok" and r.response["retryable"] is False
         assert r.response["message"]
@@ -232,7 +232,7 @@ def test_mock_session_emits_live_events(settings) -> None:  # type: ignore[no-un
             ws.send_json({"type": "sim_beat", "beat": beat})
         ws.send_json({"type": "end"})
         while True:
-            ev = json.loads(ws.receive_text())
+            ev = next_event(ws)
             events.append(ev)
             if ev["type"] == "session_end":
                 break

@@ -17,7 +17,7 @@ def test_system_instruction_is_lean_and_localised() -> None:
 def test_stage_cards_and_next_stage() -> None:
     for stage in pc.STAGES:
         card = pc.stage_card(stage, "pa", context="Gurpreet, education goal")
-        assert card.startswith("[COACH CARD]") and "Context:" in card
+        assert card.startswith("[COACH CARD ") and "Context:" in card
     with pytest.raises(ValueError, match="stage"):
         pc.stage_card("X", "pa")
     assert pc.next_stage("S") == "P"

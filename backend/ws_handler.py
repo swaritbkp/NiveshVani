@@ -1,34 +1,32 @@
-"""`/ws/live`: origin check, rate limit, DPDP consent gate, budget watchdog, frame caps."""
+"""`/ws/live`: origin check, rate limit, DPDP consent gate, budget watchdog, frame caps,
+bounded inbound audio queue and server-side session resumption."""
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
-import json
 import uuid
 from collections.abc import Callable
 from typing import Any
 
 from fastapi import WebSocket, WebSocketDisconnect
-from pydantic import ValidationError
 
+from backend import resumption
+from backend.audio_pipeline import DropOldestQueue, forward_inbound
 from backend.config import Settings
 from backend.guardrails import consent_allows_audio
-from backend.observability import METRICS, get_logger, session_id_var
-from backend.prompt_cards import LANGUAGES, quick_tap
+from backend.observability import METRICS, get_logger, session_id_var, turn_id_var
+from backend.prompt_cards import LANGUAGES
 from backend.security import SessionBudget, client_ip, origin_allowed
 from backend.session import Engine, SessionRuntime
-from backend.tools import SessionContext, run_tool
+from backend.tools import SessionContext
+from backend.ws_control import QUICK_STAGE, control
+
+__all__ = ["ACTIVE", "QUICK_STAGE", "close_all", "default_engine_factory", "live_endpoint"]
 
 log = get_logger("ws")
 ACTIVE: set[SessionRuntime] = set()
 EngineFactory = Callable[[SessionRuntime, str | None], Engine]
-QUICK_STAGE = {
-    "OBJECTION_FD": "OBJECTION",
-    "OBJECTION_MARKET_FALL": "OBJECTION",
-    "OBJECTION_LOCK_IN": "OBJECTION",
-    "OBJECTION_FEES": "OBJECTION",
-}
 
 
 def default_engine_factory(settings: Settings) -> EngineFactory:
@@ -45,16 +43,37 @@ def default_engine_factory(settings: Settings) -> EngineFactory:
 
 
 async def close_all(reason: str = "server_shutdown") -> int:
-    """Close every active session cleanly (used by the SIGTERM lifespan handler)."""
+    """SIGTERM path: persist each session for resumption, log its summary, close with 1001."""
     sessions = list(ACTIVE)
     for rt in sessions:
         with contextlib.suppress(Exception):
+            await resumption.save(rt.ctx.store, rt)
+            await resumption.record_spend(rt.ctx.store, rt)
+            log.info(
+                "session summary %s",
+                rt.ctx.session_id,
+                extra={"event_type": "session_summary", "reason": reason, **_summary(rt)},
+            )
             await rt.emit(
-                {"type": "session_end", "reason": reason, "resumption_handle": rt.resumption_handle}
+                {
+                    "type": "session_end",
+                    "reason": reason,
+                    "session_id": rt.ctx.session_id,
+                    "resumption_handle": rt.resumption_handle,
+                }
             )
             await rt.ws.close(code=1001)
         rt.closed = True
     return len(sessions)
+
+
+def _summary(rt: SessionRuntime) -> dict[str, Any]:
+    snap = rt.budget.snapshot()
+    return {
+        "status": rt.ctx.ui_state.get("spin_stage", "S"),
+        "latency_ms": round(snap["elapsed_s"] * 1000),
+        "tool": f"{len(rt.ctx.action_log)} tool calls; cost INR {snap['cost_inr']:.4f}",
+    }
 
 
 async def _watchdog(rt: SessionRuntime, interval: float = 1.0) -> None:
@@ -70,32 +89,35 @@ async def _watchdog(rt: SessionRuntime, interval: float = 1.0) -> None:
         await asyncio.sleep(interval)
 
 
-async def live_endpoint(ws: WebSocket) -> None:
-    """Main WebSocket handler; `ws.app.state` carries settings, store, knowledge, limiter."""
+async def _admit(ws: WebSocket) -> tuple[str, str, bool] | None:
+    """Origin, rate-limit and parameter checks before accept; None means closed."""
     state = ws.app.state
-    settings: Settings = state.settings
     headers = {k.lower(): v for k, v in ws.headers.items()}
-    if not origin_allowed(headers.get("origin"), settings, headers.get("host")):
+    if not origin_allowed(headers.get("origin"), state.settings, headers.get("host")):
         METRICS.inc("ws_rejected_total", reason="origin")
         await ws.close(code=1008)
-        return
+        return None
     if not state.ws_limiter.allow(client_ip(headers, ws.client.host if ws.client else None)):
         METRICS.inc("ws_rejected_total", reason="rate_limit")
         await ws.close(code=1013)
-        return
+        return None
     params = ws.query_params
-    client_id = params.get("client_id", "C001")
-    language = params.get("lang", "pa")
-    consent = consent_allows_audio(params.get("consent") == "granted")
-    if language not in LANGUAGES or not (len(client_id) == 4 and client_id.startswith("C")):
+    client_id, language = params.get("client_id", "C001"), params.get("lang", "pa")
+    valid = language in LANGUAGES and len(client_id) == 4 and client_id.startswith("C")
+    if not valid or await state.store.get_client(client_id) is None:
+        METRICS.inc("ws_rejected_total", reason="bad_params")
         await ws.close(code=1008)
-        return
-    if await state.store.get_client(client_id) is None:
-        await ws.close(code=1008)
-        return
-    await ws.accept()
-    session_id = uuid.uuid4().hex[:12]
+        return None
+    return client_id, language, consent_allows_audio(params.get("consent") == "granted")
+
+
+async def _runtime(ws: WebSocket, client_id: str, language: str, consent: bool) -> SessionRuntime:
+    """Build the session runtime, restoring a saved session when `resume_session` matches."""
+    state, settings = ws.app.state, ws.app.state.settings
+    saved = await resumption.load(state.store, ws.query_params.get("resume_session", ""), client_id)
+    session_id = saved["session_id"] if saved else uuid.uuid4().hex[:12]
     session_id_var.set(session_id)
+    turn_id_var.set("0")
     ctx = SessionContext(
         session_id=session_id,
         client_id=client_id,
@@ -105,44 +127,83 @@ async def live_endpoint(ws: WebSocket) -> None:
         settings=settings,
     )
     rt = SessionRuntime(ws, ctx, SessionBudget(settings), consent)
+    if saved:
+        resumption.restore(rt, saved)
+    rt.resumption_handle = rt.resumption_handle or ws.query_params.get("resume") or None
+    await resumption.seed_spend(state.store)
+    return rt
+
+
+async def live_endpoint(ws: WebSocket) -> None:
+    """Main WebSocket handler; `ws.app.state` carries settings, store, knowledge, limiter."""
+    admitted = await _admit(ws)
+    if admitted is None:
+        return
+    await ws.accept()
+    state, settings = ws.app.state, ws.app.state.settings
+    rt = await _runtime(ws, *admitted)
     ACTIVE.add(rt)
     METRICS.gauge_add("active_ws_sessions", 1)
     METRICS.inc("total_sessions")
     engine: Engine | None = None
-    watchdog = asyncio.create_task(_watchdog(rt))
+    tasks = [asyncio.create_task(_watchdog(rt))]
+    inbound: DropOldestQueue[bytes] = DropOldestQueue(settings.audio_in_queue_max, "in")
     try:
-        mode = "live" if consent else "silent_quick_tap"
-        if consent:
-            engine = state.engine_factory(rt, params.get("resume") or None)
+        if rt.consent:
+            engine = state.engine_factory(rt, rt.resumption_handle)
             await engine.start()
-        await rt.emit(
-            {
-                "type": "session",
-                "session_id": session_id,
-                "mode": mode,
-                "engine": engine.name if engine else "none",
-                "client_id": client_id,
-                "max_session_seconds": settings.max_session_seconds,
-                "max_session_cost_inr": settings.max_session_cost_inr,
-            }
-        )
-        await _pump(ws, rt, engine, settings)
+            tasks.append(asyncio.create_task(forward_inbound(inbound, engine.on_audio)))
+        await rt.emit(_session_event(rt, engine))
+        await _pump(ws, rt, engine, inbound, settings)
     except WebSocketDisconnect:
         pass
     except Exception:
         log.exception("ws session failed")
         await rt.emit({"type": "error", "code": "internal_error"})
     finally:
-        rt.closed = True
-        watchdog.cancel()
-        if engine is not None:
-            with contextlib.suppress(Exception):
-                await engine.close()
+        await _finish(rt, engine, tasks)
+
+
+def _session_event(rt: SessionRuntime, engine: Engine | None) -> dict[str, Any]:
+    s = rt.ctx.settings
+    return {
+        "type": "session",
+        "session_id": rt.ctx.session_id,
+        "mode": "live" if engine else "silent_quick_tap",
+        "engine": engine.name if engine else "none",
+        "client_id": rt.ctx.client_id,
+        "resumed": rt.persisted_cost > 0 or rt.ctx.ui_state.get("spin_stage", "S") != "S",
+        "spin_stage": rt.ctx.ui_state.get("spin_stage", "S"),
+        "cost_inr_session": round(rt.budget.cost_inr, 4),
+        "max_session_seconds": s.max_session_seconds,
+        "max_session_cost_inr": s.max_session_cost_inr,
+    }
+
+
+async def _finish(
+    rt: SessionRuntime, engine: Engine | None, tasks: list[asyncio.Task[None]]
+) -> None:
+    for task in tasks:
+        task.cancel()
+    if engine is not None:
+        with contextlib.suppress(Exception):
+            await engine.close()
+    if rt in ACTIVE:
+        await resumption.save(rt.ctx.store, rt)
+        await resumption.record_spend(rt.ctx.store, rt)
+        log.info("session summary", extra={"event_type": "session_summary", **_summary(rt)})
         ACTIVE.discard(rt)
         METRICS.gauge_add("active_ws_sessions", -1)
+    await rt.aclose()
 
 
-async def _pump(ws: WebSocket, rt: SessionRuntime, engine: Engine | None, s: Settings) -> None:
+async def _pump(
+    ws: WebSocket,
+    rt: SessionRuntime,
+    engine: Engine | None,
+    inbound: DropOldestQueue[bytes],
+    s: Settings,
+) -> None:
     while not rt.closed:
         frame = await ws.receive()
         if frame["type"] == "websocket.disconnect":
@@ -150,66 +211,37 @@ async def _pump(ws: WebSocket, rt: SessionRuntime, engine: Engine | None, s: Set
         data: bytes | None = frame.get("bytes")
         text: str | None = frame.get("text")
         if data is not None:
-            if len(data) > s.ws_max_frame_bytes:
-                METRICS.inc("guardrail_triggers_total", rule="frame_too_large")
-                await rt.emit({"type": "error", "code": "frame_too_large"})
-                await ws.close(code=1009)
-                rt.closed = True
-                return
-            if not rt.consent or engine is None:
-                METRICS.inc("guardrail_triggers_total", rule="dpdp_consent_required")
-                await rt.emit(
-                    {
-                        "type": "error",
-                        "code": "consent_required",
-                        "detail": "Audio rejected: client consent not granted.",
-                    }
-                )
-                continue
-            await engine.on_audio(data)
+            await _audio_frame(ws, rt, engine, inbound, data, s)
         elif text is not None:
             if len(text) > 4096:
                 await rt.emit({"type": "error", "code": "frame_too_large"})
                 continue
-            await _control(rt, engine, text)
+            await control(rt, engine, text)
 
 
-async def _control(rt: SessionRuntime, engine: Engine | None, raw: str) -> None:
-    from backend.schemas import WsClientMessage
-
-    try:
-        msg = WsClientMessage.model_validate(json.loads(raw))
-    except (ValidationError, json.JSONDecodeError, TypeError):
-        await rt.emit({"type": "error", "code": "bad_message"})
-        return
-    if msg.type == "ping":
-        await rt.emit({"type": "pong"})
-    elif msg.type == "end":
-        await rt.emit({"type": "session_end", "reason": "client_end"})
+async def _audio_frame(
+    ws: WebSocket,
+    rt: SessionRuntime,
+    engine: Engine | None,
+    inbound: DropOldestQueue[bytes],
+    data: bytes,
+    s: Settings,
+) -> None:
+    """Frame cap, DPDP consent gate, then a non-blocking enqueue (drop-oldest)."""
+    if len(data) > s.ws_max_frame_bytes:
+        METRICS.inc("guardrail_triggers_total", rule="frame_too_large")
+        await rt.emit({"type": "error", "code": "frame_too_large"})
+        await ws.close(code=1009)
         rt.closed = True
-        await rt.ws.close(code=1000)
-    elif msg.type == "quick_tap" and msg.card:
-        stage = QUICK_STAGE.get(msg.card)
-        args: dict[str, Any] = {
-            "spin_stage": stage or rt.ctx.ui_state.get("spin_stage", "S"),
-            "active_prompt_card": msg.card,
-        }
-        await run_tool(rt.ctx, "update_session_ui", args)
-        await rt.whisper(quick_tap(msg.card, rt.ctx.language), "explicit_cue", 0.0)
-    elif msg.type == "stage" and msg.stage:
-        await run_tool(rt.ctx, "update_session_ui", {"spin_stage": msg.stage})
-        if engine is not None:
-            await engine.on_stage(msg.stage)
-    elif msg.type in ("text_cue", "sim_beat"):
-        if engine is None:
-            await rt.emit(
-                {
-                    "type": "error",
-                    "code": "silent_mode",
-                    "detail": "Live coaching is off without consent; use quick taps.",
-                }
-            )
-            return
-        if msg.type == "sim_beat" and engine.name != "mock":
-            return  # the live engine hears the simulator WAV through the audio mixer
-        await engine.on_text(msg.text or "", msg.beat)
+        return
+    if not rt.consent or engine is None:
+        METRICS.inc("guardrail_triggers_total", rule="dpdp_consent_required")
+        await rt.emit(
+            {
+                "type": "error",
+                "code": "consent_required",
+                "detail": "Audio rejected: client consent not granted.",
+            }
+        )
+        return
+    inbound.put(data)

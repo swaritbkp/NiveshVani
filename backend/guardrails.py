@@ -1,9 +1,16 @@
-"""AI safety and compliance guardrails.
+"""AI safety and compliance guardrails: a local counterpart to Model Armor.
 
-* Prompt-injection detector for transcripts, typed cues and tool arguments.
-* SEBI / suitability screen: assured-return phrases, ungrounded claims and
-  PMS / AIF / RIA scope that must go to a human.
-* DPDP consent check and PII scrubbing for logs.
+Pipeline, applied at every hop (transcripts, typed cues, tool arguments, coach output):
+
+1. Prompt-injection and system-prompt exfiltration detection (`detect_injection`).
+2. Tool-call hygiene: argument sanitising and cross-client isolation (`screen_tool_call`).
+3. SEBI MFD boundary: assured/risk-free return language, ungrounded figures, and
+   PMS / AIF / RIA / ₹50L+ scope that must go to a branch head (`compliance_screen`).
+4. DPDP: audio only after explicit consent (`consent_allows_audio`); PII and secrets
+   scrubbed from every log line (`scrub_pii`). No raw audio is ever stored.
+
+Model Armor (the managed GCP service) can replace stages 1 and 4 without code changes in
+callers; it is not enabled here to avoid a new paid service.
 """
 
 from __future__ import annotations
@@ -125,6 +132,38 @@ def screen_args(args: dict[str, Any]) -> GuardrailResult:
             result = detect_injection(value)
             if result.blocked:
                 return result
+    return GuardrailResult()
+
+
+_CLIENT_ARG_KEYS = ("client_id", "client_id_or_name")
+_CLIENT_ID = re.compile(r"^C\d{3}$")
+_CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+MAX_ARG_CHARS = 300
+
+
+def sanitize_args(args: dict[str, Any]) -> dict[str, Any]:
+    """Strip control characters and cap string arguments before any tool sees them."""
+    clean: dict[str, Any] = {}
+    for key, value in args.items():
+        if isinstance(value, str):
+            value = _CONTROL_CHARS.sub("", value).strip()[:MAX_ARG_CHARS]
+        clean[str(key)[:40]] = value
+    return clean
+
+
+def screen_tool_call(args: dict[str, Any], bound_client_id: str) -> GuardrailResult:
+    """Injection screen plus cross-client isolation for one tool call."""
+    injection = screen_args(args)
+    if injection.blocked:
+        return injection
+    for key in _CLIENT_ARG_KEYS:
+        value = str(args.get(key, "")).strip().upper()
+        if _CLIENT_ID.match(value) and value != bound_client_id:
+            return GuardrailResult(
+                blocked=True,
+                rules=["cross_client_isolation"],
+                detail="Tool call named a different client than this session is bound to.",
+            )
     return GuardrailResult()
 
 

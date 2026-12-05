@@ -6,16 +6,20 @@ with a read-only filesystem and no raw data is ever written to disk.
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import json
+import random
 import time
 import uuid
 from typing import Any, Protocol
 
 from backend.config import DATA_DIR, Settings
-from backend.observability import get_logger
+from backend.observability import METRICS, get_logger
 
 log = get_logger("crm_store")
+IDEMPOTENCY_TTL_S = 86_400.0
+WRITE_OPS = frozenset({"add_meeting", "add_task", "put_idempotent", "kv_put"})
 
 
 class CrmStore(Protocol):
@@ -30,8 +34,10 @@ class CrmStore(Protocol):
     async def add_meeting(self, record: dict[str, Any]) -> str: ...
     async def add_task(self, task: dict[str, Any]) -> str: ...
     async def list_tasks(self) -> list[dict[str, Any]]: ...
-    async def get_idempotent(self, key: str) -> dict[str, Any] | None: ...
+    async def get_idempotent(self, key: str, ttl_s: float = ...) -> dict[str, Any] | None: ...
     async def put_idempotent(self, key: str, response: dict[str, Any]) -> None: ...
+    async def kv_get(self, collection: str, key: str) -> dict[str, Any] | None: ...
+    async def kv_put(self, collection: str, key: str, value: dict[str, Any]) -> None: ...
     async def reset(self) -> None: ...
 
 
@@ -56,7 +62,8 @@ class LocalJsonStore:
         self._seed_meetings = json.loads((DATA_DIR / "meetings.json").read_text())
         self._meetings: list[dict[str, Any]] = []
         self._tasks: list[dict[str, Any]] = []
-        self._idem: dict[str, dict[str, Any]] = {}
+        self._idem: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._kv: dict[tuple[str, str], dict[str, Any]] = {}
 
     async def ping(self) -> bool:
         return bool(self._seed_clients)
@@ -87,16 +94,28 @@ class LocalJsonStore:
     async def list_tasks(self) -> list[dict[str, Any]]:
         return copy.deepcopy(self._tasks)
 
-    async def get_idempotent(self, key: str) -> dict[str, Any] | None:
-        return copy.deepcopy(self._idem.get(key))
+    async def get_idempotent(
+        self, key: str, ttl_s: float = IDEMPOTENCY_TTL_S
+    ) -> dict[str, Any] | None:
+        hit = self._idem.get(key)
+        if hit is None or time.time() - hit[0] > ttl_s:
+            return None
+        return copy.deepcopy(hit[1])
 
     async def put_idempotent(self, key: str, response: dict[str, Any]) -> None:
-        self._idem[key] = copy.deepcopy(response)
+        self._idem[key] = (time.time(), copy.deepcopy(response))
+
+    async def kv_get(self, collection: str, key: str) -> dict[str, Any] | None:
+        return copy.deepcopy(self._kv.get((collection, key)))
+
+    async def kv_put(self, collection: str, key: str, value: dict[str, Any]) -> None:
+        self._kv[(collection, key)] = copy.deepcopy(value)
 
     async def reset(self) -> None:
         self._meetings.clear()
         self._tasks.clear()
         self._idem.clear()
+        self._kv.clear()
 
 
 class FirestoreStore:
@@ -147,9 +166,16 @@ class FirestoreStore:
     async def list_tasks(self) -> list[dict[str, Any]]:
         return await self._all("tasks")
 
-    async def get_idempotent(self, key: str) -> dict[str, Any] | None:
+    async def get_idempotent(
+        self, key: str, ttl_s: float = IDEMPOTENCY_TTL_S
+    ) -> dict[str, Any] | None:
         snap = await self._db.collection("idempotency").document(key).get()
-        return snap.to_dict().get("response") if snap.exists else None
+        if not snap.exists:
+            return None
+        data = snap.to_dict()
+        if time.time() - float(data.get("created", 0)) > ttl_s:
+            return None
+        return data.get("response")
 
     async def put_idempotent(self, key: str, response: dict[str, Any]) -> None:
         await (
@@ -158,8 +184,15 @@ class FirestoreStore:
             .set({"response": response, "created": time.time()})
         )
 
+    async def kv_get(self, collection: str, key: str) -> dict[str, Any] | None:
+        snap = await self._db.collection(collection).document(key).get()
+        return snap.to_dict() if snap.exists else None
+
+    async def kv_put(self, collection: str, key: str, value: dict[str, Any]) -> None:
+        await self._db.collection(collection).document(key).set(value)
+
     async def reset(self) -> None:
-        for name in ("tasks", "idempotency"):
+        for name in ("tasks", "idempotency", "live_sessions"):
             async for doc in self._db.collection(name).stream():
                 await doc.reference.delete()
         async for doc in self._db.collection("meetings").stream():
@@ -168,11 +201,18 @@ class FirestoreStore:
 
 
 class ResilientStore:
-    """Use the primary store; on any error fall back to the local store for that call."""
+    """Primary store with bounded, jittered retries on writes; local fallback per call.
 
-    def __init__(self, primary: Any, fallback: LocalJsonStore) -> None:
+    A write that still fails after retries lands in the local store and is logged as a
+    dead letter (op and key only, never the record) so it can be replayed.
+    """
+
+    def __init__(
+        self, primary: Any, fallback: LocalJsonStore, retries: int = 2, base_s: float = 0.1
+    ) -> None:
         self.primary = primary
         self.fallback = fallback
+        self.retries, self.base_s = retries, base_s
         self.degraded = False
 
     @property
@@ -184,14 +224,30 @@ class ResilientStore:
     def __getattr__(self, name: str) -> Any:
         primary_fn = getattr(self.primary, name)
         fallback_fn = getattr(self.fallback, name)
+        attempts = 1 + (self.retries if name in WRITE_OPS else 0)
 
         async def call(*args: Any, **kwargs: Any) -> Any:
-            try:
-                return await primary_fn(*args, **kwargs)
-            except Exception as exc:
-                self.degraded = True
-                log.warning("CRM primary failed on %s (%s); using local", name, type(exc).__name__)
-                return await fallback_fn(*args, **kwargs)
+            error = ""
+            for attempt in range(attempts):
+                try:
+                    return await primary_fn(*args, **kwargs)
+                except Exception as exc:
+                    error = type(exc).__name__
+                    if attempt + 1 < attempts:  # full jitter, bounded
+                        await asyncio.sleep(random.uniform(0, self.base_s * 2**attempt))  # noqa: S311
+            self.degraded = True
+            METRICS.inc("crm_store_fallback_total", op=name)
+            if name in WRITE_OPS:
+                log.error(
+                    "dead letter: %s failed after %d attempts (%s)",
+                    name,
+                    attempts,
+                    error,
+                    extra={"event_type": "dead_letter", "error": error},
+                )
+            else:
+                log.warning("CRM primary failed on %s (%s); using local", name, error)
+            return await fallback_fn(*args, **kwargs)
 
         return call
 

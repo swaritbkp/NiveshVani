@@ -143,8 +143,9 @@ async def build_draft(
             f"Goal: {req.goal}, ₹{fmt_inr(req.goal_amount_inr)} in {req.years} years",
             f"Agreed action: SIP ₹{sip}/month on day {req.sip_date} in {product} [{doc.doc_id}]",
             f"Suitability: {suitability(client['risk_profile'], riskometer)}",
-            "Capacity: Mutual fund distributor (ARN-XXXXXX, EUIN-XXXXXX), execution with "
-            "incidental guidance only. No advisory fee charged; not investment advice (RIA).",
+            f"Capacity: AMFI-registered mutual fund distributor ({settings.distributor_arn}, "
+            f"EUIN {settings.distributor_euin}), execution with incidental guidance only. "
+            "No advisory fee charged; not investment advice (RIA).",
             "Escalation: PMS/AIF/advisory request routed to branch head."
             if escalate
             else "Escalation: none required.",
@@ -178,6 +179,7 @@ async def build_draft(
         "objections": detect_objections(
             " ".join(t.text for t in req.transcript if t.speaker == "client")
         ),
+        "distributor": {"arn": settings.distributor_arn, "euin": settings.distributor_euin},
         "requires_approval": True,
         "auto_send": False,
         "citations": [f"{doc.doc_id}: {doc.title}"],

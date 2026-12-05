@@ -1,0 +1,87 @@
+"""JSON control frames on /ws/live: ping, end, Silent Quick-Tap, stage, text cues."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from pydantic import ValidationError
+
+from backend.prompt_cards import quick_tap
+from backend.schemas import WsClientMessage
+from backend.session import Engine, SessionRuntime
+from backend.tools import run_tool
+
+QUICK_STAGE = {
+    "OBJECTION_FD": "OBJECTION",
+    "OBJECTION_MARKET_FALL": "OBJECTION",
+    "OBJECTION_LOCK_IN": "OBJECTION",
+    "OBJECTION_FEES": "OBJECTION",
+}
+
+
+async def control(rt: SessionRuntime, engine: Engine | None, raw: str) -> None:
+    try:
+        msg = WsClientMessage.model_validate(json.loads(raw))
+    except (ValidationError, json.JSONDecodeError, TypeError):
+        await rt.emit({"type": "error", "code": "bad_message"})
+        return
+    handler = _HANDLERS.get(msg.type)
+    if handler is not None:
+        await handler(rt, engine, msg)
+
+
+async def _ping(rt: SessionRuntime, _: Engine | None, __: Any) -> None:
+    await rt.emit({"type": "pong"})
+
+
+async def _end(rt: SessionRuntime, _: Engine | None, __: Any) -> None:
+    await rt.emit({"type": "session_end", "reason": "client_end"})
+    rt.closed = True
+    await rt.ws.close(code=1000)
+
+
+async def _quick_tap(rt: SessionRuntime, _: Engine | None, msg: Any) -> None:
+    if not msg.card:
+        return
+    stage = QUICK_STAGE.get(msg.card)
+    args: dict[str, Any] = {
+        "spin_stage": stage or rt.ctx.ui_state.get("spin_stage", "S"),
+        "active_prompt_card": msg.card,
+    }
+    await run_tool(rt.ctx, "update_session_ui", args)
+    await rt.whisper(quick_tap(msg.card, rt.ctx.language), "explicit_cue", 0.0)
+
+
+async def _stage(rt: SessionRuntime, engine: Engine | None, msg: Any) -> None:
+    if not msg.stage:
+        return
+    await run_tool(rt.ctx, "update_session_ui", {"spin_stage": msg.stage})
+    if engine is not None:
+        await engine.on_stage(msg.stage)
+
+
+async def _cue(rt: SessionRuntime, engine: Engine | None, msg: Any) -> None:
+    if engine is None:
+        await rt.emit(
+            {
+                "type": "error",
+                "code": "silent_mode",
+                "detail": "Live coaching is off without consent; use quick taps.",
+            }
+        )
+        return
+    if msg.type == "sim_beat" and engine.name != "mock":
+        return  # the live engine hears the simulator WAV through the audio mixer
+    await engine.on_text(msg.text or "", msg.beat)
+
+
+_HANDLERS: dict[str, Callable[[SessionRuntime, Engine | None, Any], Awaitable[None]]] = {
+    "ping": _ping,
+    "end": _end,
+    "quick_tap": _quick_tap,
+    "stage": _stage,
+    "text_cue": _cue,
+    "sim_beat": _cue,
+}

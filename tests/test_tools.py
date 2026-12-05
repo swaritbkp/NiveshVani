@@ -49,7 +49,9 @@ async def test_crm_get_client_and_isolation(ctx: SessionContext) -> None:
     assert "phone_masked" not in data
     other = await run_tool(ctx, "crm_get_client", {"client_id_or_name": "C002"})
     assert "isolation" in other["error"]
-    missing = await run_tool(ctx, "crm_get_client", {"client_id_or_name": "C999"})
+    foreign = await run_tool(ctx, "crm_get_client", {"client_id_or_name": "C999"})
+    assert "cross_client_isolation" in foreign["error"]
+    missing = await run_tool(ctx, "crm_get_client", {"client_id_or_name": "Nobody Known"})
     assert missing["error"] == "client not found"
     action = events[0]
     assert set(action) >= {"tool", "latency_ms", "source", "status", "summary"}
@@ -74,13 +76,19 @@ async def test_ui_and_escalation_tools(ctx: SessionContext) -> None:
     assert ui["spin_stage"] == "P" and ui["need_found"] == "Education"
     bad = await run_tool(ctx, "update_session_ui", {"spin_stage": "Z"})
     assert "spin_stage" in bad["error"]
-    esc = await run_tool(
+    foreign = await run_tool(
         ctx,
         "escalate_to_branch_head",
         {"client_id": "C002", "reason": "PMS 50 lakh request", "product_requested": "PMS"},
     )
+    assert foreign["status"] == "error" and not ctx.escalations  # no hand-off for another client
+    esc = await run_tool(
+        ctx,
+        "escalate_to_branch_head",
+        {"client_id": "C001", "reason": "PMS 50 lakh request", "product_requested": "PMS"},
+    )
     assert esc["task_id"].startswith("ESC-")
-    assert ctx.escalations[0]["client_id"] == "C001"  # cannot escalate on behalf of another client
+    assert ctx.escalations[0]["client_id"] == "C001"
     assert (await ctx.store.list_tasks())[0]["type"] == "branch_head_handoff"
 
 

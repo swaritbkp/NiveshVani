@@ -107,7 +107,7 @@ def setup(project: str, location: str) -> None:
 
 LIVE_ENV_DEFAULTS = {
     "GEMINI_LIVE_VOICE": "Despina",
-    "GEMINI_LIVE_LANGUAGE": "en-IN",
+    "GEMINI_LIVE_LANGUAGE": "",  # native-audio Live rejects language_code: deploy sends "off"
     "GEMINI_THINKING_LEVEL": "",
     "LIVE_ENABLE_VAD_TUNING": "1",
     "VAD_START_SENSITIVITY": "LOW",
