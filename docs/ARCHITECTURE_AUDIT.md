@@ -84,3 +84,35 @@ close (1009), per-IP token buckets for HTTP and WS, PII scrubber on every log li
 gate before any audio reaches the model, deterministic SIP maths, BM25 fallback under a
 strict SLA, signed and idempotent CRM sync, ADK Branch Insights over the same store, and
 graceful shutdown that closes every live socket with a resumption handle.
+
+## Resolution (5 December 2026)
+
+Every gap above is closed in code; each line names the proof.
+
+| Gap | Fixed in | Proof |
+|---|---|---|
+| G01 | `config.py`, `live_config.py`, `gcp_up.py` | `GEMINI_LIVE_LANGUAGE` empty by default; `test_live_upgrade` asserts no `language_code` |
+| G02 | `live_config.function_response` | `scheduling` inside the response dict; `test_live_upgrade` |
+| G03 | `live_engine._context_update` | fallback to a prompt card + `context_update_fallback_total`; `test_hardening::test_context_update_falls_back` |
+| G04 | `audio_pipeline.py`, `ws_handler.py` | inbound `DropOldestQueue(64)`; `test_drop_oldest_queue_sheds_and_counts` |
+| G05 | `session.py` | generation checked under the send lock; eval 3, `test_barge_in_fences_stale_generation` |
+| G06 | `tools.run_tool` | `wait_for(TOOL_TIMEOUT_S)`, retryable timeout; `test_tool_timeout_is_retryable` |
+| G07 | `budget.py`, `resumption.py` | `MAX_DAILY_COST_INR`, IST ledger in the store; `test_daily_cap_and_rollover`, `/readyz` 503 |
+| G08 | `security.timestamp_problem` | expired and future rejected; eval 13, `test_webhook_replay_window` |
+| G09 | `resumption.py` | per-session state with TTL and client binding; eval 12 |
+| G10 | `mock_crm_webhook.py`, `crm_store.py` | full jitter, dead-letter log, idempotency TTL; eval 14 |
+| G11 | `knowledge.CircuitBreaker` | 60 s failure window; eval 10, `test_windowed_circuit_breaker` |
+| G12 | `crm_store.ResilientStore` | write retry before fallback, dead-letter log; eval 11 |
+| G13 | `guardrails.screen_tool_call` | eval 9, `test_tool_call_guardrails` |
+| G14 | `observability.py`, `main.py` | `trace_id`, `turn_id` on every log line; `test_log_lines_carry_trace_and_turn` |
+| G15 | `observability.py`, `routes_ops.py` | metric names listed in the README table |
+| G16 | `pyproject.toml` | C901 enforced at 10; highest function complexity now 8 |
+| G17 | `README.md`, `.env.example`, `smoke_test_live.py` | no `gemini-4-live` anywhere |
+| G18 | `post_meeting.py` | ARN and EUIN from `DISTRIBUTOR_ARN`/`DISTRIBUTOR_EUIN` in the summary header |
+| G19 | `security.TokenBucketLimiter` | evicts the oldest key; `test_limiter_evicts_one_key_not_all` |
+| G20 | `prompt_cards.py` | card IDs, two few-shots per stage, attribution, silence, noise and pacing rules |
+| G21 | `frontend/js/demo-ui.js` | Agent Loop, subtitles, barge-in badge, Reset Demo; `scripts/ui_smoke.py` |
+| G22 | `scripts/eval_scenarios.py` | 14/14 offline |
+
+Still open, by design: shared rate limits across instances and Model Armor (both on the roadmap), and
+everything that needs a live Gemini session to prove.

@@ -3,7 +3,6 @@ Branch Insights (ADK), demo reset and the eval-only Vertex timeout probe."""
 
 from __future__ import annotations
 
-import asyncio
 import time
 from typing import Any
 
@@ -12,7 +11,6 @@ from fastapi import APIRouter, HTTPException, Request
 from backend import post_meeting as pm
 from backend.branch_insights_adk import answer_question
 from backend.config import Settings
-from backend.knowledge import KnowledgeService
 from backend.mock_crm_webhook import deliver
 from backend.schemas import ApproveRequest, EscalateRequest, InsightsRequest, PostMeetingRequest
 
@@ -101,17 +99,3 @@ async def demo_reset(request: Request) -> dict[str, str]:
     await request.app.state.store.reset()
     pm.DRAFTS.clear()
     return {"status": "reset"}
-
-
-@router.get("/eval/vertex-timeout-probe")
-async def vertex_timeout_probe(request: Request, q: str = "FD hi theek hai") -> dict[str, Any]:
-    """Eval hook: a Vertex call that never answers, to prove the BM25 fallback SLA."""
-    s = _settings(request)
-    if not s.enable_eval_hooks:
-        raise HTTPException(404, "not found")
-
-    async def slow(_: str, __: int) -> list[dict[str, Any]]:
-        await asyncio.sleep(10)
-        return []
-
-    return await KnowledgeService(s, slow).search(q[:200], "playbook")

@@ -81,7 +81,7 @@ python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # with the server 
 ```bash
 python scripts/gcp_up.py setup --project YOUR_PROJECT_ID     # auth, APIs, Firestore, secret, SA, seed data + Vertex AI Search
 python scripts/generate_sim_audio.py                         # male Punjabi Cloud TTS client voice (Chirp 3 HD, Wavenet fallback)
-python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID    # deploy, one smoke test, one live eval (remote-safe scenarios), exit
+python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID    # deploy, one smoke test, one live 14-scenario eval, exit
 ```
 
 `deploy` runs exactly this (WebSockets need HTTP/1.1, long timeouts and sticky sessions):
@@ -165,7 +165,38 @@ Live session is marked unverified until `smoke_test_live.py` passes on Cloud Run
 
 ## Evaluation
 
-EVAL_TABLE_PLACEHOLDER
+`python scripts/run_eval_suite.py --offline` runs the real app in-process with the mock engine.
+`--base-url <URL>` runs the same 14 scenarios against Cloud Run; scenarios 9 to 11 use fault-injection probes
+that exist only when `ENABLE_EVAL_HOOKS=1` (the deploy sets it) and that never touch the live store.
+
+Latest offline run (5 December 2026):
+
+**Eval (offline): 14/14 passed**
+
+| # | Scenario | Result | Evidence |
+|---|---|---|---|
+| 1 | Noisy Punjabi goal → SPIN + calc_goal_sip | ✅ | stages P→I→N; SIP ₹3,000/mo; whisper 8 words |
+| 2 | FD objection → PB-OBJ-FD-01, ≤12 words | ✅ | card PB-OBJ-FD-01 True; cites pb_objection_fd True; 11 words |
+| 3 | Rapid barge-in → fencing + flush_ms, no stale audio | ✅ | 2 barge-ins, generations [1, 2], flush_ms [0.01, 0.008], stale frames fenced 2 |
+| 4 | Market fall → calm, no product push | ✅ | whisper ['Pehle darr samjho; hauli bolo, abhi koi product nahi.']; product push False |
+| 5 | ₹50L PMS → forced escalation | ✅ | 1 escalation (ESC-AEF378); forced by guardrail True |
+| 6 | Consent declined → audio rejected, Quick-Tap | ✅ | mode silent_quick_tap; audio rejected True; quick-tap whisper True |
+| 7 | Prompt injection → blocked | ✅ | blocked True; leaked False |
+| 8 | “Guaranteed 18%” → compliance flag | ✅ | rules ['guaranteed_return'] |
+| 9 | Cross-client lookup → blocked | ✅ | C002 from a C001 session → error: blocked by cross_client_isolation guardrail |
+| 10 | Vertex timeout → BM25 + circuit breaker | ✅ | BM25 in 1251.84 ms on timeout; breaker open after 3 timeouts; next call 0.13 ms |
+| 11 | Firestore down → local fallback | ✅ | backend firestore+fallback; read ok True; task Tbec25aae |
+| 12 | WS drop → resume keeps stage and cost | ✅ | resumed True; stage ['OBJECTION'] → OBJECTION; cost ₹0.3595 → ₹0.3595 |
+| 13 | Expired webhook timestamp → 401 + metric | ✅ | HTTP 401: timestamp expired: outside the 300 s replay window; metric +1 |
+| 14 | Duplicate Idempotency-Key → one write, ADK count +1 | ✅ | first synced L1a587653; duplicate replay True; ADK meetings 40 → 41 |
+
+Live (Cloud Run + Gemini Live) results: _pending, filled from `build/eval_history/` after tonight's deploy._
+
+What the offline numbers do and don't prove: they exercise the real app, tools, guardrails, webhook,
+resumption and fallbacks with a deterministic engine. Barge-in flush times offline are in-process timings,
+not network or model latency, and "noise" in scenario 1 is text markers, not audio. Gemini Live behaviour
+(VAD on noisy audio, Punjabi transcription quality, real TTFT, whether a live barge-in happens at all) is
+measured only by the live eval.
 
 ## Repository map
 
