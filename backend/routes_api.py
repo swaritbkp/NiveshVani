@@ -1,22 +1,31 @@
-"""JSON API used by the PWA: config, clients, post-meeting draft/approve, escalation,
-Branch Insights (ADK), demo reset and the eval-only Vertex timeout probe."""
+"""JSON API used by the PWA: config, clients, post-meeting draft/approve, audit packet,
+what-if, pre-warm, escalation, Branch Insights (ADK), demo reset and UI telemetry."""
 
 from __future__ import annotations
 
 import time
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Path, Request
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend import post_meeting as pm
+from backend.audit_packet import (
+    PACKET_HEADERS,
+    build_audit,
+    counter_delta,
+    now_iso,
+    render_audit_packet,
+)
 from backend.branch_insights_adk import answer_question
 from backend.config import Settings
 from backend.mock_crm_webhook import deliver
 from backend.observability import METRICS
-from backend.pii_vault import SessionVault
+from backend.pii_vault import SessionVault, outbound_audit_snapshot
 from backend.prewarm_fastpath import PREWARM, prewarm_client
 from backend.schemas import ApproveRequest, EscalateRequest, InsightsRequest, PostMeetingRequest
+from backend.what_if import WhatIfRequest, what_if
 
 router = APIRouter(prefix="/api")
 
@@ -56,14 +65,19 @@ async def clients(request: Request) -> list[dict[str, str]]:
 async def post_meeting(req: PostMeetingRequest, request: Request) -> dict[str, Any]:
     s, state = _settings(request), request.app.state
     vault = SessionVault()
+    before = outbound_audit_snapshot()
     record = await state.store.get_client(req.client_id)
     if record:
         vault.register_client(record)
     highlights = await pm.llm_highlights(req, s, vault)
     try:
-        return await pm.build_draft(req, state.store, state.knowledge, s, highlights)
+        draft = await pm.build_draft(req, state.store, state.knowledge, s, highlights)
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
+    draft["audit"] = build_audit(
+        draft, req.session_id, counter_delta(before, outbound_audit_snapshot())
+    )
+    return draft
 
 
 @router.post("/post-meeting/approve")
@@ -73,8 +87,28 @@ async def approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
         raise HTTPException(404, "draft not found or expired")
     key = req.idempotency_key or f"approve-{req.draft_id}"
     payload = pm.webhook_payload(draft, req.approved_by)
+    payload["meeting"]["audit"] = {**draft.get("audit", {}), "approved_at": now_iso()}
     ack = await deliver(_settings(request), payload, key, request.app.state.http_client_factory)
     return {"draft_id": req.draft_id, "idempotency_key": key, **ack}
+
+
+@router.get("/meetings/{record_id}/audit-packet", response_class=HTMLResponse)
+async def audit_packet(
+    request: Request, record_id: str = Path(pattern=r"^[A-Za-z0-9_-]{1,40}$")
+) -> HTMLResponse:
+    """Static, escaped compliance packet for one synced meeting (no PII, no raw audio)."""
+    meetings = await request.app.state.store.list_meetings()
+    record = next((m for m in meetings if m.get("meeting_id") == record_id), None)
+    if record is None:
+        raise HTTPException(404, "meeting not found")
+    return HTMLResponse(render_audit_packet(record), headers=PACKET_HEADERS)
+
+
+@router.post("/wealth/what-if")
+async def wealth_what_if(req: WhatIfRequest) -> dict[str, Any]:
+    """Slider math for the Client View: deterministic, read-only, no LLM and no CRM."""
+    METRICS.inc("what_if_total")
+    return what_if(req)
 
 
 @router.post("/escalate")

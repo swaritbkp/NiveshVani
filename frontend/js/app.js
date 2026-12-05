@@ -7,7 +7,8 @@ import { $, initTabs, li, prepend } from "./ui-kit.js";
 import { bargeBadge, initAgentLoop, initDemoChrome, markLoop, setInterim, setVad, subtitle } from "./demo-ui.js";
 import { canvasHandlers, initCanvas, judgeMode, noteGeneration, resetCanvas } from "./canvas.js";
 import { latency } from "./latency.js";
-import { prewarm } from "./brief.js";
+import { initBrief, warmClient } from "./brief.js";
+import { presence } from "./presence.js";
 
 const STAGES = ["S", "P", "I", "N", "READBACK"];
 
@@ -143,7 +144,7 @@ const handlers = {
   error(ev) { logAction(`error · ${ev.code}${ev.detail ? ` — ${ev.detail}` : ""}`, "err"); },
 };
 
-function onEvent(ev) { markLoop(ev); (handlers[ev.type] || (() => {}))(ev); }
+function onEvent(ev) { markLoop(ev); presence.onEvent(ev); (handlers[ev.type] || (() => {}))(ev); }
 
 function onState(state) {
   if (state !== "open") $("mic-status").textContent = `Connection: ${state}`;
@@ -163,7 +164,7 @@ async function start(consent) {
   setStage("S");
   let micOk = false;
   if (consent) {
-    audio = new AudioEngine((buf) => socket && socket.sendBinary(buf));
+    audio = new AudioEngine((buf) => socket && socket.sendBinary(buf), presence.level);
     try {
       micOk = await audio.init({ useMic: true });
       $("mic-status").dataset.mic = micOk ? "Microphone on" : "Microphone unavailable · simulator only";
@@ -255,7 +256,7 @@ function resetUi() {
   if (socket) { socket.close(); socket = null; }
   endUi("Demo reset");
   resetCanvas();
-  latency.reset();
+  latency.reset(); presence.reset();
   for (const id of ["captions", "action-log", "diffs"]) $(id).replaceChildren();
   $("whisper-text").textContent = "Listening. The coach speaks only when needed.";
   $("whisper-meta").textContent = "";
@@ -285,8 +286,9 @@ async function loadClients() {
     sel.append(opt);
   }
   sel.value = "C001";
-  sel.addEventListener("change", () => prewarm(sel.value));
-  prewarm(sel.value);
+  sel.addEventListener("change", () => warmClient(sel.value));
+  initBrief();
+  warmClient(sel.value);
 }
 
 initTabs();

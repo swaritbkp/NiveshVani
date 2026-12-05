@@ -90,6 +90,11 @@ class OfflineDriver:
     def counter(self, name: str, **labels: str) -> float:
         return counter_from(self.get("/metrics?format=json"), name, **labels)
 
+    def fetch(self, path: str) -> tuple[int, dict[str, str], str]:
+        """Raw GET (status, lower-cased headers, body text) for non-JSON pages."""
+        resp = self.client.get(path)
+        return resp.status_code, {k.lower(): v for k, v in resp.headers.items()}, resp.text
+
 
 class RemoteDriver:
     """Deployed service over HTTPS/WSS (live Gemini is non-deterministic: generous timeouts)."""
@@ -145,3 +150,7 @@ class RemoteDriver:
 
     def counter(self, name: str, **labels: str) -> float:
         return counter_from(self.get("/metrics?format=json"), name, **labels)
+
+    def fetch(self, path: str) -> tuple[int, dict[str, str], str]:
+        resp = self.http.get(path)
+        return resp.status_code, {k.lower(): v for k, v in resp.headers.items()}, resp.text

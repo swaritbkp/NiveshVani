@@ -17,6 +17,7 @@ async function postJson(url, body) {
 export function initReadback(meeting) {
   let draft = null;
   let voiceText = "";
+  let auditRecord = "";
 
   const renderRecap = () => {
     if (!draft) return;
@@ -43,6 +44,8 @@ export function initReadback(meeting) {
 
   const requestDraft = async () => {
     $("ack").textContent = "Drafting…";
+    auditRecord = "";
+    $("audit-btn").disabled = true;
     $("approve-btn").disabled = true;
     try {
       draft = await postJson("/api/post-meeting", {
@@ -108,6 +111,8 @@ export function initReadback(meeting) {
     try {
       const ack = await postJson("/api/post-meeting/approve", { draft_id: draft.draft_id });
       markAct("crm sync approved");
+      auditRecord = ack.record_id || "";
+      $("audit-btn").disabled = !auditRecord;
       const replay = ack.idempotent_replay ? " (idempotent replay)" : "";
       $("ack").textContent =
         `CRM ${ack.status} · record ${ack.record_id} · HMAC ${ack.signature_verified ? "verified" : "unverified"}` +
@@ -117,5 +122,10 @@ export function initReadback(meeting) {
       $("ack").textContent = `Sync failed: ${err.message}`;
       $("approve-btn").disabled = false;
     }
+  });
+
+  // Static, escaped HTML packet (consent, risk trace, diff, citations, Zero-PII counters).
+  $("audit-btn").addEventListener("click", () => {
+    if (auditRecord) window.open(`/api/meetings/${encodeURIComponent(auditRecord)}/audit-packet`, "_blank", "noopener");
   });
 }

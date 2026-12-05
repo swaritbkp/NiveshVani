@@ -13,6 +13,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from backend import resumption
 from backend.audio_pipeline import DropOldestQueue, forward_inbound
+from backend.audit_packet import audit_close, audit_open
 from backend.canvas_session import hydration_event
 from backend.config import Settings
 from backend.guardrails import consent_allows_audio
@@ -148,6 +149,7 @@ async def live_endpoint(ws: WebSocket) -> None:
     await ws.accept()
     state, settings = ws.app.state, ws.app.state.settings
     rt = await _runtime(ws, *admitted)
+    audit_open(rt.ctx.session_id, rt.consent)
     ACTIVE.add(rt)
     METRICS.gauge_add("active_ws_sessions", 1)
     METRICS.inc("total_sessions")
@@ -207,6 +209,7 @@ async def _finish(
         await resumption.record_spend(rt.ctx.store, rt)
         log.info("session summary", extra={"event_type": "session_summary", **_summary(rt)})
         ACTIVE.discard(rt)
+        audit_close(rt.ctx.session_id)
         METRICS.gauge_add("active_ws_sessions", -1)
     await rt.aclose()
 

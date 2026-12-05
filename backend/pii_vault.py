@@ -241,3 +241,18 @@ def _replace_all(payload: Any, raw: str) -> Any:
     if isinstance(payload, str) and raw:
         return re.sub(re.escape(raw), "[REDACTED]", payload, flags=re.I)
     return payload
+
+
+def outbound_audit_snapshot() -> dict[str, int]:
+    """Read-only totals of this process's outbound firewall counters (for audit deltas)."""
+    with METRICS._lock:
+        counters = {k: dict(v) for k, v in METRICS.counters.items()}
+
+    def total(name: str) -> int:
+        return int(sum(counters.get(name, {}).values()))
+
+    return {
+        "outbound_api_calls_checked": total("pii_outbound_checks_total"),
+        "outbound_pii_leaks_detected": total("pii_leak_refused_total"),
+        "pii_values_blocked": total("pii_blocked"),
+    }

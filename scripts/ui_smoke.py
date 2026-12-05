@@ -9,7 +9,10 @@ Not a pixel render: it checks the contract the browser depends on.
    readiness ribbon and Moment Canvas cards.
 4. The Moment Canvas contract: ribbon, canvas, rail, a Client View dialog with focus trap
    and pin lock, the Agent Loop drawer, the no-mic silent source and the 401 token dialog,
-   with zero innerHTML in canvas.js.
+   with zero HTML string sinks anywhere in frontend/js.
+5. Practitioner surfaces: Walk-In Brief (+ live /api/session/prewarm), Latency Waterfall,
+   Acoustic Presence Ring, What-If sliders (+ live /api/wealth/what-if), Export Audit
+   Packet button, and a Latin-script title_roman on every client-safe card.
 
 Usage:
     MOCK_LIVE=true uvicorn backend.main:app --port 8000 &
@@ -94,6 +97,36 @@ def canvas_contract(html: str) -> dict[str, bool]:
     }
 
 
+def practitioner_contract(html: str, http: httpx.Client) -> dict[str, bool]:
+    """Milestone-3 surfaces: static markup plus the two read-only endpoints behind them."""
+    js = {p.name: p.read_text() for p in (FRONTEND / "js").glob("*.js")}
+    sliders = (("wi-sip", "1000", "25000", "500"), ("wi-step", "0", "20", "5"))
+    sliders += (("wi-years", "3", "15", "1"),)
+    brief = http.post("/api/session/prewarm", json={"client_id": "C001"})
+    what_if = http.post(
+        "/api/wealth/what-if",
+        json={"goal_amount_today_inr": 800000, "years": 5, "monthly_sip_inr": 8000},
+    )
+    return {
+        "walk_in_brief": _has(html, "walk-in-brief")
+        and _has(html, "brief-list")
+        and "consent-yes" in js["brief.js"]
+        and brief.status_code == 200
+        and len(brief.json().get("walk_in_brief", [])) == 3,
+        "latency_waterfall": all(_has(html, f"wf-{k}") for k in ("rtt", "ttfa", "tool", "flush")),
+        "presence_ring": _has(html, "presence-ring", 'role="img"')
+        and all(s in js["presence.js"] for s in ("idle", "flowing", "whisper", "guardrail")),
+        "what_if_sliders": all(
+            _has(html, i, 'type="range"', f'min="{lo}"', f'max="{hi}"', f'step="{st}"')
+            for i, lo, hi, st in sliders
+        )
+        and "DEBOUNCE_MS = 120" in js["whatif.js"]
+        and what_if.status_code == 200,
+        "export_audit_button": _has(html, "audit-btn") and "audit-packet" in js["readback.js"],
+        "title_roman_rendered": _has(html, "cv-roman") and "title_roman" in js["canvas.js"],
+    }
+
+
 async def scripted_demo(base: str) -> dict[str, Any]:
     """Drive beats 1-4 through the real WebSocket and collect what the UI would render."""
     url = base.replace("http", "ws", 1) + "/ws/live?client_id=C001&lang=pa&consent=granted"
@@ -125,6 +158,12 @@ async def scripted_demo(base: str) -> dict[str, Any]:
         "escalations": kinds.count("escalation"),
         "usage_events": kinds.count("usage"),
         "readiness_ribbons": kinds.count("readiness_ribbon"),
+        "title_roman_ascii": all(
+            e["client_safe_view"].get("title_roman", "").isascii()
+            and e["client_safe_view"].get("title_roman")
+            for e in events
+            if e["type"] == "canvas_card"
+        ),
         "canvas_cards": sorted(
             (e["card_id"], e["client_view_eligible"]) for e in events if e["type"] == "canvas_card"
         ),
@@ -139,6 +178,7 @@ def main() -> int:
     with httpx.Client(base_url=base, timeout=10) as http:
         html = http.get("/").text
         asset_problems = static_assets(http)
+        practitioner = practitioner_contract(html, http)
     missing_ids = dom_contract(html)
     canvas = canvas_contract(html)
     demo = asyncio.run(scripted_demo(base))
@@ -154,7 +194,9 @@ def main() -> int:
         "ribbon_rendered": demo["readiness_ribbons"] >= 1,
         "canvas_cards_rendered": {"goal_math_default", "empathy_fd"} <= set(cards),
         "private_cards_not_client_eligible": cards.get("product_branch_handoff") is False,
+        "title_roman_on_cards": demo["title_roman_ascii"],
         **canvas,
+        **practitioner,
     }
     report = {"checks": checks, "demo": demo, "problems": asset_problems + missing_ids}
     print(json.dumps(report, indent=2, ensure_ascii=False))

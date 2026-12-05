@@ -231,8 +231,10 @@ def _goal_card(ctx: SessionContext, text: str) -> CanvasCardEvent | None:
 def build_fast_card(key: str, ctx: SessionContext, text: str) -> CanvasCardEvent | None:
     lang, goal = ctx.language, ctx.canvas.goal
     builders: dict[str, Callable[[], CanvasCardEvent | None]] = {
-        "nfo": lambda: ic_card({"topic": "thematic", "cite": ["IC-MYTH-01"]}, lang),
-        "swp": lambda: ic_card({"topic": "swp", "cite": ["IC-SWP-01"]}, lang),
+        "nfo": lambda: ic_card(
+            {"topic": "thematic", "cite": ["IC-MYTH-01"], "pending": True}, lang
+        ),
+        "swp": lambda: ic_card({"topic": "swp", "cite": ["IC-SWP-01"], "pending": True}, lang),
         "disposition": lambda: ic_card(
             {"topic": "disposition", "findings": [DISPOSITION.model_dump()], "cite": ["IC-BEH-01"]},
             lang,

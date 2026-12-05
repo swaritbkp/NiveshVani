@@ -2,6 +2,7 @@
 // Every DOM write uses createElement + textContent (CSP/XSS-safe, no HTML string sinks).
 // The Client View renders client_safe_view ONLY: never whispers, stages, alerts or logs.
 import { $ } from "./ui-kit.js";
+import { initWhatIf, showWhatIf } from "./whatif.js";
 
 const state = { cards: [], shownId: "", pinnedId: "", lastFocus: null, generation: 0 };
 const RIBBON = {
@@ -113,10 +114,12 @@ function paintClient(card) {
   const v = card ? card.client_safe_view : null;
   $("cv-title").textContent = v ? v.title_en : "Nothing to share yet";
   $("cv-local").textContent = v ? v.title_local : "";
+  $("cv-roman").textContent = v && v.title_roman !== v.title_local ? v.title_roman || "" : "";
   $("cv-sub").textContent = v ? v.subtitle_en : "";
   $("cv-disclaimer").textContent = v ? v.disclaimer : "";
   $("cv-visual").dataset.visual = v ? v.visual_type : "";
   bars($("cv-visual"), v ? v.bars_or_points : []);
+  showWhatIf(card);
   updateClientNav();
 }
 
@@ -163,7 +166,8 @@ export function closeClientView() {
 }
 
 function trapFocus(e) {
-  const nodes = [...$("client-view-overlay").querySelectorAll("button:not([disabled])")];
+  const nodes = [...$("client-view-overlay").querySelectorAll("button:not([disabled]), input")]
+    .filter((n) => !n.closest("[hidden]"));
   if (!nodes.length) return;
   const [first, last] = [nodes[0], nodes[nodes.length - 1]];
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -214,5 +218,6 @@ export function initCanvas() {
   $("cv-prev").addEventListener("click", () => step(-1));
   $("cv-next").addEventListener("click", () => step(1));
   $("judge-dismiss").addEventListener("click", () => judgeMode(false));
+  initWhatIf();
   document.addEventListener("keydown", onKey);
 }

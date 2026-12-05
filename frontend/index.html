@@ -56,6 +56,10 @@
         </label>
         <button id="end-btn" class="ghost" type="button" disabled>End meeting</button>
       </div>
+      <details id="walk-in-brief" class="card brief" open>
+        <summary>Walk-In Brief <span id="brief-ms" class="meta num"></span></summary>
+        <ul id="brief-list" class="facts"><li>Pick a client to warm the brief.</li></ul>
+      </details>
       <p id="pii-chip" class="privacy-chip" role="note">Zero-PII API Mode · Do not speak PAN, phone, or folio aloud</p>
 
       <div id="consent-gate" class="card consent" role="region" aria-labelledby="consent-title">
@@ -83,6 +87,10 @@
             <li id="rb-tone" class="rb" data-tone="neutral"><span class="rb-label">Client Tone</span><strong class="rb-value">Calm</strong></li>
           </ul>
         </section>
+        <div class="presence">
+          <div id="presence-ring" class="presence-ring" data-state="idle" role="img" aria-label="Coach presence: idle"></div>
+          <span id="presence-label" class="meta">idle</span>
+        </div>
         <dl id="latency-waterfall" class="waterfall" aria-label="Latency waterfall">
           <div class="wf"><dt>Net RTT</dt><dd id="wf-rtt" class="num">—</dd><span id="wf-rtt-bar" class="wf-bar" aria-hidden="true"></span></div>
           <div class="wf"><dt>Model TTFA</dt><dd id="wf-ttfa" class="num">—</dd><span id="wf-ttfa-bar" class="wf-bar" aria-hidden="true"></span></div>
@@ -240,6 +248,7 @@
           <div class="card stack">
             <button id="escalate-btn" class="ghost" type="button">Escalate to Branch Head</button>
             <button id="approve-btn" class="primary" type="button" disabled>Approve &amp; Sync to CRM</button>
+            <button id="audit-btn" class="ghost" type="button" disabled>Export Audit Packet</button>
             <p id="ack" class="meta" aria-live="polite"></p>
           </div>
         </aside>
@@ -275,8 +284,23 @@
       <p class="cv-kicker">Your family's plan · step by step</p>
       <h2 id="cv-title" class="cv-title"></h2>
       <p id="cv-local" class="cv-local"></p>
+      <p id="cv-roman" class="cv-roman"></p>
       <p id="cv-sub" class="cv-sub"></p>
       <ol id="cv-visual" class="bars cv-visual"></ol>
+      <section id="cv-whatif" class="cv-whatif" aria-label="What if" hidden>
+        <label>Monthly SIP <output id="wi-sip-out" class="num"></output>
+          <input id="wi-sip" type="range" min="1000" max="25000" step="500"></label>
+        <label>Yearly step-up <output id="wi-step-out" class="num"></output>
+          <input id="wi-step" type="range" min="0" max="20" step="5"></label>
+        <label>Years to goal <output id="wi-years-out" class="num"></output>
+          <input id="wi-years" type="range" min="3" max="15" step="1"></label>
+        <dl class="wi-result">
+          <div><dt>Goal cost then</dt><dd id="wi-target" class="num">—</dd></div>
+          <div><dt>Likely savings then</dt><dd id="wi-projected" class="num">—</dd></div>
+          <div><dt>Ready</dt><dd id="wi-funded" class="num">—</dd></div>
+        </dl>
+        <p id="wi-note" class="wi-note" aria-live="polite"></p>
+      </section>
       <p id="cv-disclaimer" class="cv-disclaimer"></p>
       <div class="cv-nav">
         <button id="cv-prev" class="ghost" type="button">Prev</button>

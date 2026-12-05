@@ -150,7 +150,9 @@ def ic_card(payload: dict[str, Any], lang: str) -> CanvasCardEvent | None:
     cue, bridge = EMPATHY[topic]
     findings = payload.get("findings", [])
     visual, points = _client_points(topic, payload)
-    headline = findings[0]["headline"] if findings else f"IC check ({topic}): no flags"
+    pending = bool(payload.get("pending"))  # fast-path card: the rules engine has not run yet
+    verdict = "verifying with the rules engine" if pending else "no flags"
+    headline = findings[0]["headline"] if findings else f"IC check ({topic}): {verdict}"
     return CanvasCardEvent(
         card_id=card_id,
         card_type=card_type,  # type: ignore[arg-type]
@@ -160,7 +162,8 @@ def ic_card(payload: dict[str, Any], lang: str) -> CanvasCardEvent | None:
             headline=headline,
             empathy_cue=cue,
             bridge_question=bridge,
-            metrics=_metrics(payload) or [Bar(label="All clear", value_text="")],
+            metrics=_metrics(payload)
+            or [Bar(label="Verifying" if pending else "All clear", value_text="")],
         ),
         client_safe_view=ClientSafeView(
             title_en=title,

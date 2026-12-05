@@ -221,3 +221,42 @@ kbd { font: 600 11px var(--mono); border: 1px solid currentColor; padding: 0 4px
 .wf-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--forest, #1f4d3a); border-radius: 0 0 0 8px; transition: width .2s; }
 .num, .bar-value, .rb-value, #cost-hud, #time-hud { font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .waterfall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Walk-In Brief ---------- */
+.brief summary { cursor: pointer; font-weight: 600; }
+.brief summary .meta { font-weight: 400; margin-left: .5rem; }
+.brief[open] { border-left: 3px solid var(--forest); }
+
+/* ---------- Acoustic Presence Ring ---------- */
+:root {
+  --ring-idle: #5b6770;      /* Slate */
+  --ring-flowing: #1f4d3a;   /* Deep Forest */
+  --ring-whisper: #c58a2c;   /* Warm Amber */
+  --ring-guardrail: #a85d42; /* Muted Terracotta */
+}
+.presence { display: flex; align-items: center; gap: .6rem; margin: .5rem 0; }
+.presence-ring {
+  --level: 0;
+  --ring: var(--ring-idle);
+  width: 2rem; height: 2rem; border-radius: 50%;
+  border: 3px solid var(--ring);
+  box-shadow: 0 0 0 calc(var(--level) * 10px) color-mix(in srgb, var(--ring) 25%, transparent);
+  transition: border-color .25s ease, box-shadow .08s linear;
+}
+.presence-ring[data-state="flowing"] { --ring: var(--ring-flowing); }
+.presence-ring[data-state="whisper"] { --ring: var(--ring-whisper); }
+.presence-ring[data-state="guardrail"] { --ring: var(--ring-guardrail); }
+@media (prefers-reduced-motion: reduce) { .presence-ring { transition: none; box-shadow: none; } }
+
+/* ---------- Client View: roman title + what-if ---------- */
+.cv-roman { margin: 0; color: var(--ink-2); font-style: italic; }
+.cv-whatif { display: grid; gap: .6rem; margin: 1rem 0; padding: .8rem; border: 1px solid var(--rule); border-radius: .5rem; }
+.cv-whatif label { display: grid; grid-template-columns: 1fr auto; gap: .2rem .6rem; align-items: center; }
+.cv-whatif input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--forest); }
+.wi-result { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 0; }
+.wi-result dt { font-size: .8rem; color: var(--ink-2); }
+.wi-result dd { margin: 0; font-size: 1.2rem; font-weight: 600; }
+.wi-note { margin: 0; }
+.wi-note[data-tone="good"] { color: var(--ok); }
+.wi-note[data-tone="warn"] { color: var(--amber-rule); }
+.num, output, .wi-result dd { font-variant-numeric: tabular-nums; }

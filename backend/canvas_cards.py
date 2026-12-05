@@ -11,8 +11,9 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from backend.canvas_roman import roman_title
 from backend.wealth_advisory import compute_asset_allocation
 from backend.wealth_math import (
     DEFAULT_EDUCATION_INFLATION_PCT,
@@ -22,6 +23,7 @@ from backend.wealth_math import (
     fmt_inr,
 )
 from backend.wealth_models import RISK_SCALE
+from backend.what_if import what_if_seed
 
 CardType = Literal[
     "goal_math", "empathy_battlecard", "portfolio_benchmark", "product_nuance", "ips_summary"
@@ -82,10 +84,16 @@ class DistributorView(Model):
 class ClientSafeView(Model):
     title_en: str
     title_local: str
+    title_roman: str = ""  # filled from canvas_roman when left empty
     subtitle_en: str = ""
     visual_type: VisualType
     bars_or_points: list[Bar] = Field(default_factory=list)
     disclaimer: str = DISCLAIMER
+
+    @model_validator(mode="after")
+    def _roman(self) -> ClientSafeView:
+        self.title_roman = self.title_roman or roman_title(self.title_local, self.title_en)
+        return self
 
 
 class CanvasCardEvent(Model):
@@ -94,6 +102,7 @@ class CanvasCardEvent(Model):
     sequence_no: int = 0
     turn_generation_id: int = 0
     source: Literal["fastpath", "tool"] = "tool"  # fastpath cards are upgraded in place
+    what_if_seed: dict[str, float] | None = None  # goal_math only: Client View slider start
     card_type: CardType
     client_view_eligible: bool
     timestamp_ms: int = 0
@@ -179,6 +188,7 @@ def goal_math_card(
         card_id="goal_math_default",
         card_type="goal_math",
         client_view_eligible=True,
+        what_if_seed=what_if_seed(g),
         citations=["WM-TRUTH-01", "CFP-HIER-01", "CFP-ALLOC-01"],
         distributor_view=DistributorView(
             headline=f"{g['goal']}: ₹{target} in {years:g}y, {funded:g}% funded",
