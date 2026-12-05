@@ -44,13 +44,15 @@ FUNCTION_DECLARATIONS: list[dict[str, Any]] = [
     ),
     _fn(
         "update_session_ui",
-        "Update the distributor's screen on every SPIN stage change.",
+        "Update the distributor's screen on every SPIN stage change; cite_doc_id names the "
+        "corpus doc relied on (for example PB-OBJ-FD-01).",
         {
             "spin_stage": {"type": "STRING", "enum": list(STAGES)},
             "need_found": _S,
             "objection_heard": _S,
             "suitability_flag": _S,
             "active_prompt_card": _S,
+            "cite_doc_id": _S,
         },
         ["spin_stage"],
     ),

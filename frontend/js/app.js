@@ -60,6 +60,7 @@ function addCaption(speaker, text, gloss) {
 }
 
 function logAction(text, cls) { prepend($("action-log"), li(text, cls)); }
+const tail = (xs, pre, sep, post = "") => (xs?.length ? `${pre}${xs.join(sep)}${post}` : "");
 
 function setMode(mode, engine) {
   const badge = $("mode-badge");
@@ -100,14 +101,11 @@ const handlers = {
     $("whisper-meta").textContent = `${ev.trigger.replace(/_/g, " ")}${ttft}`;
     addCaption("coach", ev.text, ev.gloss);
   },
-  action(ev) {
-    const line = `${ev.tool} · ${ev.latency_ms} ms · ${ev.source} · ${ev.status} — ${ev.summary}`;
-    logAction(line, ev.status === "ok" ? "" : "err");
-  },
+  action(ev) { logAction(`${ev.tool} · ${ev.latency_ms} ms · ${ev.source} · ${ev.status} — ${ev.summary}`, ev.status === "ok" ? "" : "err"); },
   ui_state(ev) {
     setStage(ev.spin_stage);
     const card = ev.active_prompt_card || ev.spin_stage;
-    const cid = ev.prompt_card_id ? ` · ${ev.prompt_card_id}` : "";
+    const cid = (ev.prompt_card_id ? ` · ${ev.prompt_card_id}` : "") + (ev.cite_doc_id ? ` · ${ev.cite_doc_id}` : "");
     if (card && card !== lastCard) { logAction(`card · ${lastCard} → ${card}${cid}`, "card-badge"); lastCard = card; }
     $("prompt-pill").textContent = `Card · ${card}${cid}`;
     setBadge("need-badge", ev.need_found);
@@ -121,7 +119,7 @@ const handlers = {
     bargeBadge(ev);
     logAction(`barge-in · flushed ${ev.frames_dropped} frames in ${ev.flush_ms} ms · gen ${ev.generation}`, "src");
   },
-  citation(ev) { logAction(`source · ${(ev.citations || []).join("; ")}`, "src"); },
+  citation(ev) { logAction(`source · ${(ev.citations || []).join("; ")}${tail(ev.wisdom_principles, " · ", " | ")}`, "src"); },
   escalation(ev) { logAction(`escalated to Branch Head · ${ev.task_id}`, "err"); },
   correction(ev) {
     meeting.corrections = meeting.corrections.filter((c) => c.field !== ev.field);
@@ -129,7 +127,10 @@ const handlers = {
     logAction(`read-back correction · ${ev.field}: ${ev.old} → ${ev.new}`);
   },
   guardrail(ev) { logAction(`guardrail · ${ev.rule} blocked`, "err"); },
-  compliance_flag(ev) { logAction(`compliance · ${(ev.rules || []).join(", ")}`, "err"); },
+  compliance_flag(ev) {
+    const fix = ev.detail ? ` — ${ev.detail}` : "";
+    logAction(`compliance · ${(ev.rules || []).join(", ")}${fix}${tail(ev.doc_ids, " [", ", ", "]")}`, "err");
+  },
   session_end(ev) { endUi(`Session ended · ${ev.reason.replace(/_/g, " ")}`); },
   error(ev) { logAction(`error · ${ev.code}${ev.detail ? ` — ${ev.detail}` : ""}`, "err"); },
 };

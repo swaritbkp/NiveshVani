@@ -1,6 +1,7 @@
 // Tab 2: read-back draft, inline/voice corrections with diff highlight, escalate, approve & sync.
 import { markAct } from "./demo-ui.js";
 import { $ } from "./ui-kit.js";
+import { renderWealth, renderWealthRecap } from "./wealth-cards.js";
 
 async function postJson(url, body) {
   const resp = await fetch(url, {
@@ -23,6 +24,7 @@ export function initReadback(meeting) {
     const recap = $("recap");
     recap.textContent = draft.whatsapp_recap[key] || "—";
     recap.lang = key.startsWith("pa") ? "pa" : "hi";
+    renderWealthRecap(draft.wealth, key);
   };
 
   const renderDiffs = (diffs) => {
@@ -55,6 +57,7 @@ export function initReadback(meeting) {
         voice_correction_text: voiceText,
       });
       $("summary").textContent = draft.summary_en;
+      renderWealth(draft.wealth, `${$("recap-lang").value}_${$("recap-script").value}`);
       renderRecap();
       renderDiffs(draft.corrections);
       $("sip-input").value = draft.fields.sip_amount_inr;

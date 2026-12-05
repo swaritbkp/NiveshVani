@@ -16,6 +16,7 @@ from backend.guardrails import compliance_screen, detect_injection, needs_escala
 from backend.knowledge import KnowledgeService
 from backend.observability import get_logger
 from backend.pii_vault import SessionVault, assert_zero_pii_outbound, rehydrate_for_local_ui
+from backend.post_meeting_wealth import wealth_section
 from backend.schemas import PostMeetingRequest
 from backend.tools import fmt_inr
 
@@ -186,6 +187,7 @@ async def build_draft(
         "citations": [f"{doc.doc_id}: {doc.title}"],
         "created_at": time.time(),
         "generator": "gemini" if llm_highlights else "deterministic_template",
+        "wealth": wealth_section(client, joined, settings),
     }
     if len(DRAFTS) >= MAX_DRAFTS:
         DRAFTS.pop(next(iter(DRAFTS)))

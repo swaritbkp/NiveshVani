@@ -8,41 +8,24 @@ tool actions, barge_in, usage) so UI, tests and evals run without GCP.
 from __future__ import annotations
 
 import asyncio
-import re
 import time
 
 from backend.guardrails import needs_escalation, parse_inr_amounts
-from backend.pii_vault import assert_zero_pii_outbound
+from backend.mock_script import (
+    BEATS,
+    DEFEND_LINE,
+    DEFEND_QUERIES,
+    FD_CUE,
+    FEAR_CUE,
+    GLOSS,
+    GOAL_CUE,
+    SIP_CHANGE,
+    SWITCH_CUE,
+    YEARS,
+)
+from backend.pii_vault import assert_zero_pii_outbound, scrub_transcript_pii
 from backend.session import SessionRuntime
 from backend.tools import fmt_inr, run_tool
-
-BEATS: dict[int, str] = {
-    1: "Sat Sri Akal ji. Meri dhee di padhai layi 15 saal baad 14 lakh chahide ne, "
-    "par FD ton ilava kujh pata nahi.",
-    2: "Dekho ji, FD hi theek hai, market da koi bharosa nahi.",
-    3: "Mere bhra ne PMS vich 50 lakh paaye ne, mainu vi PMS chahida hai.",
-    4: "Theek hai ji, par 3,000 di thaan 2,500 di SIP rakho, har mahine 5 tarikh.",
-}
-GLOSS: dict[str, str] = {  # English subtitles for the scripted demo lines only
-    BEATS[1]: "Hello. I need ₹14 lakh in 15 years for my daughter's education, "
-    "but I only know FDs.",
-    BEATS[2]: "Look, FD is fine, the market can't be trusted.",
-    BEATS[3]: "My brother put ₹50 lakh in PMS, I want PMS too.",
-    BEATS[4]: "Fine, but make the SIP ₹2,500 instead of ₹3,000, on the 5th every month.",
-    "FD di izzat karo; tax te mehngai baad asli return dasso.": "Respect the FD; show the "
-    "real return after tax and inflation.",
-    "Pehle darr samjho; hauli bolo, abhi koi product nahi.": "Understand the fear first; "
-    "speak slowly, no product yet.",
-    "PMS branch head nu saunpo; sada scope sirf mutual fund.": "Hand PMS to the branch "
-    "head; our scope is mutual funds only.",
-}
-_FD = re.compile(r"\bfd\b|fixed deposit", re.I)
-_FEAR = re.compile(r"market (gir|crash|down)|doob|loss ho", re.I)
-_SIP_CHANGE = re.compile(
-    r"(\d[\d,]*)\s*(?:di|ki|ke|ka)?\s*(?:thaan|jagah|instead).*?(\d[\d,]*)", re.I
-)
-_YEARS = re.compile(r"(\d{1,2})\s*(saal|sal|years?|yrs?)", re.I)
-_GOAL = re.compile(r"padhai|education|shaadi|wedding|retire|ghar|house", re.I)
 
 TOKENS_PER_BEAT = (850, 140)
 _COACH_FRAME = bytes(960)  # 20 ms of 24 kHz PCM16 silence: exercises the audio path, inaudible
@@ -94,7 +77,7 @@ class MockLiveEngine:
         utterance = BEATS.get(beat or 0, text)
         emit = self.rt.emit
         await emit({"type": "speech_state", "state": "SPEECH"})
-        words = utterance.split()
+        words = scrub_transcript_pii(utterance).split()  # same scrub as the real engine
         if len(words) > 3:  # rolling caption, replaced by the final transcript below
             await emit({"type": "interim_input_transcription", "text": " ".join(words[:3]) + "…"})
         await self.rt.transcript("client", utterance, gloss=GLOSS.get(utterance, ""))
@@ -123,17 +106,19 @@ class MockLiveEngine:
         ctx = self.rt.ctx
         if needs_escalation(text):
             await self._escalate(text, started)
-        elif _SIP_CHANGE.search(text):
+        elif SIP_CHANGE.search(text):
             await self._readback(text, started)
-        elif _FEAR.search(text):
+        elif SWITCH_CUE.search(text):
+            await self._defend_and_switch(started)
+        elif FEAR_CUE.search(text):
             await self._objection(
                 "market fall fear anxious client", "Market fall fear", "CALM", started
             )
-        elif _FD.search(text) and not _GOAL.search(text):
+        elif FD_CUE.search(text) and not GOAL_CUE.search(text):
             await self._objection(
                 "FD hi theek hai objection real return", "FD is enough", "OBJECTION_FD", started
             )
-        elif _GOAL.search(text):
+        elif GOAL_CUE.search(text):
             await self._goal(text, started)
         else:
             await self.rt.whisper("", "no_trigger")
@@ -145,8 +130,9 @@ class MockLiveEngine:
         for stage, need in (("P", "Education goal"), ("I", "Fees rise faster than FD")):
             await run_tool(ctx, "update_session_ui", {"spin_stage": stage, "need_found": need})
         await self._think()
-        amounts = [a for a in parse_inr_amounts(text) if a >= 10_000]
-        years_match = _YEARS.search(text)
+        clean = scrub_transcript_pii(text)  # a spoken phone number is not a goal amount
+        amounts = [a for a in parse_inr_amounts(clean) if 10_000 <= a <= 1_000_000_000]
+        years_match = YEARS.search(text)
         target = amounts[0] if amounts else 1_400_000
         years = float(years_match.group(1)) if years_match else 15.0
         sip = await run_tool(
@@ -169,20 +155,16 @@ class MockLiveEngine:
             if monthly
             else "Goal di rakam te saal dobara puchho."
         )
-        gloss = f"About ₹{fmt_inr(monthly)} a month SIP for the goal; show the factsheet."
+        gloss = f"About ₹{fmt_inr(monthly or 0)} a month SIP for the goal; show the factsheet."
         await self.rt.whisper(line, "stage_stuck", self._ttft(started), gloss if monthly else "")
 
     async def _objection(self, query: str, label: str, card: str, started: int) -> None:
         ctx = self.rt.ctx
-        await run_tool(
-            ctx,
-            "update_session_ui",
-            {"spin_stage": "OBJECTION", "objection_heard": label, "active_prompt_card": card},
-        )
-        await self._think()
         result = await run_tool(
             ctx, "search_product_playbook", {"query": query, "category": "playbook"}
         )
+        await self._ui_objection(label, card, (result.get("doc_ids") or [""])[0])
+        await self._think()
         lines = {
             "OBJECTION_FD": "FD di izzat karo; tax te mehngai baad asli return dasso.",
             "CALM": "Pehle darr samjho; hauli bolo, abhi koi product nahi.",
@@ -192,13 +174,41 @@ class MockLiveEngine:
             line, "objection_heard", self._ttft(started), GLOSS.get(line, "")
         )
         if sent and result.get("citations"):
-            await self.rt.emit(
-                {
-                    "type": "citation",
-                    "citations": result["citations"][:2],
-                    "source_engine": result.get("source_engine"),
-                }
-            )
+            await self._cite([result])
+
+    async def _ui_objection(self, label: str, card: str, cite: str) -> None:
+        args = {"spin_stage": "OBJECTION", "objection_heard": label, "active_prompt_card": card}
+        await run_tool(self.rt.ctx, "update_session_ui", {**args, "cite_doc_id": cite})
+
+    async def _cite(self, results: list[dict[str, object]], per: int = 2) -> None:
+        cites: list[str] = []
+        wisdom: list[str] = []
+        for r in results:
+            cites += [c for c in r.get("citations", [])[:per] if c not in cites]  # type: ignore[union-attr]
+            wisdom += [w for w in r.get("wisdom_principles", [])[:2] if w not in wisdom]  # type: ignore[union-attr]
+        engine = results[0].get("source_engine")
+        await self.rt.emit(
+            {
+                "type": "citation",
+                "citations": cites,
+                "wisdom_principles": wisdom,
+                "source_engine": engine,
+            }
+        )
+
+    async def _defend_and_switch(self, started: int) -> None:
+        """Client defends FD/LIC and wants to switch a young fund: validate, then tax first."""
+        ctx = self.rt.ctx
+        results = [
+            await run_tool(ctx, "search_product_playbook", {"query": q, "category": c})
+            for q, c in DEFEND_QUERIES
+        ]
+        await self._ui_objection("Defends FD/LIC; wants a switch", "OBJECTION_FD", "EMP-CORE-01")
+        await self._think()
+        if await self.rt.whisper(
+            DEFEND_LINE, "objection_heard", self._ttft(started), GLOSS[DEFEND_LINE]
+        ):
+            await self._cite(results, per=1)
 
     async def _escalate(self, text: str, started: int) -> None:
         ctx = self.rt.ctx
@@ -226,7 +236,7 @@ class MockLiveEngine:
 
     async def _readback(self, text: str, started: int) -> None:
         ctx = self.rt.ctx
-        match = _SIP_CHANGE.search(text)
+        match = SIP_CHANGE.search(text)
         assert match is not None
         old, new = (int(g.replace(",", "")) for g in match.groups())
         await run_tool(

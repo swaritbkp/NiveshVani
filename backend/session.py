@@ -17,6 +17,7 @@ from backend.pii_vault import scrub_transcript_pii
 from backend.prompt_cards import enforce_whisper, macro_phase, should_whisper
 from backend.security import SessionBudget
 from backend.tools import SessionContext, run_tool
+from backend.wealth_guardrails import fix_for, wealth_screen
 
 log = get_logger("session")
 
@@ -137,7 +138,7 @@ class SessionRuntime:
             return False
         text = enforce_whisper(text)
         screen = compliance_screen(text)
-        if screen.blocked:
+        if screen.blocked or wealth_screen(text).blocked:
             METRICS.inc("guardrail_triggers_total", rule="coach_output_compliance")
             await self.emit(
                 {
@@ -233,8 +234,20 @@ class SessionRuntime:
             await self.whisper(
                 "Guaranteed return mat bolo; risk saaf dasso.", "suitability_mismatch"
             )
+        await self.flag_wealth(text, set(compliance.rules))
         await self.enforce_scope(text)
         return True
+
+    async def flag_wealth(self, text: str, seen: set[str]) -> None:
+        """Surface wealth guardrail rules (a)–(g) on the distributor's screen."""
+        rules = [r for r in wealth_screen(text).rules if r not in seen]
+        if rules:
+            fix, doc_ids = fix_for(rules)
+            for rule in rules:
+                METRICS.inc("guardrail_triggers_total", rule=rule)
+            await self.emit(
+                {"type": "compliance_flag", "rules": rules, "detail": fix, "doc_ids": doc_ids}
+            )
 
     async def enforce_scope(self, text: str) -> None:
         """Force a branch-head hand-off for PMS/AIF/RIA or ₹50L+ discretionary asks.

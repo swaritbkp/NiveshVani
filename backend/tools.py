@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+import re
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -24,6 +25,7 @@ from backend.tool_context import (
 from backend.tool_schemas import FUNCTION_DECLARATIONS
 from backend.wealth_tools import WEALTH_TOOLS
 
+_DOC_ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]{2,39}")
 log = get_logger("tools")
 __all__ = [
     "FUNCTION_DECLARATIONS",
@@ -98,15 +100,19 @@ async def update_session_ui(
     objection_heard: str = "",
     suitability_flag: str = "",
     active_prompt_card: str = "",
+    cite_doc_id: str = "",
 ) -> ToolResult:
     if spin_stage not in STAGES:
         raise ToolError(f"spin_stage must be one of {', '.join(STAGES)}")
+    if cite_doc_id and not _DOC_ID.fullmatch(cite_doc_id):
+        raise ToolError("cite_doc_id must be a corpus doc_id such as PB-OBJ-FD-01")
     state = {
         "spin_stage": spin_stage,
         "need_found": need_found[:120],
         "objection_heard": objection_heard[:120],
         "suitability_flag": suitability_flag[:120],
         "active_prompt_card": active_prompt_card[:40] or spin_stage,
+        "cite_doc_id": cite_doc_id,
     }
     state["prompt_card_id"] = card_id(state["active_prompt_card"])
     ctx.ui_state.update({k: v for k, v in state.items() if v})
