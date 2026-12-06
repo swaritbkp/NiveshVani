@@ -1,7 +1,6 @@
 # LinkedIn posts · Team BilotaAI (Solo Builder: Swarit Sharma)
 
-Post #1 is live at https://lnkd.in/p/g6sSNu2k. Post #2 is a draft ready for launch once `[PENDING_VIDEO_URL]`
-is filled right after recording. LinkedIn shows plain text, so the posts use no Markdown.
+Post #1 is live at https://lnkd.in/p/g6sSNu2k. Post #2 is a draft ready to post with the demo video link. LinkedIn shows plain text, so the posts use no Markdown.
 
 ---
 
@@ -37,7 +36,7 @@ Stack: Gemini Live API on Vertex AI, Google ADK, Vertex AI Search, Cloud Run, Fi
 ## Post #2 · Sunday · video launch
 
 ```text
-Here's Nivesh Vaani in under two minutes: [PENDING_VIDEO_URL]
+Here's Nivesh Vaani in under two minutes: https://www.youtube.com/watch?v=Zg141Ye9JWU
 
 One client meeting, in Punjabi:
 

@@ -1,157 +1,206 @@
-"""Page geometry, fonts, colours and drawing helpers for the prototype deck (reportlab).
+"""Frame, palette and drawing helpers for the prototype deck (python-pptx, 13.33 x 7.5 in).
 
-16:9 at 960 x 540 pt. A Unicode TTF (DejaVu, Noto or Liberation) is registered so that ₹
-renders; with none found the deck falls back to Helvetica and writes "INR " instead.
-reportlab is a dev-only dependency (requirements-dev.txt), never part of the container.
+The three full-bleed backgrounds in docs/deck_assets/ come from the Build with Gemini idea-deck
+template (title, content, closing). Text is Segoe UI, which carries the ₹ glyph and is embedded
+by PowerPoint when the deck is exported to PDF. python-pptx is a dev-only dependency.
 """
 
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
 from pathlib import Path
 
-from reportlab.lib.colors import HexColor
-from reportlab.lib.utils import simpleSplit
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.pdfgen.canvas import Canvas
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
+from pptx.slide import Slide
+from pptx.util import Emu, Inches, Pt
 
-W, H = 960.0, 540.0
-MARGIN = 48.0
-INK = HexColor("#1d2a24")
-MUTED = HexColor("#5b6770")
-FOREST = HexColor("#1f4d3a")
-AMBER = HexColor("#c58a2c")
-TERRACOTTA = HexColor("#a85d42")
-PAPER = HexColor("#f7f4ee")
-CARD = HexColor("#ffffff")
-LINE = HexColor("#d9d3c7")
-SOFT = HexColor("#e7efe9")
-FONT_DIRS = (
-    ("/usr/share/fonts/truetype/dejavu", "DejaVuSans.ttf", "DejaVuSans-Bold.ttf"),
-    ("/usr/share/fonts/truetype/noto", "NotoSans-Regular.ttf", "NotoSans-Bold.ttf"),
-    (
-        "/usr/share/fonts/truetype/liberation",
-        "LiberationSans-Regular.ttf",
-        "LiberationSans-Bold.ttf",
-    ),
-    (r"C:\Windows\Fonts", "Nirmala.ttf", "Nirmalab.ttf"),
-    (r"C:\Windows\Fonts", "segoeui.ttf", "segoeuib.ttf"),
-    (r"C:\Windows\Fonts", "arial.ttf", "arialbd.ttf"),
-)
-FOOTER = "Synthetic data only · Illustrative, for discussion · Nivesh Vaani prototype"
+ASSETS = Path(__file__).resolve().parents[1] / "docs" / "deck_assets"
+FONT = "Segoe UI"
+W, H = 13.333, 7.5
+LEFT = 0.6
+RIGHT = W - LEFT
+INNER = RIGHT - LEFT
+TOP = 1.95  # first content line under the kicker and title
+BOTTOM = 6.8  # last content line above the footer
+NAVY = RGBColor(0x16, 0x21, 0x3E)
+INK = RGBColor(0x2B, 0x31, 0x3B)
+MUTED = RGBColor(0x5A, 0x62, 0x6E)
+AMBER = RGBColor(0xE0, 0xA0, 0x40)
+COPPER = RGBColor(0xA8, 0x5A, 0x14)
+TEAL = RGBColor(0x1F, 0x6B, 0x60)
+CREAM = RGBColor(0xF6, 0xF0, 0xE6)
+PAPER = RGBColor(0xFD, 0xFB, 0xF6)
+LINE = RGBColor(0xE2, 0xD4, 0xBC)
+WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+DARK = RGBColor(0x16, 0x21, 0x3E)
+FOOTER = "Nivesh Vaani · BilotaAI · PS03 · Synthetic data only, not investment advice"
+
+Run = tuple[str, dict]
+# Keep a figure on the same line as its unit ("30 ms", "1 Cr") when text wraps.
+_UNIT = re.compile(r"(\d) (ms|s|kHz|Hz|lakh|Cr|yr|docs)\b")
+NBSP = "\u00a0"
+Para = str | Sequence[Run]
 
 
-def register_fonts() -> tuple[str, str, bool]:
-    """(regular, bold, unicode_ok): the first TTF pair found, else Helvetica."""
-    for folder, regular, bold in FONT_DIRS:
-        reg, bld = Path(folder) / regular, Path(folder) / bold
-        if reg.is_file() and bld.is_file():
-            pdfmetrics.registerFont(TTFont("DeckSans", str(reg)))
-            pdfmetrics.registerFont(TTFont("DeckSans-Bold", str(bld)))
-            return "DeckSans", "DeckSans-Bold", True
-    return "Helvetica", "Helvetica-Bold", False
+def _style(run, size: float, bold: bool, color: RGBColor, italic: bool = False) -> None:
+    run.font.name = FONT
+    run.font.size = Pt(size)
+    run.font.bold = bold
+    run.font.italic = italic
+    run.font.color.rgb = color
 
 
 class Deck:
-    """A thin wrapper over a reportlab canvas with the deck's text and shape helpers."""
+    """A python-pptx presentation with the deck's frame and shape helpers."""
 
-    def __init__(self, path: Path, title: str) -> None:
-        self.regular, self.bold, self.unicode_ok = register_fonts()
-        self.c = Canvas(str(path), pagesize=(W, H))
-        self.c.setTitle(title)
-        self.c.setAuthor("Nivesh Vaani")
-        self.c.setSubject("Build with Gemini PS03 prototype deck")
+    def __init__(self, total: int) -> None:
+        self.prs = Presentation()
+        self.prs.slide_width, self.prs.slide_height = Inches(W), Inches(H)
+        self.prs.core_properties.title = "Nivesh Vaani · Prototype deck"
+        self.prs.core_properties.author = "Swarit Sharma (BilotaAI)"
+        self.prs.core_properties.subject = "Build with Gemini · PS03 prototype submission"
+        self.total = total
         self.page = 0
 
+    # ---------- frames ----------
+    def blank(self, bg: str) -> Slide:
+        """New slide with a full-bleed background image."""
+        self.page += 1
+        slide = self.prs.slides.add_slide(self.prs.slide_layouts[6])
+        slide.shapes.add_picture(str(ASSETS / bg), 0, 0, Inches(W), Inches(H))
+        return slide
+
+    def content(self, kicker: str, title: str) -> Slide:
+        """Content slide in the template frame: kicker, title and footer."""
+        slide = self.blank("bg_content.jpg")
+        self.text(slide, LEFT, 0.98, INNER, 0.32, kicker, 13, color=INK)
+        self.text(slide, LEFT, 1.25, INNER, 0.55, title, 23, bold=True, color=NAVY)
+        self.text(slide, LEFT, 6.92, 9.0, 0.26, FOOTER, 9, color=MUTED)
+        page = f"{self.page} / {self.total}"
+        self.text(slide, RIGHT - 1.2, 6.92, 1.2, 0.26, page, 9, color=MUTED, align="r")
+        return slide
+
     # ---------- text ----------
-    def money(self, text: str) -> str:
-        """₹ where the font has it, else 'INR '."""
-        return text if self.unicode_ok else text.replace("₹", "INR ")
+    def text(
+        self,
+        slide: Slide,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        paras: Para | Sequence[Para],
+        size: float = 14,
+        bold: bool = False,
+        color: RGBColor = INK,
+        align: str = "l",
+        anchor: str = "t",
+        space: float = 0,
+    ):
+        """A text box; paras is one paragraph or a list (str, or a list of (text, opts) runs)."""
+        box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+        frame = box.text_frame
+        frame.word_wrap = True
+        frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
+        frame.vertical_anchor = {"t": MSO_ANCHOR.TOP, "m": MSO_ANCHOR.MIDDLE}[anchor]
+        items = [paras] if isinstance(paras, str) or _is_runs(paras) else list(paras)
+        for i, item in enumerate(items):
+            p = frame.paragraphs[0] if i == 0 else frame.add_paragraph()
+            p.alignment = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER, "r": PP_ALIGN.RIGHT}[align]
+            if i:
+                p.space_before = Pt(space)
+            runs = [(item, {})] if isinstance(item, str) else item
+            for words, opts in runs:
+                run = p.add_run()
+                run.text = _UNIT.sub(lambda m: m[1] + NBSP + m[2], words)
+                _style(
+                    run,
+                    opts.get("size", size),
+                    opts.get("bold", bold),
+                    opts.get("color", color),
+                    opts.get("italic", False),
+                )
+        return box
 
-    def text(self, x: float, y: float, s: str, size: float = 14, bold: bool = False,
-             color=INK) -> None:  # fmt: skip
-        self.c.setFillColor(color)
-        self.c.setFont(self.bold if bold else self.regular, size)
-        self.c.drawString(x, y, self.money(s))
-
-    def para(self, x: float, y: float, w: float, s: str, size: float = 13, bold: bool = False,
-             color=INK, leading: float | None = None) -> float:  # fmt: skip
-        """Wrapped text from the top line at y; returns the y below the last line."""
-        lead = leading or size * 1.35
-        font = self.bold if bold else self.regular
-        for line in simpleSplit(self.money(s), font, size, w):
-            self.text(x, y, line, size, bold, color)
-            y -= lead
-        return y
-
-    def bullets(self, x: float, y: float, w: float, items: list[str], size: float = 13,
-                gap: float = 6, color=INK) -> float:  # fmt: skip
-        for item in items:
-            self.c.setFillColor(AMBER)
-            self.c.circle(x + 3, y + size * 0.32, 2.6, stroke=0, fill=1)
-            y = self.para(x + 14, y, w - 14, item, size, color=color) - gap
-        return y
+    def bullets(self, slide: Slide, x: float, y: float, w: float, h: float,
+                items: Sequence[str], size: float = 14, color: RGBColor = INK,
+                dot: RGBColor = AMBER, space: float = 7) -> None:  # fmt: skip
+        """Square bullets with a hanging indent, so wrapped lines align with the text."""
+        box = self.text(slide, x, y, w, h, list(items), size, color=color, space=space)
+        indent = Emu(Pt(size * 1.15))
+        for para in box.text_frame.paragraphs:
+            ppr = para._p.get_or_add_pPr()
+            ppr.set("marL", str(indent))
+            ppr.set("indent", str(-indent))
+            clr = ppr.makeelement(qn("a:buClr"), {})
+            clr.append(clr.makeelement(qn("a:srgbClr"), {"val": str(dot)}))
+            size_pct = ppr.makeelement(qn("a:buSzPct"), {"val": "70000"})
+            font = ppr.makeelement(qn("a:buFont"), {"typeface": "Arial"})
+            char = ppr.makeelement(qn("a:buChar"), {"char": "■"})
+            for child in (clr, size_pct, font, char):
+                ppr.append(child)
 
     # ---------- shapes ----------
-    def box(self, x: float, y: float, w: float, h: float, fill=CARD, stroke=LINE,
-            radius: float = 10) -> None:  # fmt: skip
-        self.c.setFillColor(fill)
-        self.c.setStrokeColor(stroke)
-        self.c.setLineWidth(0.8)
-        self.c.roundRect(x, y, w, h, radius, stroke=1, fill=1)
+    def box(self, slide: Slide, x: float, y: float, w: float, h: float, fill: RGBColor = PAPER,
+            line: RGBColor | None = LINE, shape=MSO_SHAPE.RECTANGLE):  # fmt: skip
+        shp = slide.shapes.add_shape(shape, Inches(x), Inches(y), Inches(w), Inches(h))
+        shp.shadow.inherit = False
+        shp.fill.solid()
+        shp.fill.fore_color.rgb = fill
+        if line is None:
+            shp.line.fill.background()
+        else:
+            shp.line.color.rgb = line
+            shp.line.width = Pt(0.9)
+        if shape == MSO_SHAPE.ROUNDED_RECTANGLE:
+            shp.adjustments[0] = min(0.5, 0.12 / max(min(w, h), 0.01))
+        return shp
 
-    def card(self, x: float, y: float, w: float, h: float, title: str, lines: list[str],
-             accent=FOREST, size: float = 11.5) -> None:  # fmt: skip
-        self.box(x, y, w, h)
-        self.c.setFillColor(accent)
-        self.c.rect(x, y + h - 6, w, 6, stroke=0, fill=1)
-        top = self.para(x + 14, y + h - 26, w - 28, title, 13, bold=True, color=accent)
-        self.bullets(x + 14, top - 4, w - 28, lines, size, gap=3)
+    def card(self, slide: Slide, x: float, y: float, w: float, h: float, kicker: str,
+             title: str, body: str | Sequence[str], accent: RGBColor = AMBER,
+             size: float = 13.5) -> None:  # fmt: skip
+        """Template card: cream panel, accent edge, kicker, title, body or bullets."""
+        self.box(slide, x, y, w, h, PAPER, LINE)
+        self.box(slide, x, y, 0.08, h, accent, None)
+        self.text(slide, x + 0.28, y + 0.18, w - 0.45, 0.3, kicker.upper(), 10.5, True, COPPER)
+        self.text(slide, x + 0.28, y + 0.46, w - 0.45, 0.45, title, 17, True, NAVY)
+        if isinstance(body, str):
+            self.text(slide, x + 0.28, y + 0.98, w - 0.45, h - 1.1, body, size, color=INK)
+        else:
+            self.bullets(slide, x + 0.28, y + 0.98, w - 0.45, h - 1.1, body, size, space=5)
 
-    def stat(self, x: float, y: float, w: float, value: str, label: str, accent=FOREST) -> None:
-        self.box(x, y, w, 96, fill=SOFT, stroke=SOFT)
-        self.text(x + 16, y + 52, value, 30, bold=True, color=accent)
-        self.para(x + 16, y + 30, w - 32, label, 11, color=MUTED)
+    def stat(self, slide: Slide, x: float, y: float, w: float, value: str, label: str,
+             color: RGBColor = COPPER, size: float = 30,
+             label_size: float = 12) -> None:  # fmt: skip
+        """Big number with a short label under it (the template's stat callout)."""
+        self.text(slide, x, y, w, 0.62, value, size, True, color)
+        self.text(slide, x, y + size / 60 + 0.12, w, 0.6, label, label_size, color=MUTED)
 
-    def badge(self, x: float, y: float, s: str, fill=FOREST, size: float = 10.5) -> float:
-        """Pill label; returns its right edge."""
-        s = self.money(s)
-        width = pdfmetrics.stringWidth(s, self.bold, size) + 20
-        self.c.setFillColor(fill)
-        self.c.roundRect(x, y - 5, width, size + 11, (size + 11) / 2, stroke=0, fill=1)
-        self.text(x + 10, y, s, size, bold=True, color=CARD)
-        return x + width
+    def badge(self, slide: Slide, x: float, y: float, num: str, fill: RGBColor = NAVY,
+              d: float = 0.5, size: float = 13) -> None:  # fmt: skip
+        """Numbered circle, as in the template's process flow."""
+        self.box(slide, x, y, d, d, fill, None, MSO_SHAPE.OVAL)
+        self.text(slide, x, y, d, d, num, size, True, WHITE, align="c", anchor="m")
 
-    def arrow(self, x1: float, y: float, x2: float, color=MUTED) -> None:
-        self.c.setStrokeColor(color)
-        self.c.setFillColor(color)
-        self.c.setLineWidth(1.4)
-        self.c.line(x1, y, x2 - 6, y)
-        path = self.c.beginPath()
-        path.moveTo(x2, y)
-        path.lineTo(x2 - 8, y + 4)
-        path.lineTo(x2 - 8, y - 4)
-        path.close()
-        self.c.drawPath(path, stroke=0, fill=1)
+    def arrow(self, slide: Slide, x: float, y: float, w: float = 0.42,
+              color: RGBColor = COPPER) -> None:  # fmt: skip
+        self.box(slide, x, y - 0.09, w, 0.18, color, None, MSO_SHAPE.RIGHT_ARROW)
 
-    # ---------- pages ----------
-    def start(self, kicker: str, title: str) -> float:
-        """New slide with kicker + title; returns the y where content starts."""
-        self.page += 1
-        self.c.setFillColor(PAPER)
-        self.c.rect(0, 0, W, H, stroke=0, fill=1)
-        self.c.setFillColor(FOREST)
-        self.c.rect(0, H - 8, W, 8, stroke=0, fill=1)
-        self.text(MARGIN, H - 52, kicker.upper(), 10.5, bold=True, color=AMBER)
-        y = self.para(MARGIN, H - 82, W - 2 * MARGIN, title, 24, bold=True, color=INK)
-        self.c.setStrokeColor(LINE)
-        self.c.line(MARGIN, 34, W - MARGIN, 34)
-        self.text(MARGIN, 18, FOOTER, 9, color=MUTED)
-        self.text(W - MARGIN - 24, 18, f"{self.page} / 10", 9, color=MUTED)
-        return y - 8
+    def image(self, slide: Slide, name: str, x: float, y: float, w: float) -> float:
+        """A screenshot with a thin frame; returns its height in inches (16:9 source)."""
+        pic = slide.shapes.add_picture(str(ASSETS / name), Inches(x), Inches(y), Inches(w))
+        pic.line.color.rgb = LINE
+        pic.line.width = Pt(1)
+        return Emu(pic.height).inches
 
-    def end(self) -> None:
-        self.c.showPage()
+    def save(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.prs.save(str(path))
 
-    def save(self) -> None:
-        self.c.save()
+
+def _is_runs(item: object) -> bool:
+    return isinstance(item, list | tuple) and bool(item) and isinstance(item[0], tuple)

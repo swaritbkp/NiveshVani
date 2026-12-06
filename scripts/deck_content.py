@@ -1,207 +1,174 @@
-"""Words for the prototype deck, kept apart from drawing code (scripts/deck_slides.py).
+"""Words for the prototype deck, kept apart from drawing code (scripts/deck_slides*.py).
 
-Numbers here come from eval_report.json, verified Cloud Run telemetry (nivesh-vaani-00007-pg9),
-and config defaults in backend/config.py. Anything pending post-recording is passed via flags.
+Every figure is a verified submission number: pytest and UI smoke gates, the 40-scenario eval,
+live Cloud Run telemetry on revision nivesh-vaani-00009-7g2 and config defaults in
+backend/config.py. Links are passed in by scripts/build_deck.py.
 """
 
 from __future__ import annotations
 
-MARKET_STATS = (("1.69L", "B30 MFDs"), ("51%", "ARN holders"), ("+38.6L", "Tier II investors"))
-MARKET_NOTE = "India B30 mutual fund distribution footprint and tier-II investor growth baseline."
-MARKET_POINTS = (
-    "Clients speak Punjabi or Hinglish; sales training is in English, in a classroom.",
+TEAM = "BilotaAI"
+LEADER = "Swarit Sharma"
+PROBLEM = "PS03 · Customer & Frontline Voice Agents"
+REVISION = "nivesh-vaani-00009-7g2"
+PITCH = (
+    "A Punjabi-first, in-ear SPIN coach for mutual fund distributors. Gemini Live whispers the "
+    "next move during the meeting; a fairness-checked draft and receipt follow it."
+)
+GATES = (
+    ("373/373", "pytest passing · 98% coverage"),
+    ("47/47", "UI smoke checks · 0 console or CSP errors"),
+    ("40/40", "adversarial and compliance evals · 0 PII leaks"),
+    ("0", "Cloud Run warnings on the live revision"),
+)
+LINK_ROWS = (
+    ("Live prototype", "live"),
+    ("Demo video", "video"),
+    ("GitHub repository", "repo"),
+    ("End-user guide", "guide"),
+    ("LinkedIn post", "linkedin"),
+)
+PROBLEM_STATS = (
+    ("1.69 lakh", "mutual fund distributors in B30 locations, June 2026"),
+    ("51%", "of individual ARN holders now work from B30 locations"),
+    ("+38.6 lakh", "new mutual fund investors in Tier II cities, FY26"),
+)
+PROBLEM_POINTS = (
+    "Clients speak Punjabi or Hinglish; sales training happens in English, in a classroom.",
     "The client anchors on FDs and LIC, fears a market fall and wants exact numbers now.",
-    "A mutual fund distributor may only give incidental advice: PMS, AIF and RIA-style "
-    "planning must go to the branch head.",
-    "Nobody can read a script mid-meeting. The help has to arrive in the ear, in seconds.",
+    "A distributor may give only incidental advice: PMS, AIF and RIA-style planning must "
+    "go to the branch head.",
+    "Nobody can read a script in the middle of a meeting. Help has to arrive in the ear, "
+    "in seconds.",
+)
+EAR = (
+    "Whisper of 12 words or fewer, only on a trigger",
+    "SPIN stage, guardrail flags and forced escalation",
+    "Walk-in brief: three lines before the client sits",
+    "Obsidian rail: PRIVATE · IN-EAR ONLY",
+)
+SCREEN = (
+    "Client View shows only the client-safe half of a card",
+    "Gurmukhi or Devanagari title with a roman line",
+    "Check the Math, FD tax-slab toggle, 20% dip test",
+    "Coaching words on the client screen: none (eval 22)",
 )
 STEPS = (
-    ("Walk-in brief", "15-second intake: three lines and agenda chips, no names"),
-    ("Goal", "₹8L / 5 yr → ₹11,75,462; net gap +₹8,610/mo"),
-    ("Objection", "FD fear: barge-in, then Two-Way Fairness on the client screen"),
-    ("Compliance", "₹50L PMS forces branch-head escalation"),
-    ("Voice confirm", "₹5,000 starter SIP + 10% step-up a year"),
-    ("Receipt", "Dual-stamped NV-XXXXXXXX with consent granted"),
+    ("Consent", "DPDP gate first; no consent, no mic"),
+    ("Goal", "₹8L in 5 yr → ₹11,75,462 target, +₹8,610/mo gap"),
+    ("Objection", "“FD hi theek hai”: barge-in, then Two-Way Fairness"),
+    ("Escalate", "₹50L PMS request goes to the branch head"),
+    ("Confirm", "₹5,000 starter SIP + 10% yearly step-up"),
+    ("Draft", "Tab 2 read-back, fairness critic, approval"),
+    ("Receipt", "HMAC-verified NV receipt + SEBI audit packet"),
+    ("Insights", "Branch Insights from anonymised aggregates"),
 )
-WALK_POINTS = (
-    "One number path for C001: target ₹11,75,462 (46.2% funded), +₹8,610/month net gap, "
-    "₹5,000 starter + 10% step-up, the same figures on card, whisper, receipt and audit packet.",
-    "Two-Way Fairness on the turned laptop: Check the Math, live Tax-Slab What-If, 20% "
-    "Dip Stress Test and Cost of Waiting, all from the deterministic wealth engine.",
-    "Five live-testable tough households (C002 to C006): one button fires the client's "
-    "multi-constraint objection and every coded trap, with zero names outbound.",
-    "No microphone? Judge mode drives the same flow from simulator audio (hotkeys 1-4, T).",
+SCREENS = (
+    ("01_c006_sme_tough_case.png", "Tab 1 · Live Coach",
+     "C006 Ludhiana SME: 7 checks fired on one Empathy Battlecard, whisper in the private rail."),
+    ("02_client_view_fd_slab.png", "Client View [V]",
+     "FD after tax vs education inflation, with a live tax-slab toggle the client can test."),
+    ("03_tab2_receipt.png", "Tab 2 · Read-Back & Approve",
+     "Suitability summary with critic badges, voice corrections and CRM sync after approval."),
+    ("04_tab3_adk_drawer.png", "Tab 3 · Branch Insights",
+     "Google ADK branch agent over anonymised meetings; Agent Loop X-ray drawer on the right."),
+)  # fmt: skip
+ARCH = (
+    ("Browser PWA", ("16 kHz AudioWorklet, 30 ms frames", "85 Hz high-pass + AEC/NS/AGC",
+                     "24 kHz playHead, 5 ms barge-in fade")),
+    ("Cloud Run · FastAPI", ("/ws/live with DPDP consent gate", "Tools, guardrails, budget caps",
+                             "pii_vault Zero-PII firewall")),
+    ("Gemini on Vertex AI", ("gemini-3.8-live · voice Despina", "gemini-3.8-flash + Google ADK",
+                             "Vertex AI Search, 36/36 docs")),
+    ("State · one boundary", ("Firestore CRM + audit log", "HMAC-signed idempotent webhook",
+                              "No warehouse copy, no raw audio")),
+)  # fmt: skip
+LIVE_STATS = (
+    ("113 ms", "Beat 4 time to first audio"),
+    ("21 ms", "p50 pre-warm (CRM, benchmark, IC checks)"),
+    ("~1 ms", "interim-transcript fast path to card"),
 )
-
-# Card slides: kicker, title, cards (name, lines, accent), bullets, badge, arrows.
-CARD_SLIDES: dict[str, dict] = {
-    "wedge": {
-        "kicker": "The wedge",
-        "title": "One moment, two channels: the ear coaches, the screen shows",
-        "cards": (
-            (
-                "Ear: private to the distributor",
-                (
-                    "Whisper of 12 words or fewer, only when it matters",
-                    "SPIN stage, guardrail flags and forced escalation",
-                    "Empathy cue: Validate, Reframe, Bridge question",
-                    "Walk-in brief: three lines before the client sits down",
-                ),
-                "forest",
-            ),
-            (
-                "Screen: turn the laptop [V]",
-                (
-                    "Client View renders only the client-safe half of each card",
-                    "Pin lock on one card; Prev/Next across eligible cards",
-                    "Live what-if sliders: SIP, step-up, years, from the wealth engine",
-                    "Gurmukhi or Devanagari title with a roman line under it",
-                ),
-                "amber",
-            ),
-        ),
-        "badge": "Eval 22: coaching words on the client screen: none",
-    },
-    "architecture": {
-        "kicker": "Google Cloud and Gemini",
-        "title": "Browser to Cloud Run to Gemini, with a firewall in between",
-        "arrows": True,
-        "cards": (
-            ("Browser PWA", ("16 kHz PCM worklet", "Three tabs", "Client View [V]"), "muted"),
-            (
-                "Cloud Run (FastAPI)",
-                ("/ws/live with consent gate", "Tools and guardrails", "pii_vault firewall"),
-                "forest",
-            ),
-            (
-                "Gemini and Vertex AI",
-                ("Live API, native audio", "Text model + Google ADK", "Vertex AI Search"),
-                "amber",
-            ),
-        ),
-        "bullets": (
-            "Live session: tuned automatic VAD, interim and final transcription, NON_BLOCKING "
-            "tools, context window compression, session resumption.",
-            "Verified live stack: gemini-3.8-live (Despina, us-central1) + gemini-3.8-flash "
-            "& Google ADK (Vertex AI global) + Cloud TTS (pa-IN-Chirp3-HD-Achird).",
-            "Vertex AI Search (36/36 docs) under a 1.5 s budget with circuit breaker + BM25.",
-            "Firestore CRM with local fallback; CRM writes use an HMAC-signed, idempotent webhook.",
-        ),
-    },
-    "systems": {
-        "kicker": "Systems engineering",
-        "title": "Latency is a pipeline, so every stage is measured",
-        "cards": (
-            (
-                "Audio and barge-in",
-                (
-                    "30 ms micro-frames (480 samples at 16 kHz)",
-                    "85 Hz high-pass on the mic branch only",
-                    "5 ms gain ramp: no click when the coach is cut off",
-                    "Turn-generation fencing drops stale audio frames",
-                    "Reconnect hydrates ribbon, last 12 cards, stage and cost",
-                ),
-                "forest",
-            ),
-            (
-                "Before the model answers",
-                (
-                    "Pre-warm cache: CRM, benchmark and IC checks (live p50 21.09 ms)",
-                    "Interim-transcript fast path draws the card; tool upgrades it (p50 2.05 ms)",
-                    "Whisper TTFT on Cloud Run: p50 1,168.58 ms (p95 1,286.23 ms)",
-                    "Barge-in flush p50 0.01 ms; us-central1 Live + Vertex global split",
-                ),
-                "amber",
-            ),
-        ),
-        "badge": "Live Cloud Run: {latency}",
-    },
-    "ic_engine": {
-        "kicker": "Institutional wealth wisdom",
-        "title": "A deterministic Indian IC engine: no maths in the model",
-        "cards": (
-            (
-                "Suitability",
-                (
-                    "Binding risk = min(capacity, tolerance)",
-                    "Portfolio vs goals, ±5% bands",
-                    "IPS and review cadence",
-                ),
-                "forest",
-            ),
-            (
-                "Product space",
-                (
-                    "FD, bonds, mutual funds",
-                    "SIF ₹10L at PAN level",
-                    "PMS ₹50L, AIF ₹1Cr: escalate",
-                ),
-                "amber",
-            ),
-            (
-                "Veteran checks",
-                (
-                    "SME ring-fence, STP, MWP Act",
-                    "SWP withdrawal-rate check",
-                    "₹10 NAV myth, sprawl",
-                ),
-                "terracotta",
-            ),
-        ),
-        "bullets": (
-            "Every whisper and card cites a document ID from the bilingual core corpus; "
-            "ADK Verifier + Anti-Gyan Critic (awesome-llm-apps pattern) check every draft.",
-            "Eval 17: target ₹11,75,462, 46.2% funded, +₹8,610/month or a ₹7,156 step-up start.",
-            "Eval 29: what-if slider projection ₹13,04,046 equals the wealth engine to the rupee.",
-        ),
-    },
-    "security": {
-        "kicker": "Zero-PII and compliance",
-        "title": "Client details never reach any AI service; audit-ready",
-        "cards": (
-            (
-                "Zero-PII firewall (pii_vault)",
-                (
-                    "Names, phones and PAN become tokens before any model or search call",
-                    "40-scenario eval + s40 5/5 tough households live on Cloud Run: 0 PII leaks",
-                    "Names stay local; interim transcripts scrubbed before fast path",
-                    "Zero unsafe DOM sinks (innerHTML = 0); 36/36 Vertex AI Search docs",
-                ),
-                "forest",
-            ),
-            (
-                "BFSI controls",
-                (
-                    "DPDP consent gate; no raw audio stored",
-                    "SEBI MFD boundary: forced escalation, no RIA claims",
-                    "One-click audit packet: escaped HTML, strict CSP",
-                    "HMAC + timestamp window, Idempotency-Key, SSRF guard",
-                    "Hard caps ₹60/session, ₹1,500/day; live ~₹0.80/session (41 runs)",
-                ),
-                "terracotta",
-            ),
-        ),
-        "badge": "348/348 pytest · 46/46 UI checks · 0 >= WARNING logs on live revision",
-    },
-}
-VERIFY_POINTS = (
-    "Live Cloud Run telemetry (nivesh-vaani-00007-pg9): whisper TTFT p50 1,168.58 ms "
-    "(p95 1,286.23 ms), tool waterfall p50 2.05 ms, flush p50 0.01 ms, pre-warm 21.09 ms.",
-    "C001 end to end (eval 39): ₹8L / 5 yr → ₹11,75,462, +₹8,610/mo gap → ₹5,000 starter "
-    "+ 10% step-up → dual-stamped NV-XXXXXXXX receipt with consent granted.",
-    "Five tough households (s40, C002–C006) verified live on Cloud Run with 0 PII leaks; "
-    "zero >= WARNING logs on live revision; failed offline scenarios: {failed}.",
-    "Observed live Cloud Run cost: {stamp}.",
+LIVE_SPECS = (
+    ("Capture", "16 kHz AudioWorklet in 30 ms frames, 85 Hz high-pass, WebRTC AEC / NS / AGC"),
+    ("Turn-taking", "LOW / LOW start and end sensitivity · 800 ms silence · 200 ms prefix padding"),
+    ("Tools", "LIVE_ENABLE_NON_BLOCKING_TOOLS=1 keeps the voice talking during a lookup"),
+    ("Back-pressure", "Bounded queues: 64 frames in, 256 frames out"),
+    ("Resilience", "Session resumption with RESUME_TTL_S=7200 and context compression"),
+    ("Barge-in", "24 kHz playHead with a 5 ms fade, then a flush of stale audio"),
+)
+DRAFT_BEFORE = ("58 s", "serial draft before the rebuild")
+DRAFT_AFTER = ("2.3–6.6 s", "live Tab 2 draft on Cloud Run")
+DRAFT_LANES = (
+    ("Highlights", "Gemini text highlights at LOW thinking, 4.5 s deadline"),
+    ("Fairness critic", "Google ADK critic at LOW thinking, 6.0 s deadline"),
+    ("Fallback + receipt", "Deterministic text if a lane misses; HMAC-verified receipt"),
+)
+DRAFT_NOTE = (
+    "draft_pipeline.py runs both model lanes together with asyncio.gather. A lane that misses "
+    "its deadline falls back to deterministic text, so the distributor always gets a draft."
+)
+TOUGH = (
+    ("C002", "Panipat exporter", "Fee, title and stock-tip asks flagged; ₹1 Cr AIF escalated"),
+    ("C003", "Retiree, 12% “safe”", "SWP capital erosion; FD concentration; health-cover gap"),
+    ("C004", "Over-confident couple", "Capacity overrides 9/10 appetite; SIF block; STCG"),
+    ("C005", "Land windfall family", "Sunk-cost anchoring; ₹65L PMS escalated; horizon"),
+    ("C006", "Ludhiana auto-parts SME", "7 checks: ring-fence SME cash, ₹12L STP, MWP Act"),
+)
+IC_POINTS = (
+    "Binding risk = min(capacity, tolerance); every rupee comes from wealth_math.py, never "
+    "from model text.",
+    "SIF ₹10L at PAN level, PMS ₹50L and AIF ₹1 Cr force a branch-head hand-off.",
+    "Each card cites a document ID from the bilingual corpus in Vertex AI Search.",
+)
+PRIVACY = (
+    ("Zero-PII firewall", "pii_vault.py swaps names, phone, PAN, email, folio and address for "
+     "tokens before any model, search or log call. 40/40 evals: 0 PII leaks."),
+    ("Consent and audio", "DPDP consent gate opens the mic. Declined consent: the server "
+     "rejects every audio frame. Zero raw audio stored, anywhere."),
+    ("BigQuery intentionally dropped", "Domain data privacy and DPDP data minimisation: one "
+     "Firestore audit boundary behind pii_vault.py, zero warehouse replication of meetings."),
+    ("SEBI / AMFI scope", "MFD boundary enforced: forced escalation, no RIA claims, strict CSP, "
+     "HMAC + timestamp window, Idempotency-Key and SSRF guard on the webhook."),
+)  # fmt: skip
+COST_STATS = (
+    ("~₹0.80", "per session, observed live"),
+    ("₹255 / ₹1,020", "per million input / output tokens, metered per session"),
+)
+CAPS = (
+    ("720 s", "per session"),
+    ("₹60", "per session"),
+    ("₹1,500", "per day"),
+    ("₹4,000", "global ceiling"),
+)
+COST_NOTE = (
+    "The budget watchdog in ws_handler.py closes a session at the first cap it meets, and "
+    "gcp_up.py caps deploy loops at three to protect credits."
+)
+ONBOARD = (
+    ("Learn on the job", "A new MFD hears the next SPIN question in the meeting, so coaching "
+     "starts on day one instead of after a classroom batch."),
+    ("Rehearse safely", "Tough cases C002–C006 replay real objection patterns on synthetic "
+     "households: practice without a live client at risk."),
+    ("Less shadowing", "Senior RMs review Tab 2 drafts and Branch Insights instead of sitting "
+     "in every early meeting."),
+    ("Fewer early mistakes", "Suitability, escalation and tax checks fire in the ear before a "
+     "new hire can promise the wrong product."),
+)  # fmt: skip
+ONBOARD_NOTE = (
+    "Operational value for a pilot: shorter ramp-up for new MFD and wealth-desk staff, less "
+    "senior time spent shadowing, and fewer early-career suitability errors to remediate."
 )
 ROADMAP = (
-    "Practice mode: spar with a simulated client",
-    "Snap a policy or statement through Live video frames",
-    "Memory Bank and Model Armor for a multi-branch SaaS",
-    "Native Android audio routing to the earbud",
-    "Phase 2 White-Label Enterprise Plug-In: Tenant Config, CAS Holdings Ingestion, "
-    "Order-Intent Handoff, SEBI AI/ML Governance Export",
-)
+    ("Now · live", ("Gemini Live coach on Cloud Run", "Tab 2 draft + HMAC receipts",
+                    "Branch Insights via Google ADK", "Tough-case rehearsal C002–C006")),
+    ("Enterprise pilot roadmap", ("Memory Bank for cross-meeting memory",
+                                  "Model Armor managed guardrail templates",
+                                  "Native Android audio routing to the earbud",
+                                  "Practice mode with a simulated client")),
+    ("Phase 2 white-label", ("Tenant config per distributor house", "CAS holdings ingestion",
+                             "Order-intent hand-off", "SEBI AI/ML governance export")),
+)  # fmt: skip
 DISCLAIMER = (
     "Mutual fund investments are subject to market risks; read all scheme related documents "
-    "carefully. Live revision: nivesh-vaani-00007-pg9 (db536c2)."
+    "carefully. All clients and the fund house “Panj Darya” are synthetic."
 )

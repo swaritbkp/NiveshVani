@@ -6,7 +6,7 @@
 
 Deadline: Sunday 6 December 2026, 11:59 PM IST (Prototype Development Phase). Every field is
 required. Live Cloud Run metrics and URL below are stamped from revision `nivesh-vaani-00009-7g2`
-(`7530814`). Only `[PENDING_VIDEO_URL]` remains to fill after the demo video is uploaded.
+(`7530814`). Demo video: https://www.youtube.com/watch?v=Zg141Ye9JWU.
 The repo is kept `PRIVATE` until final public submission flip.
 
 ## The 6 Hack2skill Copy-Paste Fields
@@ -38,7 +38,7 @@ https://github.com/swaritbkp/NiveshVani
 **5. Demo video link**
 
 ```text
-[PENDING_VIDEO_URL]
+https://www.youtube.com/watch?v=Zg141Ye9JWU
 ```
 
 **6. Share your build journey (`956` characters, `960` bytes — under the `1,024`-char cap)**
@@ -51,12 +51,12 @@ Built solo as BilotaAI (Swarit Sharma) on GCP credits for B30 mutual fund distri
 
 ## Prototype deck upload (PDF, max 5 MB)
 
-`docs/NiveshVaani_Prototype_Deck.pdf` (10 slides, QA `"ok": true`). Rebuild with final video link right after recording:
+`docs/NiveshVaani_Prototype_Deck.pdf` (18 slides, Build with Gemini template, QA `"ok": true`, under 5 MB). The final links are the defaults, so a rebuild needs no flags:
 
 ```bash
 pip install -r requirements-dev.txt
 python scripts/run_eval_suite.py --offline
-python scripts/build_deck.py --video-url "<video URL>" --linkedin-url "https://lnkd.in/p/g6sSNu2k"
+python scripts/build_deck.py   # python-pptx deck, PDF via PowerPoint or LibreOffice, QA
 ```
 
 ## Privacy & Pilot Roadmap Architecture Note
@@ -112,7 +112,7 @@ on live revision `nivesh-vaani-00009-7g2` (`7530814`). Live Tab 2 parallel draft
 - [x] `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app/readyz` and live Tab 2 / Tab 3 / Edge checks verified (`0` `>= WARNING` logs).
 - [x] Live telemetry & `s40` 5/5 tough-case verification stamped into README, deck, and submission docs.
 - [x] LinkedIn build-in-public post published at `https://lnkd.in/p/g6sSNu2k`.
-- [x] Demo video rendered locally (`build/final_demo/niveshvani_final_demo.mp4`, gitignored); [ ] uploaded (`[PENDING_VIDEO_URL]`). Reviewer manual: [USER_GUIDE.md](USER_GUIDE.md).
-- [ ] Deck rebuilt with final `--video-url` and `--linkedin-url https://lnkd.in/p/g6sSNu2k`; QA prints `"ok": true`; file under 5 MB.
+- [x] Demo video rendered locally (`build/final_demo/niveshvani_final_demo.mp4`, gitignored); uploaded to https://www.youtube.com/watch?v=Zg141Ye9JWU. Reviewer manual: [USER_GUIDE.md](USER_GUIDE.md).
+- [x] Deck rebuilt (18 slides) with the final video and LinkedIn URLs; QA prints `"ok": true`; file under 5 MB.
 - [ ] Repo switched to public right before final portal submit and checked for secrets (`.env` is not tracked).
-- [ ] Replace `[PENDING_VIDEO_URL]` across README, `docs/`, and deck once video is uploaded.
+- [x] Demo video URL stamped across README, `docs/` and the deck.

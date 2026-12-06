@@ -115,7 +115,7 @@ ruff check . && ruff format --check .                    # includes McCabe C901 
 MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing   # 373/373 tests, 98% cov
 python scripts/run_eval_suite.py --offline               # 40 scenarios
 python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # 47/47 UI smoke checks (with server running)
-python scripts/build_deck.py                             # 10-slide PDF deck + QA (dev-only reportlab/pypdf)
+python scripts/build_deck.py                             # 18-slide deck: python-pptx, PDF export + QA (dev-only)
 ```
 
 ## Go live on Google Cloud (us-central1)
@@ -316,10 +316,10 @@ and its document IDs; the coach whispers. Over HTTP: `POST /api/session/{session
 | Challenge | `PS03 Customer & Frontline Voice Agents` |
 | Quality gates | `40/40` evals (`0` PII leaks; `s40` 5/5 live), `373/373` pytest (`98%` coverage), `47/47` UI smoke checks, `innerHTML = 0`, `0` `>= WARNING` logs on `nivesh-vaani-00009-7g2`, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
 | Live Cloud Run URL | https://nivesh-vaani-plf2vjqcfa-uc.a.run.app (`nivesh-vaani-00009-7g2`, `7530814`) |
-| Demo video | `[PENDING_VIDEO_URL]` |
+| Demo video | https://www.youtube.com/watch?v=Zg141Ye9JWU |
 | LinkedIn build journey | https://lnkd.in/p/g6sSNu2k |
 | Live latency & cost | Tab 2 parallel draft `2.87–6.61 s` (`2.32 s` warm) · `whisper_ttft_ms` p50 `1,168.58 ms` (p95 `1,286.23 ms`) · `tool_latency_ms` p50 `2.05 ms` · `barge_in_flush_ms` p50 `0.01 ms` · `~₹0.80 / session` |
-| Deck | [docs/NiveshVaani_Prototype_Deck.pdf](docs/NiveshVaani_Prototype_Deck.pdf) (10 slides) |
+| Deck | [docs/NiveshVaani_Prototype_Deck.pdf](docs/NiveshVaani_Prototype_Deck.pdf) (18 slides) |
 
 Form entries and the pre-submit checklist: [docs/SUBMISSION_FORM.md](docs/SUBMISSION_FORM.md). User manual: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
@@ -330,7 +330,7 @@ backend/        FastAPI app, engines, tools, guardrails, security, observability
 frontend/       PWA: index.html, styles.css, js/, worklets/pcm-mixer.js, sim/*.wav, sw.js
 data/           synthetic clients.json, meetings.json, knowledge_docs/*.md (26 core docs) + supplementary/ (seed 42)
 scripts/        gcp_up.py, smoke_test_live.py, generate_sim_audio.py, seed_gcp.py, run_eval_suite.py, ui_smoke.py,
-                region_probe.py, build_deck.py + deck_layout.py, deck_slides.py, deck_content.py (deck)
+                region_probe.py, build_deck.py + deck_layout.py, deck_slides*.py, deck_content.py (deck)
 tests/          unit, API, WebSocket, security, webhook, ADK, fallback, live-engine fakes, hardening
 docs/           USER_GUIDE.md, ARCHITECTURE_AUDIT.md, DEMO_CUE_SHEET.md, LINKEDIN_POSTS.md (drafts), SUBMISSION_FORM.md,
                 NiveshVaani_Prototype_Deck.pdf, HANDOFF_REPORT.md

@@ -1,7 +1,7 @@
-"""The ten slides of the prototype deck. Each takes the Deck and a context dict.
+"""Slides 1-9 of the prototype deck: cover, links, problem, idea, flow, screens, architecture.
 
-Context keys: eval (eval_report.json), tests, links {live, repo, video, linkedin}, latency,
-cost_stamp. Words live in scripts/deck_content.py; this module only places them.
+Each function takes the Deck and the context dict (links {live, repo, video, linkedin, guide}).
+Words live in scripts/deck_content.py; this module only places them.
 """
 
 from __future__ import annotations
@@ -11,173 +11,176 @@ from typing import Any
 from scripts import deck_content as txt
 from scripts.deck_layout import (
     AMBER,
-    CARD,
-    FOREST,
+    COPPER,
+    CREAM,
     INK,
-    MARGIN,
+    INNER,
+    LEFT,
+    LINE,
     MUTED,
-    SOFT,
-    TERRACOTTA,
+    NAVY,
+    PAPER,
+    RIGHT,
+    TEAL,
+    WHITE,
     Deck,
-    W,
 )
 
-ACCENTS = {"forest": FOREST, "amber": AMBER, "terracotta": TERRACOTTA, "muted": MUTED}
-TRIO = (FOREST, AMBER, TERRACOTTA)
-GAP = 18.0
+LABEL = {"size": 16, "color": INK}
+VALUE = {"size": 16, "bold": True, "color": NAVY}
 
 
-def _col(n: int) -> float:
-    return (W - 2 * MARGIN - (n - 1) * GAP) / n
-
-
-def _eval_badge(ctx: dict[str, Any]) -> str:
-    ev = ctx["eval"]
-    if ev["total"]:
-        return f"{ev['passed']}/{ev['total']} evals · s40 5/5 live (0 PII)"
-    return "40-scenario eval · s40 5/5 live (0 PII)"
-
-
-def title(d: Deck, ctx: dict[str, Any]) -> None:
-    d.start("Build with Google Gemini · PS03", "")
-    d.c.setFillColor(FOREST)
-    d.c.rect(0, 120, W, 300, stroke=0, fill=1)
-    d.text(MARGIN, 350, "Nivesh Vaani", 46, bold=True, color=CARD)
-    d.para(
-        MARGIN,
-        310,
-        720,
-        "Punjabi-first in-ear AI sales coach and deterministic wealth copilot for mutual fund "
-        "distributors",
-        20,
-        color=CARD,
-    )
-    d.text(MARGIN, 230, "Swarit Sharma (Solo)", 18, bold=True, color=CARD)
-    d.text(MARGIN, 204, "PS03: Customer & Frontline Voice Agents", 14, color=CARD)
-    x = d.badge(MARGIN, 150, _eval_badge(ctx), fill=AMBER)
-    d.badge(x + 10, 150, ctx["tests"], fill=TERRACOTTA)
-    d.text(
-        MARGIN,
-        86,
-        f"Live Cloud Run: {ctx['links']['live']} (us-central1 + Vertex global)",
-        12.5,
-        color=INK,
-    )
-    d.text(
-        MARGIN,
-        64,
-        "gemini-3.8-live (Despina) · gemini-3.8-flash + ADK · Vertex AI Search (36/36) · Firestore",
-        11.5,
-    )
-    d.end()
-
-
-def market(d: Deck, ctx: dict[str, Any]) -> None:
-    y = d.start("Frontline reality", "The meeting happens in Punjabi, across a shop counter")
-    w = _col(3)
-    for i, (value, label) in enumerate(txt.MARKET_STATS):
-        d.stat(MARGIN + i * (w + GAP), y - 110, w, value, label, TRIO[i])
-    d.text(MARGIN, y - 128, txt.MARKET_NOTE, 9.5, color=MUTED)
-    d.bullets(MARGIN, y - 160, W - 2 * MARGIN, list(txt.MARKET_POINTS), 14)
-    d.end()
-
-
-def walkthrough(d: Deck, ctx: dict[str, Any]) -> None:
-    y = d.start("Working prototype", "The 1:50 Ludhiana meeting, end to end")
-    w = (W - 2 * MARGIN - 5 * 12) / 6
-    for i, (name, what) in enumerate(txt.STEPS):
-        x = MARGIN + i * (w + 12)
-        d.box(x, y - 170, w, 160, fill=SOFT, stroke=SOFT)
-        d.text(x + 12, y - 36, f"{i + 1}", 22, bold=True, color=AMBER)
-        top = d.para(x + 12, y - 62, w - 24, name, 13, bold=True, color=FOREST)
-        d.para(x + 12, top - 2, w - 24, what, 11, color=INK)
-    d.bullets(MARGIN, y - 200, W - 2 * MARGIN, list(txt.WALK_POINTS), 13)
-    d.end()
-
-
-def card_slide(d: Deck, ctx: dict[str, Any], key: str) -> None:
-    """Two or three cards, then optional arrows, bullets and a badge."""
-    spec = txt.CARD_SLIDES[key]
-    y = d.start(spec["kicker"], spec["title"])
-    cards = spec["cards"]
-    w = _col(len(cards))
-    h = 150 if spec.get("bullets") else 200
-    size = 13 if len(cards) == 3 else 13.5
-    for i, (name, lines, accent) in enumerate(cards):
-        x = MARGIN + i * (w + GAP)
-        d.card(x, y - h - 10, w, h, name, list(lines), ACCENTS[accent], size)
-        if i and spec.get("arrows"):
-            d.arrow(x - GAP, y - 10 - h / 2, x)
-    below = y - h - 40
-    if spec.get("bullets"):
-        below = d.bullets(MARGIN, below, W - 2 * MARGIN, list(spec["bullets"]), 13.5) - 6
-    if spec.get("badge"):
-        d.badge(MARGIN, below - 6, spec["badge"].format(latency=ctx["latency"]))
-    d.end()
-
-
-def verification(d: Deck, ctx: dict[str, Any]) -> None:
-    ev = ctx["eval"]
-    y = d.start(
-        "Verification and economics",
-        "Verified live on Cloud Run (us-central1 + Vertex global)",
-    )
-    d.badge(
-        MARGIN,
-        y - 4,
-        "Live Cloud Run Verified · nivesh-vaani-00007-pg9 (db536c2)",
-        fill=FOREST,
-    )
-    w = _col(3)
-    eval_val = f"{ev['passed']}/{ev['total']}" if ev["total"] else "40/40"
-    d.stat(MARGIN, y - 136, w, eval_val, "eval scenarios (s40 5/5 live, 0 PII)")
-    count, _, rest = ctx["tests"].partition(" ")
-    d.stat(MARGIN + w + GAP, y - 136, w, count, rest, AMBER)
-    d.stat(
-        MARGIN + 2 * (w + GAP),
-        y - 136,
-        w,
-        "~₹0.80",
-        "live cost/session across 41 runs (cap ₹60)",
-        TERRACOTTA,
-    )
-    failed = [str(s["id"]) for s in ev.get("scenarios", []) if not s.get("passed")]
-    points = [
-        p.format(failed=", ".join(failed) or "none", stamp=ctx["cost_stamp"])
-        for p in txt.VERIFY_POINTS
-    ]
-    d.bullets(MARGIN, y - 168, W - 2 * MARGIN, points, 13)
-    d.end()
-
-
-def roadmap(d: Deck, ctx: dict[str, Any]) -> None:
-    y = d.start("Roadmap and links", "What comes next, and where to see it")
-    w = _col(2)
-    d.card(MARGIN, y - 210, w, 200, "Next, honestly", list(txt.ROADMAP))
-    x = MARGIN + w + GAP
-    d.box(x, y - 210, w, 200)
-    top = y - 34
+def cover(d: Deck, ctx: dict[str, Any]) -> None:
+    s = d.blank("bg_title.jpg")
     rows = (
-        ("Live app", "live"),
-        ("Code", "repo"),
-        ("Demo video", "video"),
-        ("Build journey", "linkedin"),
+        ("Team Name :  ", txt.TEAM),
+        ("Team Leader Name :  ", f"{txt.LEADER}  (Solo Builder)"),
+        ("Problem Statement :  ", txt.PROBLEM),
     )
-    for label, key in rows:
-        d.text(x + 16, top, label, 12, bold=True, color=FOREST)
-        top = d.para(x + 16, top - 17, w - 32, ctx["links"][key], 11.5) - 8
-    d.para(MARGIN, y - 236, W - 2 * MARGIN, txt.DISCLAIMER, 10.5, color=MUTED)
-    d.end()
+    for i, (label, value) in enumerate(rows):
+        d.text(s, LEFT, 4.35 + i * 0.62, 7.0, 0.4, [(label, LABEL), (value, VALUE)])
+    d.text(s, LEFT, 6.3, 7.0, 0.3, f"Live prototype: {ctx['links']['live']}", 12, color=MUTED)
+    d.box(s, 7.8, 4.25, RIGHT - 7.8, 2.75, CREAM, LINE)
+    d.box(s, 7.8, 4.25, 0.08, 2.75, AMBER, None)
+    d.text(s, 8.15, 4.55, 4.4, 0.6, "Nivesh Vaani", 30, True, NAVY)
+    d.text(s, 8.15, 5.3, 4.4, 1.2, txt.PITCH, 13, color=INK)
+    d.text(s, 8.15, 6.5, 4.4, 0.3, "LIVE ON CLOUD RUN · GEMINI LIVE API", 10.5, True, COPPER)
 
 
-def build_slides(d: Deck, ctx: dict[str, Any]) -> None:
-    title(d, ctx)
-    market(d, ctx)
-    card_slide(d, ctx, "wedge")
-    walkthrough(d, ctx)
-    card_slide(d, ctx, "architecture")
-    card_slide(d, ctx, "systems")
-    card_slide(d, ctx, "ic_engine")
-    card_slide(d, ctx, "security")
-    verification(d, ctx)
-    roadmap(d, ctx)
+def links(d: Deck, ctx: dict[str, Any]) -> None:
+    s = d.content("Prototype submission", "Live, verified and ready to try in one click")
+    for i, (label, key) in enumerate(txt.LINK_ROWS):
+        y = 2.05 + i * 0.7
+        d.text(s, LEFT, y, 6.9, 0.25, label.upper(), 10.5, True, COPPER)
+        d.text(s, LEFT, y + 0.25, 6.9, 0.35, ctx["links"][key], 14.5, color=NAVY)
+    note = f"Cloud Run revision {txt.REVISION} · us-central1 · 0 warnings"
+    d.text(s, LEFT, 5.65, 6.9, 0.3, note, 12, color=MUTED)
+    for i, (value, label) in enumerate(txt.GATES):
+        x, y = 7.85 + (i % 2) * 2.59, 2.05 + (i // 2) * 2.2
+        d.box(s, x, y, 2.29, 1.95, PAPER, LINE)
+        d.text(s, x + 0.22, y + 0.25, 1.9, 0.6, value, 30, True, TEAL)
+        d.text(s, x + 0.22, y + 0.95, 1.9, 0.9, label, 12, color=INK)
+
+
+def problem(d: Deck, _: dict[str, Any]) -> None:
+    s = d.content(
+        "Brief about the problem",
+        "B30 distributors sell in Punjabi, but they learned to sell in English",
+    )
+    d.bullets(s, LEFT, 2.1, 6.6, 2.8, txt.PROBLEM_POINTS[:3], 16, space=16)
+    d.box(s, 7.75, 2.0, RIGHT - 7.75, 2.75, NAVY, None)
+    d.text(s, 8.1, 2.3, 4.3, 0.3, "THE DESIGN CONSTRAINT", 11, True, AMBER)
+    d.text(s, 8.1, 2.7, 4.3, 2.1, txt.PROBLEM_POINTS[3], 19, color=WHITE)
+    for i, (value, label) in enumerate(txt.PROBLEM_STATS):
+        d.stat(s, LEFT + i * 4.1, 5.25, 3.7, value, label, size=28)
+    src = (
+        "Users: independent distributors and sub-brokers in Punjab and North Haryana. "
+        "Sources: Cafemutual on AMFI ARN data, June 2026; 5paisa on AMFI data, FY26."
+    )
+    d.text(s, LEFT, 6.5, INNER, 0.3, src, 10, color=MUTED)
+
+
+def idea(d: Deck, _: dict[str, Any]) -> None:
+    s = d.content(
+        "Brief about the idea",
+        "One moment, two channels: the ear coaches, the screen shows",
+    )
+    w = (INNER - 0.4) / 2
+    d.card(s, LEFT, 2.0, w, 2.75, "During the meeting · ear", "Private to the distributor",
+           txt.EAR, AMBER, 15)  # fmt: skip
+    d.card(s, LEFT + w + 0.4, 2.0, w, 2.75, "Turn the laptop · screen",
+           "Client View, client-safe only", txt.SCREEN, TEAL, 15)  # fmt: skip
+    d.box(s, LEFT, 5.05, INNER, 1.5, NAVY, None)
+    d.text(s, LEFT + 0.35, 5.25, 3.0, 0.3, "AFTER THE MEETING", 11, True, AMBER)
+    after = (
+        "Tab 2 drafts the read-back in the client's language. The distributor corrects it by "
+        "voice and approves; only then does the CRM sync. The WhatsApp recap stays a draft the "
+        "distributor sends; nothing is auto-sent."
+    )
+    d.text(s, LEFT + 0.35, 5.6, INNER - 0.7, 0.9, after, 14, color=WHITE)
+
+
+def flow(d: Deck, _: dict[str, Any]) -> None:
+    s = d.content("Process flow", "From consent to receipt, the distributor stays in control")
+    gap, w, h = 0.55, (INNER - 3 * 0.55) / 4, 1.5
+    for i, (title, desc) in enumerate(txt.STEPS):
+        x, y = LEFT + (i % 4) * (w + gap), 2.0 + (i // 4) * 1.85
+        approve = i in (4, 6)
+        d.box(s, x, y, w, h, PAPER, TEAL if approve else NAVY)
+        d.badge(s, x + 0.2, y + 0.2, str(i + 1), TEAL if approve else NAVY, 0.46, 12)
+        d.text(s, x + 0.8, y + 0.24, w - 0.95, 0.4, title, 16, True, NAVY)
+        d.text(s, x + 0.2, y + 0.78, w - 0.35, 0.68, desc, 12, color=INK)
+        if i % 4 != 3:
+            d.arrow(s, x + w + 0.07, y + h / 2)
+    d.box(s, LEFT, 5.8, INNER, 0.9, NAVY, None)
+    d.box(s, LEFT, 5.8, 0.08, 0.9, AMBER, None)
+    off = [
+        ("Off the happy path   ", {"bold": True, "color": AMBER}),
+        ("Consent declined → quick-tap cards, server rejects audio · Lane late → "
+         "deterministic fallback · ₹50L+ PMS or AIF → branch head · Budget cap → clean close",
+         {}),
+    ]  # fmt: skip
+    d.text(s, LEFT + 0.35, 5.8, INNER - 0.6, 0.9, off, 12.5, color=WHITE, anchor="m")
+
+
+def screen_c006(d: Deck, _: dict[str, Any]) -> None:
+    name, tag, caption = txt.SCREENS[0]
+    s = d.content("Prototype · " + tag, "A tough household, read in one glance")
+    d.image(s, name, LEFT, 2.0, 7.55)
+    x = LEFT + 7.95
+    d.text(s, x, 2.0, RIGHT - x, 1.1, caption, 14, color=INK)
+    checks = (
+        "Ring-fence SME cash", "₹12L staggered STP", "MWP Act cover", "Cap thematic ≤ 10%",
+        "NFO ≠ cheap (₹10 NAV myth)", "Horizon guard", "Nominee missing",
+    )  # fmt: skip
+    d.text(s, x, 3.2, RIGHT - x, 0.3, "CHECKS FIRED", 10.5, True, COPPER)
+    d.bullets(s, x, 3.5, RIGHT - x, 2.7, checks, 13.5, dot=TEAL, space=4)
+
+
+def screen_client(d: Deck, _: dict[str, Any]) -> None:
+    name, tag, caption = txt.SCREENS[1]
+    s = d.content("Prototype · " + tag, "Turn the laptop: the client can test every number")
+    w = 4.0
+    d.text(s, LEFT, 2.0, w, 1.1, caption, 14, color=INK)
+    points = (
+        "Check the Math opens the formula behind each figure",
+        "Tax slab 0 / 10 / 20 / 30% recomputes the FD return live",
+        "EN + Roman, ਪੰਜਾਬੀ or हिन्दी on one toggle",
+        "Distributor disclosure and “not RIA advice” on every card",
+    )
+    d.bullets(s, LEFT, 2.95, w, 3.2, points, 14, dot=TEAL, space=10)
+    d.image(s, name, LEFT + w + 0.4, 2.0, INNER - w - 0.4)
+
+
+def screens_pair(d: Deck, _: dict[str, Any]) -> None:
+    s = d.content("Prototype · after the meeting", "Draft, approve, then learn across the branch")
+    w = (INNER - 0.33) / 2
+    for i, (name, tag, caption) in enumerate(txt.SCREENS[2:]):
+        x = LEFT + i * (w + 0.33)
+        h = d.image(s, name, x, 2.0, w)
+        d.text(s, x, 2.15 + h, w, 0.28, tag.upper(), 10.5, True, COPPER)
+        d.text(s, x, 2.45 + h, w, 0.8, caption, 13, color=INK)
+
+
+def architecture(d: Deck, _: dict[str, Any]) -> None:
+    s = d.content("Google Cloud and Gemini", "Browser to Cloud Run to Gemini, through a firewall")
+    gap, w = 0.45, (INNER - 3 * 0.45) / 4
+    for i, (title, lines) in enumerate(txt.ARCH):
+        x = LEFT + i * (w + gap)
+        d.box(s, x, 2.0, w, 2.65, PAPER, NAVY if i != 2 else TEAL)
+        d.text(s, x + 0.2, 2.18, w - 0.35, 0.4, title, 15, True, TEAL if i == 2 else NAVY)
+        d.bullets(s, x + 0.2, 2.7, w - 0.35, 1.9, lines, 12.5, space=6)
+        if i < 3:
+            d.arrow(s, x + w + 0.04, 3.32, 0.37)
+    d.box(s, LEFT, 4.95, INNER, 1.3, CREAM, LINE)
+    notes = (
+        "Split regions: Cloud Run, Firestore and gemini-3.8-live in us-central1; "
+        "gemini-3.8-flash and Google ADK on Vertex AI global.",
+        "Every external call has a local fallback: Firestore → local JSON store, Vertex AI "
+        "Search → BM25 within its SLA, ADK → offline router, Gemini text → deterministic.",
+    )
+    d.bullets(s, LEFT + 0.3, 5.15, INNER - 0.6, 1.3, notes, 13.5, space=8)
+
+
+SLIDES = (cover, links, problem, idea, flow, screen_c006, screen_client, screens_pair,
+          architecture)  # fmt: skip
