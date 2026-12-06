@@ -24,12 +24,21 @@ class WsClientMessage(Strict):
     """A JSON control frame from the browser over /ws/live."""
 
     type: Literal[
-        "text_cue", "sim_beat", "quick_tap", "stage", "end", "ping", "controls", "simulate_tough"
+        "text_cue",
+        "sim_beat",
+        "quick_tap",
+        "stage",
+        "end",
+        "ping",
+        "controls",
+        "simulate_tough",
+        "select_client",
     ]
     text: str | None = Field(default=None, max_length=500)
     beat: int | None = Field(default=None, ge=1, le=4)
     card: QuickCard | None = None
     stage: Stage | None = None
+    client_id: ClientId | None = None
     intensity: Intensity | None = None  # `controls` frames (same as the HTTP endpoint)
     feedback: Feedback | None = None
     capture: Capture | None = None

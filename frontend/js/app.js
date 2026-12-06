@@ -3,7 +3,7 @@ import { LiveSocket } from "./ws-client.js";
 import { AudioEngine } from "./audio.js";
 import { initReadback } from "./readback.js";
 import { initInsights } from "./insights.js";
-import { $, initTabs, li, prepend } from "./ui-kit.js";
+import { $, initTabs, li, prepend, toast } from "./ui-kit.js";
 import { bargeBadge, initAgentLoop, initDemoChrome, markLoop, setInterim, setVad, subtitle } from "./demo-ui.js";
 import { canvasHandlers, initCanvas, judgeMode, noteGeneration, resetCanvas } from "./canvas.js";
 import { latency } from "./latency.js";
@@ -35,6 +35,7 @@ let audio = null;
 let config = { mock_live: true, max_session_cost_inr: 60, max_session_seconds: 720 };
 let startedAt = 0;
 let timer = null;
+let zeroPcmTimer = null;
 let lastCard = "S";
 
 // ---------- rendering ----------
@@ -160,9 +161,27 @@ const handlers = {
 function onEvent(ev) { markLoop(ev); presence.onEvent(ev); (handlers[ev.type] || (() => {}))(ev); observe(ev); }
 
 function onState(state) {
-  if (state !== "open") $("mic-status").textContent = `Connection: ${state}`;
-  else $("mic-status").textContent = audio ? $("mic-status").dataset.mic || "" : "";
-  if (state === "open" && socket) latency.startPings((msg) => socket && socket.send(msg));
+  const micEl = $("mic-status");
+  if (state !== "open") {
+    micEl.textContent = `Connection: ${state}`;
+    delete micEl.dataset.tone;
+  } else {
+    micEl.textContent = audio ? micEl.dataset.mic || "" : "";
+    delete micEl.dataset.tone;
+  }
+  if (state === "open" && socket) {
+    latency.startPings((msg) => socket && socket.send(msg));
+    clearTimeout(zeroPcmTimer);
+    if (audio) {
+      zeroPcmTimer = setTimeout(() => {
+        if (meeting.mode === "live" && socket && socket.open && socket.getStats().outboundBinaryFrames === 0) {
+          micEl.textContent = "Warning: 0 outbound audio frames after 3s — check mic or audio worklet";
+          micEl.dataset.tone = "warn";
+          toast("No outbound PCM audio frames after 3s in Live mode.", "warn");
+        }
+      }, 3000);
+    }
+  }
 }
 
 // ---------- session lifecycle ----------
@@ -177,7 +196,16 @@ async function start(consent) {
   setStage("S");
   let micOk = false;
   if (consent) {
-    audio = new AudioEngine((buf) => socket && socket.sendBinary(buf), presence.level);
+    audio = new AudioEngine((buf) => {
+      if (!socket || !socket.open) return;
+      socket.sendBinary(buf);
+      if (zeroPcmTimer) { clearTimeout(zeroPcmTimer); zeroPcmTimer = null; }
+      const micEl = $("mic-status");
+      if (micEl.dataset.tone === "warn") {
+        delete micEl.dataset.tone;
+        micEl.textContent = micEl.dataset.mic || "";
+      }
+    }, presence.level);
     try {
       micOk = await audio.init({ useMic: true });
       $("mic-status").dataset.mic = micOk ? "Microphone on" : "Microphone unavailable · simulator only";
@@ -208,9 +236,12 @@ async function start(consent) {
 
 function endUi(message) {
   clearInterval(timer);
+  clearTimeout(zeroPcmTimer);
+  zeroPcmTimer = null;
   latency.stop();
   $("end-btn").disabled = true;
   $("mic-status").textContent = message;
+  delete $("mic-status").dataset.tone;
   if (audio) { audio.close(); audio = null; }
   lastCard = "S";
   setVad("IDLE");
@@ -252,7 +283,10 @@ function bindLive() {
   });
   $("traffic-btn").addEventListener("click", toggleTraffic);
   $("tough-btn").addEventListener("click", () => {
-    if (socket && $("client-view-overlay").hidden) socket.send({ type: "simulate_tough" });
+    if (!socket) { toast("Start the meeting first", "warn"); return; }
+    if ($("client-view-overlay").hidden) {
+      socket.send({ type: "simulate_tough", client_id: $("client-select").value });
+    }
   });
   $("cue-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -307,10 +341,19 @@ async function loadClients() {
     sel.append(opt);
   }
   sel.value = "C001";
-  sel.addEventListener("change", () => warmClient(sel.value));
+  sel.addEventListener("change", () => {
+    meeting.clientId = sel.value;
+    warmClient(sel.value);
+    if (socket && socket.open) socket.send({ type: "select_client", client_id: sel.value });
+  });
   initBrief();
   warmClient(sel.value);
 }
+
+window.__nvAudioStats = () => ({
+  audio: audio ? audio.getTelemetry() : null,
+  ws: socket ? socket.getStats() : null,
+});
 
 initTabs();
 bindLive();

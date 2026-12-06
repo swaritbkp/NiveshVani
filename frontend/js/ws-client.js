@@ -13,6 +13,7 @@ export class LiveSocket {
     this.maxAttempts = 6;
     this.closedByUser = false;
     this.ws = null;
+    this.stats = { outboundBinaryFrames: 0, outboundBinaryBytes: 0, inboundBinaryFrames: 0, inboundBinaryBytes: 0 };
   }
 
   url() {
@@ -30,7 +31,20 @@ export class LiveSocket {
     ws.binaryType = "arraybuffer";
     ws.onopen = () => { this.attempt = 0; this.onState("open"); };
     ws.onmessage = (msg) => {
-      if (typeof msg.data !== "string") { this.onAudio(msg.data); return; }
+      if (typeof msg.data !== "string") {
+        if (msg.data instanceof Blob) {
+          msg.data.arrayBuffer().then((buf) => {
+            this.stats.inboundBinaryFrames += 1;
+            this.stats.inboundBinaryBytes += buf.byteLength;
+            this.onAudio(buf);
+          }).catch(() => {});
+        } else {
+          this.stats.inboundBinaryFrames += 1;
+          this.stats.inboundBinaryBytes += msg.data.byteLength || 0;
+          this.onAudio(msg.data);
+        }
+        return;
+      }
       let event;
       try { event = JSON.parse(msg.data); } catch { return; }
       if (event.type === "resumption" && event.handle) this.resumeHandle = event.handle;
@@ -57,9 +71,16 @@ export class LiveSocket {
 
   get open() { return this.ws && this.ws.readyState === WebSocket.OPEN; }
 
+  getStats() { return { ...this.stats }; }
+
   send(obj) { if (this.open) this.ws.send(JSON.stringify(obj)); }
 
-  sendBinary(buf) { if (this.open) this.ws.send(buf); }
+  sendBinary(buf) {
+    if (!this.open || !buf) return;
+    this.stats.outboundBinaryFrames += 1;
+    this.stats.outboundBinaryBytes += buf.byteLength || 0;
+    this.ws.send(buf);
+  }
 
   close() {
     this.closedByUser = true;

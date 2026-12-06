@@ -8,6 +8,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from backend.prewarm_fastpath import apply_prewarm, prewarm_client
 from backend.prompt_cards import quick_tap
 from backend.schemas import WsClientMessage
 from backend.session import Engine, SessionRuntime
@@ -84,7 +85,26 @@ async def _controls(rt: SessionRuntime, _: Engine | None, msg: Any) -> None:
     await apply_controls(rt, rt.ctx, req)
 
 
-async def _tough(rt: SessionRuntime, _: Engine | None, __: Any) -> None:
+async def _switch_client(rt: SessionRuntime, client_id: str | None) -> None:
+    if not client_id or client_id == rt.ctx.client_id:
+        return
+    record = await rt.ctx.store.get_client(client_id)
+    if record is None:
+        return
+    rt.ctx.client_id = client_id
+    rt.ctx.vault.register_client(record)
+    rt.ctx.canvas.goal = None
+    rt.ctx.canvas.risk = ""
+    await prewarm_client(client_id, rt.ctx.store, rt.ctx.knowledge)
+    await apply_prewarm(rt.ctx, resumed=False)
+
+
+async def _select_client(rt: SessionRuntime, _: Engine | None, msg: Any) -> None:
+    await _switch_client(rt, msg.client_id)
+
+
+async def _tough(rt: SessionRuntime, _: Engine | None, msg: Any) -> None:
+    await _switch_client(rt, msg.client_id)
     result = await run_tough(rt)
     await rt.emit({"type": "tough_case", **{k: v for k, v in result.items() if k != "line"}})
 
@@ -98,4 +118,5 @@ _HANDLERS: dict[str, Callable[[SessionRuntime, Engine | None, Any], Awaitable[No
     "sim_beat": _cue,
     "controls": _controls,
     "simulate_tough": _tough,
+    "select_client": _select_client,
 }
