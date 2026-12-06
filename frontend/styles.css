@@ -582,6 +582,17 @@ main { padding: 14px 24px 28px; max-width: 1440px; margin: 0 auto; }
 .canvas-badge:empty { display: none; }
 .canvas-headline { font: 700 22px/1.22 var(--display); margin: 4px 0 6px; letter-spacing: -0.02em; color: var(--ink-primary); }
 .canvas-headline:empty { display: none; }
+.canvas-alert.rule-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.rule-tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--crimson);
+  background: var(--bg-surface);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .canvas-cue { margin: 0 0 6px; font-size: 14px; color: var(--ink-secondary); max-width: 72ch; }
 .canvas-bridge { margin: 0 0 10px; font: 500 14.5px/1.45 var(--sans); color: var(--emerald); }
 .canvas-alert {
@@ -772,7 +783,10 @@ main { padding: 14px 24px 28px; max-width: 1440px; margin: 0 auto; }
 }
 .whisper-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .whisper-head .eyebrow { margin: 0; color: var(--rail-gold); }
-.whisper-head .pill { background: var(--rail-elevated); color: var(--rail-ink); border: 1px solid var(--rail-border); }
+.whisper-head .pill {
+  background: var(--rail-elevated); color: var(--rail-ink); border: 1px solid var(--rail-border);
+  max-width: 62%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
 .whisper-text { font: 500 17.5px/1.38 var(--display); color: var(--rail-ink); margin: 8px 0 4px; min-height: 2.5em; }
 .whisper .meta { color: var(--rail-ink-dim); }
 .barge {

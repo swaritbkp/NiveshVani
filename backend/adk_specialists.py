@@ -201,21 +201,18 @@ def run_critic(texts: dict[str, str], vault: SessionVault) -> FairnessVerdict:
     )
 
 
-async def _adk_findings(texts: dict[str, Any], settings: Any) -> list[str]:  # pragma: no cover
-    """Live mode only: an ADK critic over the already-firewalled texts (advisory findings)."""
-    from google.adk.agents import LlmAgent
+def critic_input(draft: dict[str, Any], client: dict[str, Any]) -> dict[str, str]:
+    """The critic-revised, firewalled texts the ADK critic reads (draft_pipeline sends them)."""
+    vault = SessionVault()
+    vault.register_client(client)
+    texts = run_critic(_texts(draft), vault).texts
+    return assert_zero_pii_outbound(texts, boundary="adk_critic", session_vault=vault)
 
-    from backend.branch_insights_adk import make_adk_model, run_adk
 
-    agent = LlmAgent(
-        name="fairness_critic",
-        model=make_adk_model(settings),
-        instruction="You review SEBI MFD client messages. List short findings: missing risk "
-        "note, missing Direct/Regular note, assured returns, RIA claims, needless jargon. "
-        "Reply 'OK' when there are none. Placeholders like CLIENT_REF stay as they are.",
+def _texts(draft: dict[str, Any]) -> dict[str, str]:
+    return {"summary": draft["summary_en"], "take_home": _take_home(draft)} | dict(
+        draft["whatsapp_recap"]
     )
-    reply = await run_adk(agent, json.dumps(texts, ensure_ascii=False))
-    return [] if reply.strip().upper().startswith("OK") else [f"adk:{reply.strip()[:160]}"]
 
 
 def _take_home(draft: dict[str, Any]) -> str:
@@ -232,27 +229,26 @@ def _key(draft: dict[str, Any]) -> str:
 
 
 async def review_draft(
-    draft: dict[str, Any], client: dict[str, Any], settings: Any = None
+    draft: dict[str, Any],
+    client: dict[str, Any],
+    settings: Any = None,
+    adk: tuple[list[str], str] | None = None,
 ) -> dict[str, Any]:
-    """Run specialists 1 and 2 on a Tab 2 draft; apply the critic's revisions in place."""
+    """Run specialists 1 and 2 on a Tab 2 draft; apply the critic's revisions in place.
+
+    `adk` is the ADK critic's (findings, engine), run in parallel by `draft_pipeline` under a
+    deadline; None (mock mode, timeout or error) keeps the deterministic critic's verdict.
+    """
     key = _key(draft)
     if key in CACHE:
         return CACHE[key]
     vault = SessionVault()
     vault.register_client(client)
     math = verify_math(draft, client)
-    texts = {"summary": draft["summary_en"], "take_home": _take_home(draft)}
-    texts.update(draft["whatsapp_recap"])
-    verdict, engine = run_critic(texts, vault), "deterministic"
+    verdict, engine = run_critic(_texts(draft), vault), "deterministic"
     extra: list[str] = []
-    if settings is not None and not settings.mock_live:  # pragma: no cover - needs Vertex AI
-        try:
-            safe = assert_zero_pii_outbound(
-                verdict.texts, boundary="adk_critic", session_vault=vault
-            )
-            extra, engine = await _adk_findings(safe, settings), "google_adk"
-        except Exception as exc:
-            log.warning("ADK critic skipped: %s", type(exc).__name__)
+    if adk is not None:
+        extra, engine = adk
     draft["summary_en"] = verdict.texts["summary"]
     draft["whatsapp_recap"] = {k: verdict.texts[k] for k in draft["whatsapp_recap"]}
     passed = verdict.fairness_passed and verdict.outbound_pii_ok

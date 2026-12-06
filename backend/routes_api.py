@@ -21,6 +21,7 @@ from backend.audit_packet import (
 from backend.branch_insights_adk import answer_question
 from backend.client_summary import SUMMARY_HEADERS, render_client_summary
 from backend.config import Settings
+from backend.draft_pipeline import make_draft
 from backend.fairness_views import (
     FAIRNESS_NOTE,
     TRUST_BANNER,
@@ -80,9 +81,8 @@ async def post_meeting(req: PostMeetingRequest, request: Request) -> dict[str, A
     record = await state.store.get_client(req.client_id)
     if record:
         vault.register_client(record)
-    highlights = await pm.llm_highlights(req, s, vault)
-    try:
-        draft = await pm.build_draft(req, state.store, state.knowledge, s, highlights)
+    try:  # model calls run in parallel under deadlines (backend/draft_pipeline.py)
+        draft = await make_draft(req, state.store, state.knowledge, s, vault)
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
     finally:

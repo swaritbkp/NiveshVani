@@ -80,9 +80,10 @@ export function setVad(key) {
 }
 export function setInterim(text) { $("interim-caption").textContent = text || ""; }
 
-// Subtitle strip: original line plus an English gloss when the server knows one.
+// Subtitle strip: the latest client line plus an English gloss when the server knows one.
+// The coach's words live only in the whisper block above it, so nothing renders twice.
 export function subtitle(speaker, text, gloss) {
-  $("sub-who").textContent = speaker === "coach" ? "Coach (in-ear)" : "Client";
+  $("sub-who").textContent = speaker === "coach" ? "Coach (in-ear)" : "Client (latest)";
   $("sub-text").textContent = text;
   $("sub-gloss").textContent = gloss || "";
   $("subtitles").hidden = false;

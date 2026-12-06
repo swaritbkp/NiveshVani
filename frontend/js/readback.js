@@ -4,15 +4,29 @@ import { $ } from "./ui-kit.js";
 import { renderWealth, renderWealthRecap } from "./wealth-cards.js";
 import { chosenScript, initRecapShare, setVariants, showReceipt } from "./recap-share.js";
 
-async function postJson(url, body) {
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw new Error(data.detail ? JSON.stringify(data.detail) : `HTTP ${resp.status}`);
-  return data;
+// The server bounds the draft at ~6 s (backend/draft_pipeline.py); 15 s here means a dead
+// network or a stuck instance can never leave Tab 2 frozen on "Drafting…".
+export const DRAFT_TIMEOUT_MS = 15000;
+
+async function postJson(url, body, timeoutMs = 0) {
+  const ctl = timeoutMs ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : 0;
+  try {
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctl ? ctl.signal : undefined,
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.detail ? JSON.stringify(data.detail) : `HTTP ${resp.status}`);
+    return data;
+  } catch (err) {
+    if (err && err.name === "AbortError") throw new Error(`no reply in ${timeoutMs / 1000} s`);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // Specialist audit badge: math, fairness, concision and how many critic revisions ran.
@@ -93,6 +107,7 @@ export function initReadback(meeting) {
 
   const requestDraft = async () => {
     $("ack").textContent = "Drafting…";
+    $("draft-btn").disabled = true;
     auditRecord = "";
     $("audit-btn").disabled = true;
     $("takehome-btn").disabled = true;
@@ -110,7 +125,7 @@ export function initReadback(meeting) {
         sip_amount_inr: meeting.sipAmount,
         corrections: meeting.corrections.slice(0, 10),
         voice_correction_text: voiceText,
-      });
+      }, DRAFT_TIMEOUT_MS);
       $("summary").textContent = draft.summary_en;
       renderSpecialists(draft.specialist_audit);
       setVariants(draft.whatsapp_variants);
@@ -126,7 +141,9 @@ export function initReadback(meeting) {
       $("approve-btn").disabled = false;
       if (draft.escalate) $("escalate-btn").classList.add("primary");
     } catch (err) {
-      $("ack").textContent = `Draft failed: ${err.message}`;
+      $("ack").textContent = `Draft failed: ${err.message}. Press "Draft read-back" to retry.`;
+    } finally {
+      $("draft-btn").disabled = false;
     }
   };
 

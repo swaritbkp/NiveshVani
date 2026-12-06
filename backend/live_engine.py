@@ -61,6 +61,7 @@ class GeminiLiveEngine:
         self._cm: Any = None
         self._reader: asyncio.Task[None] | None = None
         self._turn_started_ns: int | None = None
+        self._heard_at_ns: int | None = None  # TTFA anchor: the client's latest speech this turn
         self._first_output_seen = False
         self._turn_text = ""
         self._heard_text = ""  # client words so far this utterance (fast-path input)
@@ -91,7 +92,7 @@ class GeminiLiveEngine:
     async def on_text(self, text: str, beat: int | None = None) -> None:
         if not await self.rt.screen_client_text(text):
             return
-        self._turn_started_ns = time.perf_counter_ns()
+        self._turn_started_ns = self._heard_at_ns = time.perf_counter_ns()
         self._first_output_seen = False
         await self.session.send_client_content(
             turns=types.Content(role="user", parts=[types.Part(text=self._out(text))]),
@@ -166,6 +167,8 @@ class GeminiLiveEngine:
         if state:
             if state == "SPEECH":
                 await self._flush_heard()  # a new client utterance closes the previous one
+            else:
+                self._heard_at_ns = time.perf_counter_ns()  # client stopped speaking
             await self.rt.emit({"type": "speech_state", "state": state})
         content = getattr(message, "server_content", None)
         if content is not None:
@@ -201,7 +204,7 @@ class GeminiLiveEngine:
             if blob is not None and blob.data:
                 await self.rt.send_audio(blob.data)
         if getattr(content, "turn_complete", False):
-            self._turn_started_ns = None
+            self._turn_started_ns = self._heard_at_ns = None
             self._first_output_seen = False
             self._turn_text = ""
 
@@ -218,6 +221,7 @@ class GeminiLiveEngine:
             # one utterance here: it drives the card fast path and the rolling caption, and is
             # flushed as the final transcript when the utterance ends (`_flush_heard`).
             self._heard_text = f"{self._heard_text}{text}"[-600:]  # chunks carry their spaces
+            self._heard_at_ns = time.perf_counter_ns()
             await self.rt.transcript("client", self._heard_text, final=False)
             await on_interim(self.rt.ctx, self._heard_text, self.rt.generation)
         if heard is not None and heard.finished:
@@ -239,10 +243,16 @@ class GeminiLiveEngine:
         return self._turn_text
 
     def _ttft(self) -> float | None:
-        if self._first_output_seen or self._turn_started_ns is None:
+        """Ms from the client's latest heard speech (or the turn's first audio) to coach output.
+
+        Mic audio streams continuously, so the first-chunk anchor alone counted the client's
+        whole utterance (Beat 4 showed 18.8 s); the latest heard speech is the honest start.
+        """
+        anchor = self._heard_at_ns or self._turn_started_ns
+        if self._first_output_seen or anchor is None:
             return None
         self._first_output_seen = True
-        return round((time.perf_counter_ns() - self._turn_started_ns) / 1e6, 2)
+        return round((time.perf_counter_ns() - anchor) / 1e6, 2)
 
     async def _handle_tool_call(self, calls: list[Any]) -> None:
         settings = self.rt.ctx.settings

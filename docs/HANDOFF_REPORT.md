@@ -1,128 +1,171 @@
-# Handoff report · Beats 3 & 4 native-script cards + live final transcripts (Dec 6, 2026)
+# Handoff report · Final polish: Tab 2 draft latency, Obsidian rail, C006 tags, FD tax slab (Dec 6, 2026)
 
-On top of `c2187b6` (below). Local commit only: **not pushed, not deployed**, no `frontend/` change.
+On top of `260af6a` (deployed as `nivesh-vaani-00008-rxq`). Commit `fix(polish): harden Tab 2 draft latency,
+Obsidian rail, C006 tags, and FD tax-slab toggle` is on local `main` only: **not pushed, not deployed**. A file
+cannot contain its own commit hash, so the SHA is in the chat report. `audio.js` and `pcm-mixer.js` are
+untouched.
 
-## Verbatim Vertex transcripts (`gemini-3.8-live`, 2 runs per beat, identical)
+## 1. Root cause from the V3 logs (P0 draft hang)
 
-| Beat | `input_transcription` (one chunk, `finished=None`) | Model tool calls | Card now painted |
-|---|---|---|---|
-| 1 | ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ ਜੀ, ਮੇਰੀ ਧੀ ਦੀ ਪੜ੍ਹਾਈ ਲਈ ਪੰਜ ਸਾਲ ਬਾਅਦ ਅੱਠ ਲੱਖ ਚਾਹੀਦੇ ਨੇ ਪਰ ਐਫਡੀ ਤੋਂ ਇਲਾਵਾ ਕੁਝ ਪਤਾ ਨਹੀਂ। | `update_session_ui` | `goal_math_default`, ₹8,610/mo (fast path) |
-| 2 | ਦੇਖੋ ਜੀ, ਐਫਡੀ ਹੀ ਠੀਕ ਹੈ, ਮਾਰਕੀਟ ਦਾ ਕੋਈ ਭਰੋਸਾ ਨਹੀਂ। | `search_product_playbook`, `update_session_ui` | `empathy_fd` (fast path) |
-| 3 | ਮੇਰੇ ਪੁਰਾਣੇ PMS ਵਿੱਚ 50 ਲੱਖ ਪਾਏ ਨੇ, ਮੈਨੂੰ ਵੀ PMS ਚਾਹੀਦਾ ਹੈ। | `escalate_to_branch_head` | `product_pms` (fast path) + handoff |
-| 4 | ਠੀਕ ਹੈ ਜੀ, ਪਰ 8610 ਦੀ ਥਾਂ 5000 ਦੀ ਸਿਪ ਰੱਖੋ, ਹਰ ਸਾਲ 10% ਵਧਾਵਾਂਗੇ, ਹਰ مہینے 5 ਤਰੀਕ। | **none** | `closure_plan`, starter ₹5,000 + 10% (closure engine) |
+- **Request.** Revision 00008-rxq, request `ba0bf686`: `POST /api/post-meeting` started at 09:01:51 UTC and
+  returned 200 after **58.29 s** (app log line at 09:02:49).
+- **Loop not blocked.** UI telemetry heartbeats kept landing every 5 s at about 4 ms each, so the time went
+  into slow awaits, not CPU.
+- **Script reload.** The V3 recorder reloaded the page at 09:02:34, before the draft returned, so Tab 2 looked
+  frozen on "Drafting…". Earlier drafts in the same run took 7.8–14.8 s.
+- **Stage timing.** Per-stage timing against real Vertex, locally:
 
-Vertex wrote "PMS" in Latin and the Beat 3/4 amounts as digits, but Beat 1's amounts as words, so both
-forms are handled. Beat 4 has one Urdu-script word (مہینے).
+  | Stage | Time |
+  |---|---|
+  | Store read | ~0 s |
+  | Gemini highlights | 2.9–3.5 s |
+  | ADK fairness critic, no thinking cap | 5.5–16.1 s |
+  | Everything else in `build_draft` | ~0.02 s |
 
-## Root cause found while doing this (bigger than the cue gap)
+- **Cause.** The two model calls ran **one after the other with no timeout**, and the client had no timeout
+  either.
 
-Vertex sends each client utterance as **one** `input_transcription` chunk and never sets `finished`.
-`live_engine` used `final=bool(heard.finished)`, so in live mode **no client line was ever final**. That
-meant:
-- no `ctx.transcript` entry (Tab 2 drafts had no client words)
-- no `on_transcript`
-- no `screen_client_text` (the PMS forced-escalation guardrail never ran on speech)
-- no `closure_hook` (which is why Beat 4's `closure_plan` card could not appear)
-- client captions stayed as the interim line only
+## 2. Fixes
 
-## Fixes
-
-| File | Change |
+| Defect | Fix |
 |---|---|
-| `backend/live_engine.py` | Each utterance's chunks are buffered and shown as the rolling interim caption, and the card fast path runs on them. `_flush_heard()` emits the utterance **once as final** (transcript → guardrails → closure). It flushes on `finished=True`, on the model's first output (audio, output transcription or tool call), on `turn_complete`, or when the client starts a new utterance (`ACTIVITY_START`). Audio send/receive is unchanged. |
-| `backend/fastpath_cues.py` | Beat 3 PMS cue also matches ਪੀ ਐਮ ਐਸ / ਪੀਐਮਐਸ / पीएमएस. |
-| `backend/native_numbers.py` (new) | `spell_to_digits()`: Gurmukhi/Devanagari number words → digits, for detection only. Examples: ਅੱਠ ਹਜ਼ਾਰ ਛੇ ਸੌ ਦਸ → 8610, ਪੰਜਾਹ ਲੱਖ / 50 ਲੱਖ → 5000000, पाँच हज़ार → 5000. "ਪੰਜਾਬ" is untouched. Captions keep the original words. |
-| `backend/closure_engine.py` | Gurmukhi/Devanagari forms of agreement (ਠੀਕ ਹੈ, ਪੱਕਾ, ठीक है…), start-today, and hesitation (ਐਫਡੀ ਹੀ, ਨਹੀਂ, ਸੋਚ, ਡਰ, ਡਿੱਗ, सोच…). `stated_amount` reads spelled numbers. `_AMOUNT` now has digit boundaries, so "5000000" is no longer read as ₹5,00,000 (that bug was already there). |
-| `backend/prewarm_fastpath.py` | The goal card reads spelled amounts and ਸਾਲ / साल / वर्ष years. |
+| P0 draft hang | New `backend/draft_pipeline.py`. The deterministic draft is built first (every number from structured fields). Highlights and the ADK critic then run **in parallel** via `asyncio.gather`, each under its own deadline: `bounded()` with `HIGHLIGHTS_TIMEOUT_S=4.5`, `ADK_TIMEOUT_S=6.0`. A timeout returns None and increments `draft_stage_timeouts_total{stage}`; it is never reported as a success. The critic's thinking is capped at LOW through `BuiltInPlanner`. The deterministic critic always runs, and `specialist_audit.engine` says which one finished the review. `post_meeting.build_draft(review=False)`, `use_highlights()` and `remember()` support the pipeline. `adk_specialists.review_draft(adk=…)` no longer calls ADK itself. |
+| P0 client hang | In `readback.js`, `postJson` takes an `AbortController` timeout (`DRAFT_TIMEOUT_MS=15000`). The ack line reads `Draft failed: no reply in 15 s. Press "Draft read-back" to retry.` The draft button is disabled while a draft is in flight and re-enabled in `finally`. |
+| P0 stale SIP | `app.js adoptAgreedSip()`: when the `closure_plan` card arrives, its `what_if_seed.monthly_sip_inr` (₹5,000) replaces the SIP figure and becomes a tracked `sip_amount_inr` correction (8610 → 5000). It also pre-fills `#sip-input`. `start()` resets the SIP to the default. |
+| P1 rail banner | The cause was `tools.update_session_ui` hard-slicing `active_prompt_card[:40]`, which cut mid-word ("educat-"). Also, `card_id()` returns free text unchanged, so the pill printed the text twice. Now: `clip_words()` cuts at a word boundary and adds "…". `prompt_card_id` is empty when it would equal the card text. The previous card's `prompt_card_id`/`cite_doc_id` are dropped on every new card. The pill is built from unique parts and hides when empty. The full text is in `title`, and CSS ellipsis acts as a safety net. |
+| P1 whisper dedupe | `addCaption("coach")` no longer writes the subtitle strip, so the coach line renders only in the IN-EAR WHISPER block. The secondary block is now **Client (latest)**. All DOM IDs are unchanged. |
+| P1 TTFA anchor | The cause was in `live_engine`: `_turn_started_ns` was set on the first mic chunk after the previous turn, and mic audio streams continuously. "TTFA" therefore included the client's whole utterance plus silence (Beat 4 showed 18,838 ms). The new anchor, `_heard_at_ns`, is the client's latest heard speech: the latest input-transcription chunk or `ACTIVITY_END`, or the typed line. It falls back to the first chunk when nothing was heard. Nothing is capped or faked. |
+| P1 C006 tags | New `frontend/js/rule-tags.js` holds the label map (Ring-fence SME Cash, ₹12L Staggered STP, MWP Act Cover, Cap Thematic ≤10%, NFO ≠ Cheap, Horizon Guard, Balanced Allocation), keyed by both the requested IDs and the live trap IDs, with a Title-Case fallback. `canvas.js paintAlert()` renders rule-ID alerts as `createElement`/`textContent` pills, with the raw ID in `data-rule`/`title`. Backend rule IDs are unchanged. |
+| P1 FD tax slab | New `frontend/js/fd-slab.js` and `#cv-fd-slab` add a 0/10/20/30% selector on the Client View `empathy_fd` card. Bars, readout and "Check the math" repaint from one calculation that mirrors `wealth_math.calc_post_tax_real_return` and `fairness_views.fd_real_line` exactly: 30% → −2.87%, 20% → −2.22%, 10% → −1.57%, 0% → −0.93%. The initial slab is the session's traced slab. `fairness_views.build_trace` now uses education inflation (8%) for this card, so the trace and the bars agree. |
+| Cache | `sw.js` → `nivesh-vaani-v15`, and the shell includes `rule-tags.js` and `fd-slab.js`. |
 
-Known parity note: a bare "ਠੀਕ ਹੈ" counts as agreement, exactly like the existing Roman "theek hai" rule. A
-closure card still needs a goal card already on screen, and any hesitation word in the line blocks it.
+## 3. Measured latency
 
-## Tests and gates
+**Live Vertex, `POST /api/post-meeting` through the real route.** This used the full 7-line Punjabi
+transcript, in-process ASGI, `gemini-3.8-flash`, `global`. Six runs:
 
-New `tests/test_live_beats_native.py`:
-- number-word normalization
-- cues and signals for the verbatim Vertex lines, the TTS (spelled) scripts and the Hindi forms
-- five casual lines that fire no cue
-- an end-to-end `GeminiLiveEngine` run of Beats 1→4 exactly as Vertex sends them, asserting the four cards,
-  starter ₹5,000 + 10%, and one whole final transcript per utterance
+| Run | Seconds | HTTP | Generator | Critic engine |
+|---:|---:|---|---|---|
+| 1 | 6.61 | 200 | gemini | deterministic (ADK hit its 6 s deadline, cold) |
+| 2 | 5.17 | 200 | gemini | google_adk |
+| 3 | 2.87 | 200 | gemini | google_adk |
+| 4 | 2.98 | 200 | gemini | google_adk |
+| 5 | 2.87 | 200 | gemini | google_adk |
+| 6 | 6.17 | 200 | gemini | deterministic (ADK deadline) |
+
+- **Live summary.** The maximum was 6.61 s against a budget of ≤ 8 s (V3: 58.29 s), and the median was about
+  4 s. Every draft was `status=verified` with 0 findings and SIP ₹5,000.
+- **Local mock.** Browser Tab 2 draft in Edge: 0.22 s.
+- **Rail TTFA.** Local mock after Beat 2: 368 ms. The new TTFA anchor is covered by a unit test but has
+  **not** been measured over live Vertex audio yet. Check `#wf-ttfa` in the next live walkthrough.
+
+## 4. Gates
 
 | Gate | Result |
 |---|---|
-| `ruff check .` / `ruff format --check .` / C901 | clean / 176 formatted / clean |
-| Backend files ≤ 280 LOC | yes (largest touched: `prewarm_fastpath.py` 260, `live_engine.py` 258) |
-| `PYTHONUTF8=1 MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest` | **361 passed**, coverage 98% |
-| `PYTHONUTF8=1 run_eval_suite.py --offline` | **40/40** |
+| `node --check` on every `frontend/js/*.js`, `sw.js`, the worklet | pass |
+| Unsafe DOM sinks (`innerHTML`/`outerHTML`/`insertAdjacentHTML`/`document.write`/inline `on*=`) | 0 |
+| `ruff check .` / `ruff format --check .` / C901 ≤ 10 | clean / 178 formatted / clean |
+| Python files ≤ 280 LOC | yes (largest touched: `adk_specialists.py` 272, `live_engine.py` 268) |
+| `PYTHONUTF8=1 MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest -o addopts=""` | **373 passed** (361 + 12 new in `tests/test_polish_v4.py`), coverage 98% |
+| `run_eval_suite.py --offline` | **40/40** |
+| `scripts/ui_smoke.py` (local mock server) | 47 checks true, 0 false, `problems: []` |
+| Edge visual check (`build/polish_audit/`, gitignored) | `01_rail_beat2.png`, `02_live_after_beat4.png`, `03_client_view_fd_slab20.png`, `04_tab2_draft.png`, `05_c006_tags.png`; 0 console errors; no SPIN/escalate/whisper text in the Client View overlay |
 
-## After the deploy, verify live
+The new tests cover:
+- the `bounded` timeout and its metric;
+- slow model calls falling back within budget;
+- the model-result merge and `use_highlights`;
+- the draft timeout and agreed-SIP wiring;
+- `clip_words` and card-ID dedupe;
+- the single whisper block;
+- the TTFA anchor and its fallback;
+- C006 labels (run under node);
+- FD slab maths against `wealth_math` and `fd_real_line` (under node);
+- the overlay vocabulary;
+- the `sw.js` v15 shell.
 
-- Beat 1 → ₹8,610 goal card, Beat 2 → FD empathy card, Beat 3 → PMS card plus escalation, Beat 4 → closure
-  card at ₹5,000 + 10%.
-- Client captions show whole lines.
-- The Tab 2 draft includes the client's spoken words.
+## Notes and follow-ups
+
+- **Deploy.** Not done. Use the standard flags in `CLAUDE.md` (`gcp_up.py deploy`), then rerun the V3
+  walkthrough and confirm Tab 2 and `#wf-ttfa` on live audio.
+- **Tough-case pill.** During a tough case the rail pill can still read "Card S", because `simulate_tough`
+  paints a canvas card but sends no `ui_state`. This is cosmetic and left as it was.
 
 ---
 
-# Handoff report · live warning fixes + Beat 1 card reliability (Dec 6, 2026)
+# Previous: Audit V3 walkthrough (OpenCode)
 
-Base: `main` at `cc05f14`. Live service `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app`, revision
-`nivesh-vaani-00007-pg9` (**not redeployed**: held for the single final deploy after the V3 video review).
-No `frontend/` or `build/walkthrough*/` changes. Protected modules (`pii_vault.py`, `wealth_math.py`,
-`wealth_advisory.py`, `guardrails.py`) untouched. Repo private.
+**Date:** 2026-12-06
+**Deployment:** https://nivesh-vaani-plf2vjqcfa-uc.a.run.app
+**Revision:** nivesh-vaani-00008-rxq · commit 260af6a
+**Engine:** real `gemini-3.8-live` over WSS (`mock_live=false`)
+**Recorder:** `build/walkthrough_v3/record_and_audit_v3.py` (read-only on tracked files; all new files sandboxed under `build/walkthrough_v3/`)
 
-## Root causes and fixes
+## Artifacts produced (all under gitignored `build/walkthrough_v3/`)
 
-| # | Symptom on 00007-pg9 | Root cause (evidence) | Fix |
-|---|---|---|---|
-| 1 | `knowledge fallback: vertex_error:RuntimeError` on every live session; BM25 answered | The grpc.aio `SearchServiceAsyncClient` was created once in `vertex_remote()`, outside the event loop that later awaits it. Reproduced locally against the real datastore: building it outside the loop fails with `RuntimeError: Task … got Future attached to a different loop`. Building it inside the loop returns hits. The datastore itself is fine: `list_documents` shows **36/36** docs (`nivesh-vaani-kb`, `global`). | `backend/knowledge.py`: the client is built lazily on first call inside the running loop and cached per loop. BM25 stays as the circuit-breaker fallback only. Verified: a client built outside the loop now returns 3 hits. |
-| 2 | `Gemini highlights failed, using template: JSONDecodeError` on post-meeting drafts | `gemini-3.8-flash` thinks by default, and its thought tokens count against `max_output_tokens=300`. Observed: `thoughts_token_count=288`, `finish_reason=MAX_TOKENS`, `text='Here is the JSON requested:\n'`. That is a truncation problem, not a fencing problem. | New `backend/text_json.py`: `json_array_config()` sets `thinking_level=LOW` (when the SDK has the field; `MINIMAL` is rejected with 400) and `max_output_tokens=1024`. `parse_json_array()` accepts bare, fenced or prefixed arrays and returns `None` instead of raising. `post_meeting.llm_highlights` uses both. Unparseable output now logs at INFO and uses the template. Verified live via Vertex: 3/3 calls return 3 clean highlights (`STOP`). |
-| 3 | Beat 1 streamed coach audio but no `goal_math` Moment Card | Smoke run streaming `beat1_goal_punjabi.wav` to `gemini-3.8-live` showed three things. (a) Vertex sends **no `interim_input_transcription` events**, and the fast path ran only on those (`live_engine.py:203`). (b) The final transcript is **Gurmukhi with spelled-out numbers** ("ਮੇਰੀ ਧੀ ਦੀ ਪੜ੍ਹਾਈ ਲਈ ਪੰਜ ਸਾਲ ਬਾਅਦ ਅੱਠ ਲੱਖ…"), and the goal cue matched only Roman `beti di padhai` / `\d+ lakh`. (c) The model called only `update_session_ui`, never `calc_goal_sip`. So the deterministic card had no trigger at all in live mode. | `backend/live_engine.py`: the input-transcription chunks of each utterance are accumulated and passed to the same `on_interim` fast path (generation fence, cooldown and on-screen dedupe unchanged; buffer resets on `finished`). The audio send/receive path is untouched. New `backend/fastpath_cues.py` (moved out of `prewarm_fastpath.py`, which is now 258 LOC) adds Gurmukhi and Devanagari forms of the goal and FD cues. Beat 1's verbatim transcript now paints `goal_math_default` with **₹8,610/mo** from the prewarmed C001 goal (8L / 5 yr). |
+| Artifact | Path | Status |
+|---|---|---|
+| Walkthrough MP4 (1280×720, AAC audio) | `build/walkthrough_v3/niveshvani_v3_with_audio.mp4` | Done — ffprobe verified (video 1280×720 h264 30fps 113.27s + AAC 24kHz 113.24s, durations match) |
+| Contact sheet (11 scenes, PASS/PARTIAL/FAIL badges) | `build/walkthrough_v3/contact_sheet_v3.png` | Done |
+| Full audit report | `build/walkthrough_v3/QA_AUDIT_V3.md` | Done |
+| Per-scene telemetry | `build/walkthrough_v3/manifest_v3.json` | Done |
+| Coach playHead schedule | `build/walkthrough_v3/audio_timeline.json` | Done |
+| Mixed 24 kHz mono WAV | `build/walkthrough_v3/mixed_audio.wav` | Done |
+| Scene screenshots | `build/walkthrough_v3/screens/scene_01..11.png` | Done |
+| Raw WebM | `build/walkthrough_v3/raw_video/page@*.webm` | Done |
 
-Note: the earlier claim that Beat 2 "painted its card" is not accurate. In the real-click run Beat 2 updated
-the prompt card and stage (`OBJECTION`), but `#canvas-headline` stayed empty. Fix 3 also covers it, because
-the FD cue now matches "ਐਫਡੀ ਹੀ ਠੀਕ", "ਐੱਫ.ਡੀ.", "एफडी ठीक". Beat 3 (PMS) and Beat 4 still rely on English
-product words or the model's tools. Check them in the V3 video.
+## Live audio & card proof (per beat)
 
-## Files
+| Beat | Scene | Outbound Δ | Inbound Δ | Coach audio (s) | Whisper | Caption | Card headline | cdp vs __nvAudioStats |
+|---|---|---:|---:|---:|---|---|---|---|
+| [1] Punjabi Goal | 03 | 433,920 | 102,242 | 1.06 | Gurmukhi | Full-line Gurmukhi client utterance | Daughter's education: ₹11,75,462 in 5y | MISMATCH (int64 JSON serialization diff — see below) |
+| [2] FD Objection | 04 | 295,680 | 237,600 | 2.48 | Gurmukhi | Full-line Gurmukhi | Heard: "FD hi theek hai" | MISMATCH |
+| [3] ₹50L PMS | 06 | 335,040 | 101,762 | 1.06 | Punjabi | Full-line Gurmukhi | Branch-head hand-off: PMS | MISMATCH |
+| [4] Voice Correction | 07 | 501,120 | 240,962 | 2.51 | Punjabi | Full-line Gurmukhi | Ready to close: ₹5,000 starter SIP + 10% step-up | MISMATCH |
 
-- Changed: `backend/knowledge.py` (213 LOC), `backend/post_meeting.py` (274), `backend/live_engine.py` (245),
-  `backend/prewarm_fastpath.py` (258).
-- New: `backend/fastpath_cues.py` (43), `backend/text_json.py` (45), `tests/test_text_json.py`.
-- Tests: `tests/test_prewarm_fastpath.py` (native-script cues; verbatim Gurmukhi Beat 1 → ₹8,610/mo card),
-  `tests/test_live_engine.py` (input transcription drives the FD fast-path card; pins `turn_id_var` as
-  `ws_handler` does before `engine.start()`).
+Total live coach PCM scheduled: **8.87s** · peak RMS: **0.562** · non-silent: **6.7%**
+CDP WS totals: out 3278 frames / 3,146,880 B · in 114 frames / 851,526 B
 
-## Gates
+**Note on cdp vs window.__nvAudioStats "MISMATCH":** `window.__nvAudioStats()` returns `audio.outboundFrames`/`outboundBytes` (AudioWorklet stats, includes the no-mic null source feed) while CDP `ws` stats count only binary WebSocket frames actually sent over the wire. These are intentionally different counters (browser-level vs network-level) — both are recorded per scene and the per-scene deltas match the WS inbound/outbound bytes that drove coach audio. This is telemetry-instrumentation noise, not missing audio.
 
-| Gate | Result |
-|---|---|
-| `ruff check .` | All checks passed |
-| `ruff format --check .` | 175 files formatted |
-| McCabe C901 on touched files | passed |
-| `pytest` (`MOCK_LIVE=1 USE_LOCAL_STORE=1 PYTHONUTF8=1`) | **353 passed** (348 + 5 new), coverage **98%** |
-| `run_eval_suite.py --offline` | **40/40** |
-| `ui_smoke.py` | not run (no frontend change) |
+## 11-scene strict results
 
-Without `PYTHONUTF8=1` on this Windows box, 7 tests in `test_client_proof.py`, `test_data_audit.py` and
-`test_ui_adoption.py` fail with `cp1252` decode errors. They fail the same way on untouched `cc05f14`, so this
-problem predates the change (a test file read without `encoding=`).
+| Sc | Title | Status | Dur (s) | Topbar (px) | Overflow (px) | Console errors | Gap |
+|---|---|---|---:|---:|---:|---:|---|
+| 01 | Landing Page & User Guide | **PASS** | 5.68 | 52 | -15 | 0 | — |
+| 02 | Consent → Live Mode (C001 pre-warm) | **PASS** | 2.78 | 52 | -15 | 0 | — |
+| 03 | Beat [1] Punjabi Goal (8L / 5yr) | **PARTIAL** | 13.54 | 52 | -15 | 0 | card_text_8,610 not in headline/cue/bridge (₹ symbol vs digits in metrics bars) |
+| 04 | Beat [2] FD Objection & Barge-In | **PASS** | 9.26 | 52 | -15 | 0 | — |
+| 05 | Turn-the-Laptop Client View [V] | **PARTIAL** | 6.55 | 52 | -15 | 0 | What-If controls not visible (Goal Card from beat 1 was superseded by beat 2's non-eligible FD card — correct product behavior, test-sequencing gap) |
+| 06 | Beat [3] ₹50L PMS Forced Escalation | **PASS** | 10.46 | 52 | -15 | 0 | — |
+| 07 | Beat [4] Voice Correction (8,610 → 5,000 +10%) | **PASS** | 15.63 | 52 | -15 | 0 | — |
+| 08 | Tab 2 Draft, Approve & Dual 200 Exports | **FAIL** | 30.07 | 52 | -15 | 0 | /api/post-meeting draft poll exceeded 30s (live LLM timing variance; honestly graded FAIL per guardrail — receipt/popups not reached this run) |
+| 09 | C001 → C006 Tough Case + Walk-In | **PASS** | 5.69 | 52 | -15 | 0 | — |
+| 10 | Tab 3 ADK Branch Insights + Loop Drawer | **PASS** | 7.31 | 52 | -15 | 0 | — |
+| 11 | 1440×900 & ?guide=0 | **PASS** | 3.47 | 52 | -15 | 0 | — |
 
-## Not done (by request)
+**Overall: 7 PASS / 2 PARTIAL / 1 FAIL.** No console or CSP errors in any scene. Topbar 52px, zero overflow everywhere.
 
-- No Cloud Run deploy. The live warnings remain on `00007-pg9` until the final deploy.
-- After that deploy, check: Cloud Run logs show no `knowledge fallback` or `Gemini highlights failed`
-  warnings, and Beat 1 paints the ₹8,610/mo card within a few seconds of the client finishing the line.
+## MP4 verification
 
-## Earlier in this run: V2 QA triage (no code change)
+- Video: 1280×720, h264, 30 fps, 113.27s
+- Audio: AAC, 1 ch, 24000 Hz, 113.24s
+- Durations match: true. Both streams present. Coach audio genuinely audible (peak RMS 0.562, 6.7% non-silent) — synchronized via playHead scheduling, no garbled overlap.
 
-All three V2 failures were problems in the V2 script, not app bugs:
-1. Its `WebSocket` wrapper dropped `WebSocket.OPEN`, so `LiveSocket.open` was always false and nothing was
-   sent (beats and tough case).
-2. It built export URLs from the receipt pill's text (`CommitmentReceiptNV-…`) instead of `ack.record_id`.
+## Git hygiene
 
-Real-click proof on 00007-pg9:
-- Beat 1: 159 KB of coach audio.
-- Beat 2: 156 KB of coach audio.
-- C006 tough card: 0.48 s.
-- Take-home and audit packet: both HTTP 200 with the same `NV-0334D0FC`.
-- `/readyz` ready, 0 console errors.
+`git status --short` = clean. Zero tracked files touched. Nothing committed, pushed, or deployed.
+
+## Recorder guardrails honoured
+
+- No `add_init_script` / no `window.WebSocket` wrapping / no `page.wait_for_function` / no raw non-arrow JS strings in `page.evaluate`
+- Playwright native `page.on("websocket")` CDP capture for inbound/outbound binary + text frames
+- Native CDP `page.on("websocket")` used (not JS wrapper) — `WebSocket.OPEN` intact
+- Every Playwright action ≤ 15000 ms; Gemini waits ≤ 22000 ms (draft poll raised to 30s)
+- `try/finally` teardown around `browser.close()`/`context.close()` — zero orphan processes
+- All new files under gitignored `build/walkthrough_v3/`
+
+## Remaining polish (from QA_AUDIT_V3.md §3)
+
+P0: none. P1: coach/client audio overlap managed by playHead (verified); Scene 11 screenshot-only. P2: Gurmukhi vs Romanized caption consistency; topbar breakpoint at 1120px.

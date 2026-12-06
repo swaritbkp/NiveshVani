@@ -29,6 +29,7 @@ export const meeting = {
   goalAmount: 800000,
   years: 5,
 };
+const DEFAULT_SIP = meeting.sipAmount; // C001 goal maths until a starter SIP is agreed
 
 let socket = null;
 let audio = null;
@@ -57,7 +58,7 @@ function setBadge(id, value, flag = false) {
 }
 
 function addCaption(speaker, text, gloss) {
-  subtitle(speaker, text, gloss);
+  if (speaker === "client") subtitle(speaker, text, gloss); // the whisper block already shows the coach
   const node = document.createElement("li");
   node.className = speaker;
   const who = document.createElement("span");
@@ -79,8 +80,20 @@ function setMode(mode, engine) {
   badge.textContent = mode === "live" ? `Live · ${engine}` : "Silent Quick-Tap";
 }
 
+// Beat 4 / closure: the starter SIP the client just agreed (e.g. ₹5,000 instead of the goal
+// maths' ₹8,610) becomes the Tab 2 figure and a tracked read-back correction.
+function adoptAgreedSip(card) {
+  const agreed = Math.round(Number(card?.what_if_seed?.monthly_sip_inr) || 0);
+  if (card?.card_id !== "closure_plan" || agreed < 100 || agreed === meeting.sipAmount) return;
+  meeting.corrections = meeting.corrections.filter((c) => c.field !== "sip_amount_inr");
+  meeting.corrections.push({ field: "sip_amount_inr", old: String(meeting.sipAmount), new: String(agreed) });
+  meeting.sipAmount = agreed;
+  $("sip-input").value = String(agreed);
+}
+
 const handlers = {
   ...canvasHandlers,
+  canvas_card(ev) { canvasHandlers.canvas_card(ev); adoptAgreedSip(ev); },
   ...controlsHandlers,
   tough_case(ev) {
     const n = (ev.traps || []).length;
@@ -125,10 +138,13 @@ const handlers = {
   action(ev) { latency.action(ev); logAction(`${ev.tool} · ${ev.latency_ms} ms · ${ev.source} · ${ev.status} — ${ev.summary}`, ev.status === "ok" ? "" : "err"); },
   ui_state(ev) {
     setStage(ev.spin_stage);
-    const card = ev.active_prompt_card || ev.spin_stage;
-    const cid = (ev.prompt_card_id ? ` · ${ev.prompt_card_id}` : "") + (ev.cite_doc_id ? ` · ${ev.cite_doc_id}` : "");
+    const card = ev.active_prompt_card || ev.spin_stage || "";
+    const ids = [ev.prompt_card_id, ev.cite_doc_id].filter((x, i, xs) => x && x !== card && xs.indexOf(x) === i);
+    const cid = ids.map((x) => ` · ${x}`).join("");
     if (card && card !== lastCard) { logAction(`card · ${lastCard} → ${card}${cid}`, "card-badge"); lastCard = card; }
-    $("prompt-pill").textContent = `Card ${card}${cid}`;
+    const pill = $("prompt-pill");
+    pill.textContent = card ? `Card ${card}${cid}` : ""; // empty pill hides (.pill:empty)
+    pill.title = pill.textContent;
     setBadge("need-badge", ev.need_found);
     setBadge("objection-badge", ev.objection_heard);
     document.querySelector(".spin").classList.toggle("objection", Boolean(ev.objection_heard));
@@ -190,6 +206,8 @@ async function start(consent) {
   meeting.lang = $("lang-select").value;
   meeting.transcript = [];
   meeting.corrections = [];
+  meeting.sipAmount = DEFAULT_SIP; // goal maths' figure until the client agrees a starter SIP
+  $("sip-input").value = String(DEFAULT_SIP);
   $("consent-gate").hidden = true;
   $("coach").hidden = false;
   $("end-btn").disabled = false;

@@ -1,12 +1,12 @@
 // Service worker: cache the app shell only. API, WebSocket, metrics and health never touch the cache.
-const CACHE = "nivesh-vaani-v14";
+const CACHE = "nivesh-vaani-v15";
 const SHELL = [
   "/", "/index.html", "/css/tokens.css", "/styles.css", "/manifest.webmanifest", "/icons/icon.svg",
   "/js/app.js", "/js/ws-client.js", "/js/audio.js", "/js/readback.js", "/js/insights.js",
   "/js/ui-kit.js", "/js/demo-ui.js", "/js/wealth-cards.js", "/js/canvas.js",
   "/js/latency.js", "/js/brief.js", "/js/presence.js", "/js/whatif.js",
   "/js/controls.js", "/js/fairness.js", "/js/client-proof.js", "/js/walkin.js",
-  "/js/recap-share.js", "/js/tour.js", "/js/xray.js", "/js/guide.js",
+  "/js/recap-share.js", "/js/tour.js", "/js/xray.js", "/js/guide.js", "/js/rule-tags.js", "/js/fd-slab.js",
   "/worklets/pcm-mixer.js",
 ];
 const BYPASS = ["/api/", "/ws/", "/metrics", "/healthz", "/readyz", "/sim/"];

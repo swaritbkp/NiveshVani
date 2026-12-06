@@ -6,8 +6,12 @@ import { initWhatIf, showWhatIf } from "./whatif.js";
 import { paintReady, paintTrace, paintTrust } from "./fairness.js";
 import { tourForClientView } from "./tour.js";
 import { isGuideOpen } from "./guide.js";
+import { ruleLabel, ruleTokens } from "./rule-tags.js";
+import { FD_CARD_ID, slabOf, withSlab } from "./fd-slab.js";
+import { radioGroup } from "./controls.js";
 
-const state = { cards: [], shownId: "", pinnedId: "", lastFocus: null, generation: 0 };
+const state = { cards: [], shownId: "", pinnedId: "", lastFocus: null, generation: 0, fdSlab: null };
+let showFdSlab = () => {};
 const RIBBON = {
   emergency: ["emergency_status", "Emergency Fund", { ok: "Ready", gap: "Gap" }],
   term: ["term_cover_status", "Term Cover", { ok: "Ready", gap: "Gap" }],
@@ -73,14 +77,31 @@ function showCard(card) {
   $("canvas-headline").textContent = v.headline;
   $("canvas-cue").textContent = v.empathy_cue || "";
   $("canvas-bridge").textContent = v.bridge_question ? `Ask: ${v.bridge_question}` : "";
-  $("canvas-alert").textContent = v.guardrail_alert || "";
-  $("canvas-alert").hidden = !v.guardrail_alert;
+  paintAlert(v.guardrail_alert || "");
   bars($("canvas-bars"), v.metrics);
   $("canvas-cites").replaceChildren(...(card.citations || []).map((d) => el("li", "doc", d)));
   $("canvas-eligible").textContent = card.client_view_eligible ? "Client View ready" : "Private only";
   document.querySelectorAll("#card-rail button").forEach((b) => {
     b.setAttribute("aria-current", String(b.dataset.card === card.card_id));
   });
+}
+
+// Rule-ID alerts (tough cases) become readable pills; the raw ID stays in the tooltip.
+function paintAlert(text) {
+  const box = $("canvas-alert");
+  const ids = ruleTokens(text);
+  if (ids) {
+    box.replaceChildren(...ids.map((id) => {
+      const tag = el("span", "rule-tag", ruleLabel(id));
+      tag.dataset.rule = id;
+      tag.title = id;
+      return tag;
+    }));
+  } else {
+    box.textContent = text;
+  }
+  box.classList.toggle("rule-tags", Boolean(ids));
+  box.hidden = !text;
 }
 
 function renderRail() {
@@ -113,7 +134,12 @@ export function addCard(card) {
 // ---------- Client View (dialog, focus trap, pin lock) ----------
 const eligible = () => state.cards.filter((c) => c.client_view_eligible);
 
-function paintClient(card) {
+function paintClient(raw) {
+  const isFd = Boolean(raw && raw.card_id === FD_CARD_ID);
+  if (isFd && state.fdSlab === null) state.fdSlab = slabOf(raw);
+  $("cv-fd-slab").hidden = !isFd;
+  if (isFd) showFdSlab(state.fdSlab);
+  const card = isFd ? withSlab(raw, state.fdSlab) : raw; // bars, readout and math move together
   const v = card ? card.client_safe_view : null;
   $("cv-title").textContent = v ? v.title_en : "Ready when you are";
   $("cv-local").textContent = v ? v.title_local : "";
@@ -216,7 +242,7 @@ export const canvasHandlers = {
 
 export function resetCanvas() {
   closeClientView();
-  Object.assign(state, { cards: [], shownId: "", pinnedId: "", generation: 0 });
+  Object.assign(state, { cards: [], shownId: "", pinnedId: "", generation: 0, fdSlab: null });
   $("card-rail").replaceChildren();
   $("canvas-empty").hidden = false;
   for (const id of ["canvas-type", "canvas-headline", "canvas-cue", "canvas-bridge", "canvas-eligible"]) {
@@ -236,5 +262,10 @@ export function initCanvas() {
   $("cv-next").addEventListener("click", () => step(1));
   $("judge-dismiss").addEventListener("click", () => judgeMode(false));
   initWhatIf();
+  showFdSlab = radioGroup($("cv-fd-slab"), "slab", (value) => {
+    state.fdSlab = Number(value);
+    const pinned = state.cards.find((c) => c.card_id === state.pinnedId);
+    if (pinned && pinned.card_id === FD_CARD_ID) paintClient(pinned);
+  });
   document.addEventListener("keydown", onKey);
 }

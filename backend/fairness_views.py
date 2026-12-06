@@ -19,6 +19,7 @@ from backend.canvas_cards import CanvasCardEvent, client_text_is_safe
 from backend.client_proof import waiting_summary
 from backend.pii_vault import SessionVault, sanitize_for_external_api
 from backend.wealth_math import (
+    DEFAULT_EDUCATION_INFLATION_PCT,
     calc_inflation_adjusted_corpus,
     calc_post_tax_real_return,
     calc_required_monthly_sip,
@@ -142,6 +143,8 @@ def build_trace(card: CanvasCardEvent, state: Any) -> EvaluationTrace:
     slab = float(getattr(state, "tax_slab", 30) or 0)
     seed = card.what_if_seed or {}
     infl = float(seed.get("inflation_pct", 8 if getattr(state, "goal", None) else 6))
+    if card.card_id == "empathy_fd":  # its bars compare against education inflation
+        infl = DEFAULT_EDUCATION_INFLATION_PCT
     if card.card_type in ("goal_math", "closure_plan") and seed:
         inputs, formula, result = _goal_math(seed)
     elif card.card_type == "portfolio_benchmark" and any(

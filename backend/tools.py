@@ -114,6 +114,15 @@ def _same_goal(goal: dict[str, Any], target: float, years: float) -> bool:
     return abs(cost - target) <= 0.01 * cost and abs(float(goal.get("years", 0)) - years) < 0.5
 
 
+def clip_words(text: str, limit: int) -> str:
+    """`text` cut at a word boundary within `limit` chars, with "…" when cut (never mid-word)."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    head = text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return f"{head}…"
+
+
 async def update_session_ui(
     ctx: SessionContext,
     spin_stage: str,
@@ -132,13 +141,17 @@ async def update_session_ui(
         "need_found": need_found[:120],
         "objection_heard": objection_heard[:120],
         "suitability_flag": suitability_flag[:120],
-        "active_prompt_card": active_prompt_card[:40] or spin_stage,
+        "active_prompt_card": clip_words(active_prompt_card, 40) or spin_stage,
         "cite_doc_id": cite_doc_id,
     }
-    state["prompt_card_id"] = card_id(state["active_prompt_card"])
+    pid = card_id(state["active_prompt_card"])  # free text maps to itself: never show it twice
+    state["prompt_card_id"] = "" if pid == state["active_prompt_card"] else pid
+    for stale in ("prompt_card_id", "cite_doc_id"):  # a new card never keeps the last card's IDs
+        ctx.ui_state.pop(stale, None)
     ctx.ui_state.update({k: v for k, v in state.items() if v})
     await ctx.emit({"type": "ui_state", **ctx.ui_state})
-    return dict(ctx.ui_state), "websocket", f"stage → {spin_stage} · {state['prompt_card_id']}"
+    label = state["prompt_card_id"] or state["active_prompt_card"]
+    return dict(ctx.ui_state), "websocket", f"stage → {spin_stage} · {label}"
 
 
 async def escalate_to_branch_head(
