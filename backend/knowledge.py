@@ -91,9 +91,16 @@ def vertex_remote(settings: Settings) -> RemoteSearch | None:
         return None
     from google.cloud import discoveryengine_v1 as de  # pragma: no cover - needs GCP
 
-    client = de.SearchServiceAsyncClient()  # pragma: no cover
+    # grpc.aio channels bind to the loop they are built on. `create_app()` can run outside the
+    # serving loop (module import), which fails with RuntimeError, so build the client lazily.
+    clients: dict[int, Any] = {}  # pragma: no cover
 
     async def call(query: str, top_k: int) -> list[dict[str, Any]]:  # pragma: no cover
+        loop_id = id(asyncio.get_running_loop())
+        if loop_id not in clients:
+            clients.clear()
+            clients[loop_id] = de.SearchServiceAsyncClient()
+        client = clients[loop_id]
         request = de.SearchRequest(
             serving_config=settings.vertex_search_serving_config, query=query, page_size=top_k
         )

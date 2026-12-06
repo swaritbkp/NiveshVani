@@ -187,3 +187,40 @@ async def test_region_compare_needs_vertex(monkeypatch: pytest.MonkeyPatch) -> N
     settings = make_settings(monkeypatch, USE_VERTEXAI="false")
     text, code = await compare_regions(settings, "asia-south1", 5)
     assert code == 2 and "Vertex" in text
+
+
+BEAT1_GURMUKHI = (
+    "ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ ਜੀ, ਮੇਰੀ ਧੀ ਦੀ ਪੜ੍ਹਾਈ ਲਈ ਪੰਜ ਸਾਲ ਬਾਅਦ ਅੱਠ ਲੱਖ ਚਾਹੀਦੇ ਨੇ "
+    "ਪਰ ਐਫਡੀ ਤੋਂ ਇਲਾਵਾ ਕੁਝ ਪਤਾ ਨਹੀਂ।"
+)  # verbatim Vertex Live input transcription of frontend/sim/beat1_goal_punjabi.wav
+
+
+def test_fastpath_cues_native_scripts() -> None:
+    assert match_fastpath(BEAT1_GURMUKHI) == "goal"
+    assert match_fastpath("ਨਹੀਂ ਜੀ, ਐਫਡੀ ਹੀ ਠੀਕ ਹੈ।") == "fd"
+    assert match_fastpath("ਐੱਫ.ਡੀ. ਹੀ ਠੀਕ ਏ") == "fd"
+    assert match_fastpath("एफडी ही ठीक है") == "fd"
+    assert match_fastpath("मेरी बेटी की पढ़ाई के लिए आठ लाख") == "goal"
+    assert match_fastpath("ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ ਜੀ") is None
+    assert match_fastpath("ਪੜ੍ਹਾਈ ਵਧੀਆ ਚੱਲ ਰਹੀ ਹੈ") is None  # schooling chat, no goal amount
+
+
+async def test_gurmukhi_beat1_paints_goal_card(ctx: SessionContext) -> None:
+    events: list[dict] = []
+
+    async def emit(e: dict) -> None:
+        events.append(e)
+
+    ctx.emit = emit  # type: ignore[method-assign]
+    await prewarm_client("C001", ctx.store, ctx.knowledge)
+    entry = PREWARM.get("C001")
+    assert entry is not None
+    ctx.canvas.goal = entry.goal
+    token = turn_id_var.set("1")
+    try:
+        assert await on_interim(ctx, BEAT1_GURMUKHI, 1) == "goal_math_default"
+    finally:
+        turn_id_var.reset(token)
+    card = next(e for e in events if e["type"] == "canvas_card")
+    metrics = {m["value_text"] for m in card["distributor_view"]["metrics"]}
+    assert "₹8,610/mo" in metrics  # prewarmed 8L / 5 yr goal, spelled-out numbers ignored

@@ -63,6 +63,7 @@ class GeminiLiveEngine:
         self._turn_started_ns: int | None = None
         self._first_output_seen = False
         self._turn_text = ""
+        self._heard_text = ""  # client words so far this utterance (fast-path input)
         self.fallback_used = False
 
     async def start(self) -> None:
@@ -209,7 +210,12 @@ class GeminiLiveEngine:
         if heard is not None and heard.text:
             text = scrub_transcript_pii(heard.text)  # before session state or any downstream API
             await self.rt.transcript("client", text, final=bool(heard.finished))
+            # Vertex Live sends no interim events, so the card fast path runs on these chunks;
+            # cooldown and on-screen checks keep it to one card per cue.
+            self._heard_text = f"{self._heard_text}{text}"[-600:]  # chunks carry their spaces
+            await on_interim(self.rt.ctx, self._heard_text, self.rt.generation)
             if heard.finished:
+                self._heard_text = ""
                 await self.rt.screen_client_text(text)
         spoken = getattr(content, "output_transcription", None)
         if spoken is not None and spoken.text:

@@ -22,6 +22,7 @@ from backend.canvas_battlecards import empathy_card, product_card
 from backend.canvas_cards import CanvasCardEvent, goal_math_card
 from backend.canvas_ic_cards import ic_card
 from backend.canvas_session import CanvasState, _generation, _ribbon_from_client, emit_card
+from backend.fastpath_cues import CARD_IDS, match_fastpath
 from backend.guardrails import parse_inr_amounts
 from backend.observability import METRICS, get_logger
 from backend.prompt_cards import ARCHETYPE_LABEL, ARCHETYPE_REGISTER
@@ -186,30 +187,8 @@ async def apply_prewarm(ctx: SessionContext, resumed: bool) -> bool:
     return True
 
 
-# ---------- interim-transcript fast path ----------
-FAST_CUES: tuple[tuple[str, str, re.Pattern[str]], ...] = tuple(
-    (key, card_id, re.compile(pattern, re.I))
-    for key, card_id, pattern in (
-        ("nfo", "ic_thematic_nav", r"\bnfo\b|\b10\s*(?:rupaye|rupay|rs|₹)?\s*(?:wala|di)?\s*nav\b"),
-        ("swp", "ic_swp_bucket", r"monthly income|\bswp\b"),
-        ("disposition", "empathy_disposition", r"loss\s+(?:mein|vich|ch)\b.{0,30}barabar"),
-        ("sif", "product_sif", r"\bsif\b"),
-        ("pms", "product_pms", r"\bpms\b"),
-        ("aif", "product_aif", r"\baif\b"),
-        ("switch", "product_switch", r"fund\s+switch|switch\s+kar"),
-        ("lic", "empathy_lic", r"\blic\b.{0,15}(?:band|surrender)|\bsurrender\b"),
-        ("market_fall", "empathy_market_fall", r"market\s+(?:gir|crash|down|doob)"),
-        ("fd", "empathy_fd", r"\bfd\b[^.?!]{0,15}\b(?:theek|thik|sahi|safe)\b"),
-        ("goal", "goal_math_default", r"beti\s+d[ie]\s+padhai|\d+\s*lakh\b.{0,25}padhai"),
-    )
-)
-CARD_IDS = {key: card_id for key, card_id, _ in FAST_CUES}
+# ---------- interim-transcript fast path (cues: backend/fastpath_cues.py) ----------
 _YEARS = re.compile(r"(\d{1,2})\s*(?:saal|sal|years?|yrs?)", re.I)
-
-
-def match_fastpath(text: str) -> str | None:
-    """First fast-path cue in an interim transcript, else None (pure regex, microseconds)."""
-    return next((key for key, _, cue in FAST_CUES if cue.search(text or "")), None)
 
 
 def _goal_card(ctx: SessionContext, text: str) -> CanvasCardEvent | None:

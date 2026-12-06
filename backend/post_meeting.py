@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import time
 import uuid
@@ -20,6 +19,7 @@ from backend.observability import get_logger
 from backend.pii_vault import SessionVault, assert_zero_pii_outbound, rehydrate_for_local_ui
 from backend.post_meeting_wealth import wealth_section
 from backend.schemas import PostMeetingRequest
+from backend.text_json import json_array_config, parse_json_array
 from backend.tools import fmt_inr
 
 log = get_logger("post_meeting")
@@ -232,16 +232,13 @@ async def llm_highlights(
 
         client = make_text_client(settings)
         resp = await client.aio.models.generate_content(
-            model=settings.text_model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema={"type": "ARRAY", "items": {"type": "STRING"}},
-                temperature=0.2,
-                max_output_tokens=300,
-            ),
+            model=settings.text_model, contents=prompt, config=json_array_config(types)
         )
-        items = [str(x)[:160] for x in json.loads(resp.text or "[]")][:3]
+        parsed = parse_json_array(resp.text)
+        if parsed is None:
+            log.info("Gemini highlights unparseable, using template")
+            return None
+        items = [x[:160] for x in parsed][:3]
         items = [rehydrate_for_local_ui(i, vault) if vault else i for i in items]
         return [i for i in items if not compliance_screen(i).blocked] or None
     except Exception as exc:  # pragma: no cover

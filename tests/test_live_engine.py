@@ -10,6 +10,7 @@ import pytest
 from google.genai import types
 
 from backend.live_engine import PCM_MIME, GeminiLiveEngine, build_live_config
+from backend.observability import turn_id_var
 
 
 class FakeSession:
@@ -100,6 +101,7 @@ async def test_engine_lifecycle_and_messages(runtime) -> None:  # type: ignore[n
     await engine.on_stage("P")
     assert session.sent[-1][0] == "content" and session.sent[-1][1]["turn_complete"] is False
 
+    turn_id_var.set(str(rt.generation))  # as ws_handler does before engine.start()
     # Output transcription chunks accumulate into one whisper; inline audio is forwarded.
     content = NS(
         interrupted=False,
@@ -127,6 +129,9 @@ async def test_engine_lifecycle_and_messages(runtime) -> None:  # type: ignore[n
     await engine.handle_message(NS(server_content=content2))
     whispers = [w["text"] for w in ws.of("whisper")]
     assert whispers[-1] == "FD ton vadh return dasso."
+    # Vertex sends no interim events: the input transcription itself drives the card fast path.
+    assert any(c["card_id"] == "empathy_fd" for c in ws.of("canvas_card"))
+    assert engine._heard_text == ""  # reset when the utterance finishes
     await rt.drain_audio()
     assert ws.audio == [b"\x01\x02"]
     assert ws.of("usage")[-1]["tokens_in"] == 100
