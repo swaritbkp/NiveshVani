@@ -25,6 +25,7 @@ export class AudioEngine {
 
   async init({ useMic }) {
     this.ctx = new AudioContext();
+    if (this.ctx.state === "suspended") await this.ctx.resume().catch(() => {});
     await this.ctx.audioWorklet.addModule("/worklets/pcm-mixer.js");
     this.mixer = new AudioWorkletNode(this.ctx, "pcm-mixer", { numberOfInputs: 2, numberOfOutputs: 1 });
     this.mixer.port.onmessage = (e) => {

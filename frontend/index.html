@@ -34,6 +34,7 @@
       <button id="walkin-btn" class="ghost small" type="button" aria-haspopup="dialog" aria-controls="walkin-dialog" aria-expanded="false">+ New Walk-In</button>
       <button id="client-view-btn" class="primary small" type="button" aria-haspopup="dialog" aria-controls="client-view-overlay" aria-expanded="false">Client View <kbd>V</kbd></button>
       <button id="loop-btn" class="ghost small" type="button" aria-controls="agent-loop" aria-expanded="false">Agent Loop</button>
+      <button id="guide-toggle-btn" class="ghost small" type="button" aria-controls="landing-guide" aria-expanded="true" aria-pressed="true">Guide: ON</button>
       <button id="reset-btn" class="ghost small" type="button">Reset Demo</button>
     </div>
     <div class="hud" aria-label="Session status">
@@ -59,6 +60,77 @@
   </aside>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <section id="landing-guide" class="landing" aria-labelledby="landing-title">
+    <div class="landing-hero sheet">
+      <div class="landing-hero-copy">
+        <p class="eyebrow">First-Page Overview &amp; Interactive Quick Start</p>
+        <h2 id="landing-title" class="landing-title">Nivesh Vaani · <span lang="pa">ਨਿਵੇਸ਼ ਵਾਣੀ</span></h2>
+        <p class="landing-lead">Punjabi-first in-ear AI sales coach &amp; deterministic wealth copilot for mutual fund distributors.</p>
+      </div>
+      <div class="landing-actions">
+        <button id="guide-launch-btn" class="primary" type="button">Launch Live Coach →</button>
+        <label class="inline check landing-pref">
+          <input id="guide-startup-chk" type="checkbox" checked>
+          Show guide on startup
+        </label>
+      </div>
+    </div>
+
+    <div class="landing-pillars" role="list" aria-label="Core architecture pillars">
+      <article class="pillar card" role="listitem">
+        <h3>1. One Moment, Two Channels</h3>
+        <p>Private ≤12-word whispers in the distributor's ear; turn-the-laptop <strong>Client View <kbd>V</kbd></strong> with zero coaching leaks.</p>
+      </article>
+      <article class="pillar card" role="listitem">
+        <h3>2. Deterministic Indian IC Engine</h3>
+        <p>Zero math in the LLM — binding risk <code>min(capacity, tolerance)</code>, inflation-adjusted SIPs, live Tax-Slab What-If &amp; 20% Dip Stress Test.</p>
+      </article>
+      <article class="pillar card" role="listitem">
+        <h3>3. Zero-PII Firewall &amp; Audit Ready</h3>
+        <p>Personal details never reach any AI service (<code>pii_vault</code>); DPDP consent gate + dual-stamped <code>NV-XXXXXXXX</code> Take-Home &amp; SEBI Audit Packet.</p>
+      </article>
+    </div>
+
+    <section class="landing-guide-box sheet" aria-labelledby="guide-steps-title">
+      <div class="landing-guide-head">
+        <h3 id="guide-steps-title" class="eyebrow">Interactive 4-Step User Guide (No Mic Required)</h3>
+        <span class="meta">Click any step to preview what to run next</span>
+      </div>
+      <div id="guide-steps" class="guide-steps" role="group" aria-label="4-step walkthrough">
+        <button type="button" class="guide-step active" aria-pressed="true" data-guide-step="0">
+          <span class="guide-step-n">1</span>
+          <strong>Pick a Client or Walk-In</strong>
+          <span>Keep <code>C001</code> (Ludhiana), click <em>+ New Walk-In</em> (15-sec zero-PII intake), or pick <code>C002</code>–<code>C006</code>.</span>
+        </button>
+        <button type="button" class="guide-step" aria-pressed="false" data-guide-step="1">
+          <span class="guide-step-n">2</span>
+          <strong>Set DPDP Consent</strong>
+          <span>Click <em>Client agrees, start live coach</em> (mic or Punjabi simulator) or <em>Client declines</em> for Silent Quick-Tap.</span>
+        </button>
+        <button type="button" class="guide-step" aria-pressed="false" data-guide-step="2">
+          <span class="guide-step-n">3</span>
+          <strong>Run the Live Meeting</strong>
+          <span>Press <kbd>1</kbd>–<kbd>4</kbd> for Punjabi beats, <kbd>T</kbd> for traffic, <kbd>V</kbd> for Client View, or <em>Test Client's Tough Case</em> on <code>C006</code>.</span>
+        </button>
+        <button type="button" class="guide-step" aria-pressed="false" data-guide-step="3">
+          <span class="guide-step-n">4</span>
+          <strong>Approve &amp; Verify Audit</strong>
+          <span>Open <em>Tab 2</em> for WhatsApp recaps &amp; matching <code>NV-XXXXXXXX</code> receipts, then <em>Tab 3</em> for Google ADK insights.</span>
+        </button>
+      </div>
+      <p id="guide-step-hint" class="guide-step-hint" aria-live="polite"></p>
+    </section>
+
+    <div class="landing-strip" aria-label="Hotkeys and coaching modes">
+      <span><kbd>1</kbd>–<kbd>4</kbd> Simulated Punjabi Beats</span>
+      <span><kbd>T</kbd> Traffic Noise</span>
+      <span><kbd>V</kbd> Client View</span>
+      <span><code>Silent | Balanced | Active</code> Coach Mode</span>
+      <span><code>Agent Loop</code> Live X-Ray</span>
+    </div>
+  </section>
+
+  <div id="cockpit-shell" hidden aria-hidden="true">
   <nav class="tabs" role="tablist" aria-label="Workflow">
     <button role="tab" id="tab-live-btn" aria-controls="tab-live" aria-selected="true" tabindex="0"><span class="tab-n">1</span> Live coach</button>
     <button role="tab" id="tab-readback-btn" aria-controls="tab-readback" aria-selected="false" tabindex="-1"><span class="tab-n">2</span> Read-back &amp; approve</button>
@@ -371,6 +443,7 @@
       </div>
     </section>
   </main>
+  </div>
 
   <div id="client-view-overlay" class="cv-overlay" role="dialog" aria-modal="true" aria-labelledby="cv-title" hidden>
     <div class="cv-sheet">

@@ -14,6 +14,7 @@ import { initScript, setFairness } from "./fairness.js";
 import { dropWalkins, initWalkin } from "./walkin.js";
 import { initTour } from "./tour.js";
 import { initXray } from "./xray.js";
+import { initGuide, isGuideOpen } from "./guide.js";
 
 const STAGES = ["S", "P", "I", "N", "READBACK"];
 
@@ -261,7 +262,7 @@ function bindLive() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
-    if ($("coach").hidden || $("tab-live").hidden || !$("client-view-overlay").hidden) return;
+    if (isGuideOpen() || $("coach").hidden || $("tab-live").hidden || !$("client-view-overlay").hidden) return;
     if (!$("walkin-dialog").hidden) return;
     if (["1", "2", "3", "4"].includes(e.key)) simBeat(Number(e.key));
     if (e.key === "t" || e.key === "T") toggleTraffic();
@@ -320,6 +321,7 @@ initReadback(meeting);
 initInsights();
 initWalkin();
 initTour();
+initGuide();
 initXray(() => meeting.sessionId);
 initScript((value) => { $("takehome-lang").value = value; });
 loadClients().catch(() => { $("mode-badge").textContent = "Offline"; });

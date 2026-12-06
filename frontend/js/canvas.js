@@ -5,6 +5,7 @@ import { $ } from "./ui-kit.js";
 import { initWhatIf, showWhatIf } from "./whatif.js";
 import { paintReady, paintTrace, paintTrust } from "./fairness.js";
 import { tourForClientView } from "./tour.js";
+import { isGuideOpen } from "./guide.js";
 
 const state = { cards: [], shownId: "", pinnedId: "", lastFocus: null, generation: 0 };
 const RIBBON = {
@@ -188,7 +189,7 @@ function onKey(e) {
   const open = !$("client-view-overlay").hidden;
   if (open && e.key === "Tab") { trapFocus(e); return; }
   if (open && e.key === "Escape") { e.preventDefault(); closeClientView(); return; }
-  if (!$("walkin-dialog").hidden) return;
+  if (!$("walkin-dialog").hidden || isGuideOpen()) return;
   if (e.target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "v" || e.key === "V") { e.preventDefault(); open ? closeClientView() : openClientView(); }
 }
