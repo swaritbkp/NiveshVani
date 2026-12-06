@@ -91,7 +91,7 @@ export function subtitle(speaker, text, gloss) {
 let bargeTimer = null;
 export function bargeBadge(ev) {
   const el = $("barge-badge");
-  el.textContent = `Interrupted · Flushed in ${Number(ev.flush_ms).toFixed(1)} ms`;
+  el.textContent = `Barge-In Flushed · ${Number(ev.flush_ms).toFixed(1)} ms`;
   el.hidden = false;
   clearTimeout(bargeTimer);
   bargeTimer = setTimeout(() => { el.hidden = true; }, 4000);

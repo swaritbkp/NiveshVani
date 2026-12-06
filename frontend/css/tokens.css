@@ -1,0 +1,88 @@
+/* Nivesh Vaani Design System Tokens — Stripe x Linear x Swiss Private Bank.
+   Zero external fonts or frameworks (strict CSP: style-src 'self', font-src 'self').
+   WCAG AA/AAA verified contrast across Warm Alabaster, Crisp Porcelain, and Warm Obsidian. */
+:root {
+  /* Surface elevation tiers (light workspace) */
+  --bg-canvas: #F6F5F0;
+  --bg-surface: #FFFFFF;
+  --bg-recessed: #EFEDE6;
+  --bg-subtle: #F9F8F4;
+
+  /* Borders */
+  --border-hairline: rgba(17, 24, 39, 0.085);
+  --border-elevated: rgba(17, 24, 39, 0.15);
+  --border-strong: rgba(17, 24, 39, 0.24);
+
+  /* Ink hierarchy */
+  --ink-primary: #111827;
+  --ink-secondary: #475569;
+  --ink-muted: #64748B;
+
+  /* Sovereign Emerald primary + Muted Brass private-banking accent */
+  --emerald: #0B4F3B;
+  --emerald-hover: #083C2D;
+  --emerald-soft: #EAF4F0;
+  --emerald-border: #B6D6CA;
+  --emerald-ink: #FFFFFF;
+  --focus-ring: rgba(11, 79, 59, 0.26);
+
+  --brass: #A67C2E;
+  --brass-ink: #7A5716;
+  --brass-soft: #FAF4E6;
+  --brass-border: #E5D4AD;
+
+  /* Semantic statuses (soft tinted backgrounds + crisp dark text) */
+  --teal: #0F766E;
+  --teal-soft: #ECFDF5;
+  --teal-border: #A7F3D0;
+
+  --amber: #B45309;
+  --amber-soft: #FFFBEB;
+  --amber-border: #FDE68A;
+
+  --crimson: #B91C1C;
+  --crimson-soft: #FEF2F2;
+  --crimson-border: #FECACA;
+
+  /* Warm Obsidian private In-Ear Coach rail */
+  --rail-bg: #141A18;
+  --rail-surface: #1B2320;
+  --rail-elevated: #222C28;
+  --rail-border: rgba(255, 255, 255, 0.1);
+  --rail-border-strong: rgba(255, 255, 255, 0.18);
+  --rail-ink: #F8FAFC;
+  --rail-ink-muted: #CBD5E1;
+  --rail-ink-dim: #94A3B8;
+  --rail-emerald: #6EE7B7;
+  --rail-gold: #FCD34D;
+  --rail-crimson: #FCA5A5;
+
+  /* Typography */
+  --sans: "Segoe UI Variable Text", "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+    "Nirmala UI", "Noto Sans Gurmukhi", "Noto Sans Devanagari", sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Inter", system-ui, -apple-system,
+    "Nirmala UI", "Noto Sans Gurmukhi", "Noto Sans Devanagari", sans-serif;
+  --mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Radii & ambient multi-layer elevation */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 12px rgba(17, 24, 39, 0.04);
+  --shadow-md: 0 2px 6px rgba(17, 24, 39, 0.05), 0 12px 28px rgba(17, 24, 39, 0.08);
+  --shadow-lg: 0 8px 20px rgba(17, 24, 39, 0.12), 0 24px 56px rgba(17, 24, 39, 0.18);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 160ms;
+  --dur-med: 210ms;
+
+  /* Ring / meter tokens */
+  --ring-idle: #94A3B8;
+  --ring-flowing: #34D399;
+  --ring-whisper: #FBBF24;
+  --ring-guardrail: #F87171;
+}

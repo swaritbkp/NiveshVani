@@ -14,7 +14,7 @@ import { initScript, setFairness } from "./fairness.js";
 import { dropWalkins, initWalkin } from "./walkin.js";
 import { initTour } from "./tour.js";
 import { initXray } from "./xray.js";
-import { initGuide, isGuideOpen } from "./guide.js";
+import { initGuide, isGuideOpen, setGuideOpen } from "./guide.js";
 
 const STAGES = ["S", "P", "I", "N", "READBACK"];
 
@@ -355,7 +355,7 @@ window.__nvAudioStats = () => ({
   ws: socket ? socket.getStats() : null,
 });
 
-initTabs();
+initTabs(() => { if (isGuideOpen()) setGuideOpen(false); });
 bindLive();
 initDemoChrome(resetUi);
 initCanvas();

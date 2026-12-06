@@ -115,10 +115,12 @@ const eligible = () => state.cards.filter((c) => c.client_view_eligible);
 
 function paintClient(card) {
   const v = card ? card.client_safe_view : null;
-  $("cv-title").textContent = v ? v.title_en : "Nothing to share yet";
+  $("cv-title").textContent = v ? v.title_en : "Ready when you are";
   $("cv-local").textContent = v ? v.title_local : "";
   $("cv-roman").textContent = v && v.title_roman !== v.title_local ? v.title_roman || "" : "";
-  $("cv-sub").textContent = v ? v.subtitle_en : "";
+  $("cv-sub").textContent = v
+    ? v.subtitle_en
+    : "Trigger Beat [1] Goal or speak a client goal to reveal live client-safe visuals and interactive What-If sliders.";
   $("cv-disclaimer").textContent = v ? v.disclaimer : "";
   $("cv-visual").dataset.visual = v ? v.visual_type : "";
   bars($("cv-visual"), v ? v.bars_or_points : []);
@@ -162,7 +164,10 @@ export function openClientView() {
   $("tough-btn").hidden = true;
   tourForClientView(true);
   $("client-view-btn").setAttribute("aria-expanded", "true");
-  $("cv-close").focus();
+  const cvSheet = $("client-view-overlay").querySelector(".cv-sheet");
+  if (cvSheet) cvSheet.scrollTop = 0;
+  ($("cv-script").querySelector('[aria-checked="true"]') || $("cv-close")).focus();
+  if (cvSheet) cvSheet.scrollTop = 0;
   telemetry(true);
 }
 

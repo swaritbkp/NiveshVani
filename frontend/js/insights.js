@@ -1,6 +1,9 @@
 // Tab 3: branch-head insights via the ADK agent (offline router fallback), SVG bar chart.
+// All DOM writes use createElement/createElementNS + textContent (zero HTML sinks).
 const $ = (id) => document.getElementById(id);
 const SVG = "http://www.w3.org/2000/svg";
+const TUPLE_RE = /[\[(]\s*['"]([^'"]+)['"]\s*,\s*(\d+)\s*[\])]/g;
+const BULLET_RE = /^(?:\d+[.)]\s*|[-*•]\s+)/;
 
 function svgEl(name, attrs) {
   const el = document.createElementNS(SVG, name);
@@ -8,22 +11,74 @@ function svgEl(name, attrs) {
   return el;
 }
 
+function cleanText(raw) {
+  return String(raw || "")
+    .replace(TUPLE_RE, (_, label, count) => `${label} — ${count} meetings`)
+    .replace(/\*\*/g, "")
+    .replace(/__/g, "")
+    .replace(/`/g, "");
+}
+
+function renderBulletItem(line) {
+  const li = document.createElement("li");
+  const stripped = line.replace(BULLET_RE, "").trim();
+  const splitIdx = stripped.search(/\s*[—:\-]\s+/);
+  if (splitIdx > 0 && splitIdx < 48) {
+    const head = document.createElement("strong");
+    head.textContent = stripped.slice(0, splitIdx).trim();
+    const rest = stripped.slice(splitIdx).replace(/^\s*[—:\-]\s+/, "");
+    li.append(head, document.createTextNode(` — ${rest}`));
+  } else {
+    li.textContent = stripped;
+  }
+  return li;
+}
+
+function renderAnswer(raw) {
+  const host = $("insights-answer");
+  host.replaceChildren();
+  const cleaned = cleanText(raw).trim();
+  if (!cleaned) {
+    host.textContent = "Ask a question to see branch insights.";
+    return;
+  }
+  const lines = cleaned.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  let ul = null;
+  for (const line of lines) {
+    if (BULLET_RE.test(line)) {
+      if (!ul) {
+        ul = document.createElement("ul");
+        ul.className = "insight-bullets";
+        host.append(ul);
+      }
+      ul.append(renderBulletItem(line));
+    } else {
+      ul = null;
+      const p = document.createElement("p");
+      p.className = "insight-para";
+      p.textContent = line;
+      host.append(p);
+    }
+  }
+}
+
 function renderChart(rows) {
   const host = $("chart");
   host.replaceChildren();
   if (!rows || !rows.length) return;
-  const max = Math.max(...rows.map((r) => r.count));
-  const rowH = 30;
-  const svg = svgEl("svg", { viewBox: `0 0 520 ${rows.length * rowH + 8}`, role: "presentation" });
+  const max = Math.max(...rows.map((r) => r.count), 1);
+  const rowH = 34;
+  const svg = svgEl("svg", { viewBox: `0 0 540 ${rows.length * rowH + 8}`, role: "presentation" });
   rows.forEach((r, i) => {
     const y = i * rowH + 4;
-    const w = Math.max(4, (r.count / max) * 300);
-    const label = svgEl("text", { x: 0, y: y + 18 });
+    const w = Math.max(6, (r.count / max) * 290);
+    const label = svgEl("text", { x: 0, y: y + 19, class: "chart-label" });
     label.textContent = r.label.replace(/_/g, " ");
-    const bar = svgEl("rect", { x: 180, y: y + 4, width: w, height: 18, class: "bar" });
-    const count = svgEl("text", { x: 186 + w, y: y + 18 });
+    const track = svgEl("rect", { x: 184, y: y + 6, width: 290, height: 16, rx: 4, class: "bar-bg" });
+    const bar = svgEl("rect", { x: 184, y: y + 6, width: w, height: 16, rx: 4, class: "bar" });
+    const count = svgEl("text", { x: 536, y: y + 19, "text-anchor": "end", class: "chart-count" });
     count.textContent = String(r.count);
-    svg.append(label, bar, count);
+    svg.append(label, track, bar, count);
   });
   host.append(svg);
   host.setAttribute(
@@ -58,7 +113,7 @@ function renderOverview(c) {
   $("kpi-protection").textContent = String(c.protection_gaps);
   $("coach-tips").replaceChildren(...(c.coaching_tips || []).map((tip) => {
     const item = document.createElement("li");
-    item.textContent = tip;
+    item.textContent = cleanText(tip);
     return item;
   }));
 }
@@ -75,9 +130,9 @@ async function ask(question) {
     });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
-    $("insights-answer").textContent = data.answer;
+    renderAnswer(data.answer);
     $("insights-engine").textContent =
-      `${data.meetings_analysed} meetings, answered by ${data.engine.replace(/_/g, " ")}`;
+      `${data.meetings_analysed} meetings · answered by ${data.engine.replace(/_/g, " ")}`;
     renderChart(data.chart);
     renderOverview(data.coaching);
     renderFollowups(data.followups);

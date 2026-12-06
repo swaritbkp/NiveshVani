@@ -7,6 +7,7 @@ meetings plus any meeting synced through the CRM webhook).
 from __future__ import annotations
 
 import functools
+import re
 from collections import Counter
 from collections.abc import Callable
 from datetime import date
@@ -24,8 +25,10 @@ log = get_logger("branch_insights")
 AGENT_INSTRUCTION = (
     "You are the Branch Insights analyst for a mutual fund distribution branch in Punjab. "
     "Answer the branch head's question using only your tools. Be brief (max 80 words), cite "
-    "numbers from tool output, never invent data, never give investment advice."
+    "numbers from tool output, never invent data, never give investment advice. "
+    "Write clean plain text without markdown asterisks (**), backticks, or raw brackets."
 )
+_TUPLE_RE = re.compile(r"""[\[(]\s*['"]([^'"]+)['"]\s*,\s*(\d+)\s*[\])]""")
 PLAYBOOK_BY_OBJECTION = {
     "FD is enough": "PB-OBJ-FD-01",
     "Market fall fear": "PB-OBJ-MKT-01",
@@ -198,6 +201,14 @@ async def run_adk(agent: Any, question: str) -> str:  # pragma: no cover - needs
     return answer
 
 
+def _clean_adk_text(text: str) -> str:
+    """Strip markdown asterisks/backticks and Python list/tuple syntax from ADK output."""
+    cleaned = _TUPLE_RE.sub(lambda m: f"{m.group(1)} — {m.group(2)} meetings", text)
+    cleaned = cleaned.replace("**", "").replace("__", "").replace("`", "")
+    lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in cleaned.splitlines()]
+    return "\n".join(ln for ln in lines if ln).strip()
+
+
 async def answer_question(
     question: str, store: CrmStore, knowledge: KnowledgeService, settings: Settings
 ) -> dict[str, Any]:
@@ -214,7 +225,7 @@ async def answer_question(
         try:
             adk_answer = await run_adk(build_agent(tools, settings, vault), safe_question)
             if adk_answer.strip():
-                answer, engine, used = adk_answer.strip(), "google_adk", ["adk_agent"]
+                answer, engine, used = _clean_adk_text(adk_answer), "google_adk", ["adk_agent"]
         except Exception as exc:
             log.warning("ADK agent failed, using offline router: %s", type(exc).__name__)
     return {

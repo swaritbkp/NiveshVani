@@ -24,19 +24,20 @@ export function toast(message, tone = "ok") {
 }
 
 // WAI-ARIA tabs pattern with roving tabindex.
-export function initTabs() {
+export function initTabs(onBeforeSwitch) {
   const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const select = (tab) => {
+  const select = (tab, focus = true) => {
+    if (onBeforeSwitch) onBeforeSwitch();
     for (const t of tabs) {
       const on = t === tab;
       t.setAttribute("aria-selected", String(on));
       t.tabIndex = on ? 0 : -1;
       $(t.getAttribute("aria-controls")).hidden = !on;
     }
-    tab.focus();
+    if (focus) tab.focus();
   };
   tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => select(tab));
+    tab.addEventListener("click", (e) => select(tab, Boolean(e && e.isTrusted)));
     tab.addEventListener("keydown", (e) => {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (step) { e.preventDefault(); select(tabs[(i + step + tabs.length) % tabs.length]); }

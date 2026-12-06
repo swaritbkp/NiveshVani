@@ -1,12 +1,19 @@
-// Judge tour strip: five steps across the top of the console. Dismissible for this tab, and
-// always hidden while the Client View is open (it is distributor chrome, never client-facing).
+// Judge tour strip: five steps across the top of the console. Hidden by default to keep
+// the workspace spacious (opt-in via ?tour=1), and always hidden while Client View is open.
 import { $ } from "./ui-kit.js";
 
 const KEY = "nv-tour-hidden";
-let dismissed = false;
+let dismissed = true;
 
 function readDismissed() {
-  try { return sessionStorage.getItem(KEY) === "1"; } catch { return false; }
+  const params = new URLSearchParams(location.search);
+  if (params.get("tour") === "1") return false;
+  try {
+    const saved = sessionStorage.getItem(KEY);
+    return saved === null ? true : saved === "1";
+  } catch {
+    return true;
+  }
 }
 
 export function tourForClientView(open) {
