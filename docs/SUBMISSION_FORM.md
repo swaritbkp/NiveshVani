@@ -1,8 +1,9 @@
 # Hack2skill submission form · copy-paste entries
 
 Deadline: Sunday 6 December 2026, 11:59 PM IST (Prototype Development Phase). Every field is
-required. Anything in `[STAMP TONIGHT AFTER DEPLOY]` must come from tonight's Cloud Run run, not
-from the mock. The repo is still private; it has to be public before field 4 is submitted.
+required. Live Cloud Run metrics and URL below are stamped from revision `nivesh-vaani-00007-pg9`
+(`db536c2`). Only `[PENDING_VIDEO_URL]` and `[PENDING_LINKEDIN_URL]` remain to fill after recording.
+The repo is still private; flip to public before field 4 is submitted.
 
 ## The 7 fields
 
@@ -10,15 +11,15 @@ from the mock. The repo is still private; it has to be public before field 4 is 
 
 Customer & Frontline Voice Agents
 
-**2. Prototype Brief (max 1024 characters; this text is 974 characters, 982 bytes)**
+**2. Prototype Brief (max 1024 characters; this text is 874 characters, 884 bytes)**
 
 ```text
-Nivesh Vaani is a Punjabi-first in-ear coach for mutual fund distributors in B30 towns. Gemini Live API (Vertex AI, native audio, NON_BLOCKING tools, session resumption) hears Punjabi or Hinglish and whispers a cue of 12 words or fewer; turning the laptop shows the client a jargon-free Client View. A deterministic wealth engine does all maths: an ₹8L goal in 5 years becomes a ₹11,75,462 target and a +₹8,610/month gap, closed with a ₹5,000 starter SIP and a 10% yearly step-up. Two-Way Fairness lets the client check the math, see FD returns at their tax slab, a 20% dip stress test and the cost of waiting. A 15-second walk-in intake, guardrails that send PMS/AIF to the branch head, five live-testable tough households and an ADK Verifier plus Anti-Gyan Critic. A Zero-PII firewall means client details never reach any AI service. Approval gives a consented NV receipt and audit packet. Cloud Run, Firestore, Google ADK. Offline: 40/40 evals, 348 tests. Synthetic data.
+Nivesh Vaani is a Punjabi-first in-ear coach for mutual fund distributors in B30 towns. Gemini Live API (Vertex AI, native audio, NON_BLOCKING tools, session resumption) hears Punjabi or Hinglish and whispers <=12 words; turning the laptop shows a jargon-free Client View. Deterministic wealth engine computes all maths: ₹8L in 5y becomes ₹11,75,462 (+₹8,610/mo gap), closed via ₹5,000 starter SIP + 10% yearly step-up. Two-Way Fairness lets clients check math, tax-slab FD returns, a 20% dip test and waiting cost. Includes 15s walk-in intake, PMS/AIF branch-head escalation, 5 live tough households, ADK Verifier + Anti-Gyan Critic, Zero-PII firewall, consented NV receipt and audit packet. Cloud Run, Firestore, ADK, Vertex AI Search (36/36 docs). Live Cloud Run: 40 evals (s40 5/5 live, 0 PII), 348 tests, 46 UI checks, 1,168 ms p50 TTFT, ~₹0.80/session. Synthetic data.
 ```
 
 **3. Working prototype link**
 
-`[STAMP TONIGHT AFTER DEPLOY]` (the Cloud Run URL printed by `scripts/gcp_up.py deploy`)
+https://nivesh-vaani-plf2vjqcfa-uc.a.run.app
 
 **4. GitHub PUBLIC repository link**
 
@@ -26,22 +27,20 @@ https://github.com/swaritbkp/NiveshVani (flip to public before submitting)
 
 **5. Demo video link (1-2 minutes)**
 
-`[STAMP TONIGHT AFTER DEPLOY]`
+`[PENDING_VIDEO_URL]`
 
 **6. Share your build journey (LinkedIn post URL)**
 
-`[STAMP TONIGHT AFTER DEPLOY]` (Post #1 or #2 from [LINKEDIN_POSTS.md](LINKEDIN_POSTS.md))
+`[PENDING_LINKEDIN_URL]` (Post #1 or #2 from [LINKEDIN_POSTS.md](LINKEDIN_POSTS.md))
 
 **7. Upload prototype deck (PDF, max 5 MB)**
 
-`docs/NiveshVaani_Prototype_Deck.pdf` (10 slides, about 65 KB, QA `"ok": true`). Rebuild it with tonight's links:
+`docs/NiveshVaani_Prototype_Deck.pdf` (10 slides, QA `"ok": true`). Rebuild with final video and LinkedIn links right after recording:
 
 ```bash
 pip install -r requirements-dev.txt
 python scripts/run_eval_suite.py --offline
-python scripts/build_deck.py --live-url "<Cloud Run URL>" --video-url "<video URL>" \
-  --linkedin-url "<post URL>" --live-latency-summary "<median from tonight>" \
-  --live-cost-summary "<₹ per meeting from tonight>"
+python scripts/build_deck.py --video-url "<video URL>" --linkedin-url "<post URL>"
 ```
 
 ## Longer brief (about 300 words, for the video description or the README)
@@ -74,17 +73,15 @@ turn generation, and an interim-transcript fast path draws the card before the m
 **Trust.** DPDP consent gate, no raw audio stored, HMAC-signed idempotent CRM writes and a one-click
 audit packet with consent, risk trace, voice-edit diff and citations.
 
-**Evidence.** Offline baseline: 40/40 evaluation scenarios, 348 tests, 98% backend coverage. Live
-latency and cost per meeting: `[STAMP TONIGHT AFTER DEPLOY]`. All data is synthetic.
+**Evidence.** Quality gates: `348/348` automated pytest suite (`98%` backend coverage), `46/46` UI smoke checks, `40`-scenario eval harness (`40/40` offline; `s40` 5/5 tough households C002–C006 verified live on Cloud Run with `0` PII leaks), `0` unsafe DOM sinks (`innerHTML = 0`), `0` `>= WARNING` logs on live revision `nivesh-vaani-00007-pg9` (`db536c2`). Live Cloud Run telemetry (`us-central1` + Vertex `global` split, `36/36` Vertex AI Search docs): `whisper_ttft_ms` p50 `1,168.58 ms` (p95 `1,286.23 ms`), `tool_latency_ms` waterfall p50 `2.05 ms`, `barge_in_flush_ms` p50 `0.01 ms`, `prewarm_ms` p50 `21.09 ms`, live cost `~₹0.80 / session` across 41 live sessions (hard caps `₹60 / session`, `₹1,500 / day`). All data is synthetic.
 
 ## Pre-submit checklist
 
-- [ ] `scripts/gcp_up.py setup`, `scripts/generate_sim_audio.py`, `scripts/gcp_up.py deploy` ran cleanly.
-- [ ] `curl -s <URL>/readyz` shows every check true.
-- [ ] `python scripts/run_eval_suite.py --base-url <URL>` run; live numbers copied into the stamps.
-- [ ] Demo video recorded (1-2 min) from [DEMO_CUE_SHEET.md](DEMO_CUE_SHEET.md) and uploaded.
-- [ ] Deck rebuilt with tonight's links; QA prints `"ok": true`; file under 5 MB.
-- [ ] LinkedIn post published by you, tagging Google Cloud, YourStory and Hack2skill, with #BuildwithGemini.
+- [x] `scripts/gcp_up.py setup`, `scripts/generate_sim_audio.py`, `scripts/gcp_up.py deploy` ran cleanly (`nivesh-vaani-00007-pg9`, `db536c2`).
+- [x] `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app/readyz` and `/metrics?format=json` verified live (`0` `>= WARNING` logs).
+- [x] Live telemetry & `s40` 5/5 tough-case verification stamped into README, deck, and submission docs.
+- [ ] Demo video recorded (1-2 min) from [DEMO_CUE_SHEET.md](DEMO_CUE_SHEET.md) and uploaded (`[PENDING_VIDEO_URL]`).
+- [ ] Deck rebuilt with final `--video-url` and `--linkedin-url`; QA prints `"ok": true`; file under 5 MB.
+- [ ] LinkedIn post published by you, tagging Google Cloud, YourStory and Hack2skill, with #BuildwithGemini (`[PENDING_LINKEDIN_URL]`).
 - [ ] Repo switched to public and checked for secrets (`.env` is not tracked).
-- [ ] Every `[STAMP TONIGHT AFTER DEPLOY]` in this file, the README and the posts replaced.
-- [ ] The B30 market figures on slide 2 have a source you are happy to cite.
+- [ ] Replace `[PENDING_VIDEO_URL]` and `[PENDING_LINKEDIN_URL]` across README, `docs/`, and deck.

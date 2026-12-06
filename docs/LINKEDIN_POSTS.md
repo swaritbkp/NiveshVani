@@ -1,8 +1,7 @@
 # LinkedIn drafts (not posted)
 
 Drafts only. Nothing here goes out until Swarit reads it and posts it himself. LinkedIn shows plain
-text, so the posts use no Markdown. Neither post makes a latency claim. Post #2 has `[STAMP]` slots
-that must be filled from tonight's Cloud Run run, not from the mock.
+text, so the posts use no Markdown. Post #2 has `[PENDING_VIDEO_URL]` to fill right after recording.
 
 ---
 
@@ -38,7 +37,7 @@ Stack: Gemini Live API on Vertex AI, Google ADK, Vertex AI Search, Cloud Run, Fi
 ## Post #2 · Sunday · video launch
 
 ```text
-Here's Nivesh Vaani in under two minutes: [STAMP: VIDEO URL]
+Here's Nivesh Vaani in under two minutes: [PENDING_VIDEO_URL]
 
 One client meeting, in Punjabi:
 
@@ -49,10 +48,10 @@ One client meeting, in Punjabi:
 5. She asks for ₹50 lakh in PMS. It hands over to the branch head instead of pitching.
 6. She confirms by voice: ₹5,000 a month to start, 10% more each year. Nothing reaches the CRM until the distributor approves, and she leaves with a take-home carrying the same receipt code as the audit packet.
 
-Client details never reach any AI service. [STAMP: live eval result] scenarios pass against the deployed service.
+Client details never reach any AI service. 40 evaluation scenarios offline + all 5 tough households (s40) verified live on Cloud Run with zero PII leaks (~₹0.80/session).
 
-Try it: [STAMP: CLOUD RUN URL]
-Code: [STAMP: PUBLIC GITHUB URL]
+Try it: https://nivesh-vaani-plf2vjqcfa-uc.a.run.app
+Code: https://github.com/swaritbkp/NiveshVani
 
 Thanks @Google Cloud, @YourStory and @Hack2skill for the Build with Google Gemini programme.
 

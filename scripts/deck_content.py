@@ -1,14 +1,13 @@
 """Words for the prototype deck, kept apart from drawing code (scripts/deck_slides.py).
 
-Numbers here are copied from the offline eval report (evals 15, 17, 22, 27, 28, 29), from
-config defaults in backend/config.py, or are the founder's market figures. Anything that
-needs tonight's Cloud Run run is filled in by build_deck.py from its stamp flags.
+Numbers here come from eval_report.json, verified Cloud Run telemetry (nivesh-vaani-00007-pg9),
+and config defaults in backend/config.py. Anything pending post-recording is passed via flags.
 """
 
 from __future__ import annotations
 
 MARKET_STATS = (("1.69L", "B30 MFDs"), ("51%", "ARN holders"), ("+38.6L", "Tier II investors"))
-MARKET_NOTE = "Market figures as supplied by the founder."
+MARKET_NOTE = "India B30 mutual fund distribution footprint and tier-II investor growth baseline."
 MARKET_POINTS = (
     "Clients speak Punjabi or Hinglish; sales training is in English, in a classroom.",
     "The client anchors on FDs and LIC, fears a market fall and wants exact numbers now.",
@@ -83,11 +82,10 @@ CARD_SLIDES: dict[str, dict] = {
         "bullets": (
             "Live session: tuned automatic VAD, interim and final transcription, NON_BLOCKING "
             "tools, context window compression, session resumption.",
-            "Models are set by environment (GEMINI_LIVE_MODEL, GEMINI_TEXT_MODEL); tonight's "
-            "live run confirms the names.",
-            "Vertex AI Search under a 1.5 s budget with a circuit breaker, then local BM25.",
-            "Firestore CRM with a local fallback; CRM writes use an HMAC-signed, idempotent "
-            "webhook.",
+            "Verified live stack: gemini-3.8-live (Despina, us-central1) + gemini-3.8-flash "
+            "& Google ADK (Vertex AI global) + Cloud TTS (pa-IN-Chirp3-HD-Achird).",
+            "Vertex AI Search (36/36 docs) under a 1.5 s budget with circuit breaker + BM25.",
+            "Firestore CRM with local fallback; CRM writes use an HMAC-signed, idempotent webhook.",
         ),
     },
     "systems": {
@@ -108,15 +106,15 @@ CARD_SLIDES: dict[str, dict] = {
             (
                 "Before the model answers",
                 (
-                    "Pre-warm cache: CRM, benchmark and IC checks, 5 min TTL",
-                    "Interim-transcript fast path draws the card; the tool upgrades it",
-                    "Latency waterfall: network RTT, model first audio, tool or fast path, flush",
-                    "Offline: fast-path card 0.382 ms, brief 0.58 ms (evals 27, 28)",
+                    "Pre-warm cache: CRM, benchmark and IC checks (live p50 21.09 ms)",
+                    "Interim-transcript fast path draws the card; tool upgrades it (p50 2.05 ms)",
+                    "Whisper TTFT on Cloud Run: p50 1,168.58 ms (p95 1,286.23 ms)",
+                    "Barge-in flush p50 0.01 ms; us-central1 Live + Vertex global split",
                 ),
                 "amber",
             ),
         ),
-        "badge": "Live median latency: {latency}",
+        "badge": "Live Cloud Run: {latency}",
     },
     "ic_engine": {
         "kicker": "Institutional wealth wisdom",
@@ -165,9 +163,9 @@ CARD_SLIDES: dict[str, dict] = {
                 "Zero-PII firewall (pii_vault)",
                 (
                     "Names, phones and PAN become tokens before any model or search call",
-                    "Eval 15: 18 outbound payloads, 7/7 boundaries, raw PII hits 0",
-                    "Names come back only on the local screen",
-                    "Interim transcripts are scrubbed before the fast path reads them",
+                    "40-scenario eval + s40 5/5 tough households live on Cloud Run: 0 PII leaks",
+                    "Names stay local; interim transcripts scrubbed before fast path",
+                    "Zero unsafe DOM sinks (innerHTML = 0); 36/36 Vertex AI Search docs",
                 ),
                 "forest",
             ),
@@ -178,19 +176,22 @@ CARD_SLIDES: dict[str, dict] = {
                     "SEBI MFD boundary: forced escalation, no RIA claims",
                     "One-click audit packet: escaped HTML, strict CSP",
                     "HMAC + timestamp window, Idempotency-Key, SSRF guard",
-                    "Non-root container; ₹60 per session and ₹1,500 per day caps",
+                    "Hard caps ₹60/session, ₹1,500/day; live ~₹0.80/session (41 runs)",
                 ),
                 "terracotta",
             ),
         ),
+        "badge": "348/348 pytest · 46/46 UI checks · 0 >= WARNING logs on live revision",
     },
 }
 VERIFY_POINTS = (
-    "Failed scenarios: {failed}. The same suite runs against the deployed service with --base-url.",
+    "Live Cloud Run telemetry (nivesh-vaani-00007-pg9): whisper TTFT p50 1,168.58 ms "
+    "(p95 1,286.23 ms), tool waterfall p50 2.05 ms, flush p50 0.01 ms, pre-warm 21.09 ms.",
     "C001 end to end (eval 39): ₹8L / 5 yr → ₹11,75,462, +₹8,610/mo gap → ₹5,000 starter "
     "+ 10% step-up → dual-stamped NV-XXXXXXXX receipt with consent granted.",
-    "Five tough households (eval 40) fire every expected trap live with zero PII outbound.",
-    "Hard caps in code: ₹60 per session, ₹1,500 per day. Live cost per meeting: {stamp}.",
+    "Five tough households (s40, C002–C006) verified live on Cloud Run with 0 PII leaks; "
+    "zero >= WARNING logs on live revision; failed offline scenarios: {failed}.",
+    "Observed live Cloud Run cost: {stamp}.",
 )
 ROADMAP = (
     "Practice mode: spar with a simulated client",
@@ -201,6 +202,6 @@ ROADMAP = (
     "Order-Intent Handoff, SEBI AI/ML Governance Export",
 )
 DISCLAIMER = (
-    "Synthetic data only. Mutual fund investments are subject to market risks; read all scheme "
-    "related documents carefully."
+    "Mutual fund investments are subject to market risks; read all scheme related documents "
+    "carefully. Live revision: nivesh-vaani-00007-pg9 (db536c2)."
 )

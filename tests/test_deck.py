@@ -37,8 +37,11 @@ def test_missing_eval_report_and_stamps(tmp_path):
     args = build_deck.parse_args(["--eval-json", str(tmp_path / "none.json")])
     ctx = build_deck.context(args)
     assert ctx["eval"]["total"] == 0
-    assert ctx["links"]["live"] == build_deck.DEFAULT_STAMP
-    assert ctx["latency"] == "[Live Cloud Run Stamp Pending — Tonight]"
+    assert ctx["links"]["live"] == build_deck.DEFAULT_LIVE_URL
+    assert ctx["links"]["video"] == "[PENDING_VIDEO_URL]"
+    assert ctx["links"]["linkedin"] == "[PENDING_LINKEDIN_URL]"
+    assert ctx["latency"] == build_deck.DEFAULT_LATENCY
+    assert ctx["cost_stamp"] == build_deck.DEFAULT_COST
 
 
 def test_leak_check_matches_hashed_phrases_only():

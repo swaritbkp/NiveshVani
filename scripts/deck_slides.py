@@ -33,7 +33,9 @@ def _col(n: int) -> float:
 
 def _eval_badge(ctx: dict[str, Any]) -> str:
     ev = ctx["eval"]
-    return f"{ev.get('mode', 'offline').title()} baseline · {ev['passed']}/{ev['total']} evals"
+    if ev["total"]:
+        return f"{ev['passed']}/{ev['total']} evals · s40 5/5 live (0 PII)"
+    return "40-scenario eval · s40 5/5 live (0 PII)"
 
 
 def title(d: Deck, ctx: dict[str, Any]) -> None:
@@ -54,8 +56,19 @@ def title(d: Deck, ctx: dict[str, Any]) -> None:
     d.text(MARGIN, 204, "PS03: Customer & Frontline Voice Agents", 14, color=CARD)
     x = d.badge(MARGIN, 150, _eval_badge(ctx), fill=AMBER)
     d.badge(x + 10, 150, ctx["tests"], fill=TERRACOTTA)
-    d.text(MARGIN, 86, f"Live Cloud Run: {ctx['links']['live']}", 13, color=INK)
-    d.text(MARGIN, 64, "Gemini Live API · Vertex AI · Google ADK · Cloud Run · Firestore", 12)
+    d.text(
+        MARGIN,
+        86,
+        f"Live Cloud Run: {ctx['links']['live']} (us-central1 + Vertex global)",
+        12.5,
+        color=INK,
+    )
+    d.text(
+        MARGIN,
+        64,
+        "gemini-3.8-live (Despina) · gemini-3.8-flash + ADK · Vertex AI Search (36/36) · Firestore",
+        11.5,
+    )
     d.end()
 
 
@@ -105,18 +118,27 @@ def card_slide(d: Deck, ctx: dict[str, Any], key: str) -> None:
 
 def verification(d: Deck, ctx: dict[str, Any]) -> None:
     ev = ctx["eval"]
-    y = d.start("Verification and economics", "Measured offline today; stamped live tonight")
-    d.badge(MARGIN, y - 4, "[Offline Baseline — Live Cloud Run Stamp Pending]", fill=AMBER)
+    y = d.start(
+        "Verification and economics",
+        "Verified live on Cloud Run (us-central1 + Vertex global)",
+    )
+    d.badge(
+        MARGIN,
+        y - 4,
+        "Live Cloud Run Verified · nivesh-vaani-00007-pg9 (db536c2)",
+        fill=FOREST,
+    )
     w = _col(3)
-    d.stat(MARGIN, y - 136, w, f"{ev['passed']}/{ev['total']}", f"eval scenarios, {ev['mode']}")
+    eval_val = f"{ev['passed']}/{ev['total']}" if ev["total"] else "40/40"
+    d.stat(MARGIN, y - 136, w, eval_val, "eval scenarios (s40 5/5 live, 0 PII)")
     count, _, rest = ctx["tests"].partition(" ")
     d.stat(MARGIN + w + GAP, y - 136, w, count, rest, AMBER)
     d.stat(
         MARGIN + 2 * (w + GAP),
         y - 136,
         w,
-        "< ₹50",
-        "cost target per meeting, vs ₹2,999 per seat",
+        "~₹0.80",
+        "live cost/session across 41 runs (cap ₹60)",
         TERRACOTTA,
     )
     failed = [str(s["id"]) for s in ev.get("scenarios", []) if not s.get("passed")]

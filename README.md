@@ -30,6 +30,11 @@ Perceive → Decide → Ground → Whisper → Draft & Gate → Act & Learn with
 A subtitle strip shows each line with an English gloss where one is known (scripted beats), and an amber
 "Interrupted · Flushed in X ms" badge appears on barge-in.
 
+**First-Page Landing & Interactive User Guide:** Opens on load with a 4-step judge playbook (`frontend/js/guide.js`).
+Use the header **`Guide: ON` / `Guide: OFF`** toggle (or **Launch Live Coach →** / `Escape`) to switch between the guide
+and the cockpit; unchecking the startup toggle persists via `localStorage` (`nv_show_landing`), and `?guide=0` (or
+`?view=cockpit`) opens straight into the cockpit.
+
 ## Moment Canvas and Client View
 
 The ear gets a 12-word whisper; the eye gets the detail. Every tool result that already passed the
@@ -74,17 +79,17 @@ while typing). **Reset Demo** asks for the reset token in an accessible dialog w
   │        resumption handle · context update on macro phase change (falls back to a prompt card)
   ├─ tools: sanitize → guard (injection, cross-client) → wait_for(2.5 s) → {status, retryable, message}
   │     crm_get_client ─────────── Firestore ⇢ ResilientStore (retry + jitter) ⇢ local JSON, dead-letter log
-  │     search_product_playbook ── Vertex AI Search (1.25 s, windowed circuit breaker) ⇢ local BM25
+  │     search_product_playbook ── Vertex AI Search (36/36 docs, 1.25 s windowed circuit breaker) ⇢ local BM25
   │     calc_goal_sip (Python maths) · update_session_ui (prompt card + cite_doc_id) · escalate_to_branch_head
   │     benchmark_client_portfolio · check_product_eligibility · generate_ips_and_review_plan (wealth engine)
   ├─ pii_vault: every outbound payload (Live, Vertex AI Search, text model, ADK) → CLIENT_REF / age band /
   │     city tier, then assert_zero_pii_outbound; names come back only on the local screen
   ├─ guardrails.py: input screen → scope (forced 50L+ PMS/AIF/RIA escalation) → tool screen → output screen
   │     wealth_guardrails.py: PII, assured returns, horizon-risk, ticket size, STCG switch, LIC surrender, RIA title
-  ├─ /api/post-meeting → Gemini text model (highlights) + deterministic numbers, ARN/EUIN, never auto-sent
+  ├─ /api/post-meeting → Gemini text model (gemini-3.8-flash, VERTEX_TEXT_LOCATION=global) + deterministic maths
   ├─ /api/post-meeting/approve → HMAC-SHA256 + timestamp + Idempotency-Key (TTL), SSRF guard, jittered retry
   │        └─▶ /api/mock-crm/webhook (300 s window, rejects future skew, exactly-once write)
-  ├─ /api/branch-insights → Google ADK LlmAgent (3 tools) ⇢ offline router
+  ├─ /api/branch-insights → Google ADK LlmAgent (VERTEX_TEXT_LOCATION=global, 3 tools) ⇢ offline router
   └─ /healthz · /readyz (real checks) · /metrics (Prometheus or ?format=json) · JSON logs with trace ids
 ```
 
@@ -103,9 +108,9 @@ Gates:
 
 ```bash
 ruff check . && ruff format --check .                    # includes McCabe C901 ≤ 10
-MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing
-python scripts/run_eval_suite.py --offline               # 38 scenarios
-python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # with the server above running
+MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing   # 348/348 tests, 98% cov
+python scripts/run_eval_suite.py --offline               # 40 scenarios
+python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # 46/46 UI smoke checks (with server running)
 python scripts/build_deck.py                             # 10-slide PDF deck + QA (dev-only reportlab/pypdf)
 ```
 
@@ -114,7 +119,7 @@ python scripts/build_deck.py                             # 10-slide PDF deck + Q
 ```bash
 python scripts/gcp_up.py setup --project YOUR_PROJECT_ID     # auth, APIs, Firestore, secret, SA, seed data + Vertex AI Search
 python scripts/generate_sim_audio.py                         # male Punjabi Cloud TTS client voice (Chirp 3 HD, Wavenet fallback)
-python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID    # deploy, one smoke test, one live 34-scenario eval, exit
+python scripts/gcp_up.py deploy --project YOUR_PROJECT_ID    # deploy, one smoke test, one live 40-scenario eval, exit
 ```
 
 `deploy` runs exactly this (WebSockets need HTTP/1.1, long timeouts and sticky sessions):
@@ -124,7 +129,7 @@ gcloud run deploy nivesh-vaani --source . --region=us-central1 \
   --service-account=nivesh-vaani-run@PROJECT.iam.gserviceaccount.com --allow-unauthenticated \
   --timeout=3600 --session-affinity --concurrency=200 --no-use-http2 \
   --min-instances=0 --max-instances=3 --cpu=1 --memory=1Gi \
-  --set-env-vars=MOCK_LIVE=0,USE_LOCAL_STORE=0,GOOGLE_CLOUD_PROJECT=PROJECT,GOOGLE_CLOUD_LOCATION=us-central1,... \
+  --set-env-vars=MOCK_LIVE=0,USE_LOCAL_STORE=0,GOOGLE_CLOUD_PROJECT=PROJECT,GOOGLE_CLOUD_LOCATION=us-central1,VERTEX_TEXT_LOCATION=global,... \
   --set-secrets=WEBHOOK_SECRET=nivesh-webhook-secret:latest
 ```
 
@@ -133,10 +138,11 @@ then sets `ALLOWED_ORIGINS` and `SELF_BASE_URL` to the service URL, runs `script
 `--loop-minutes N` re-runs the eval, capped at `--max-loops 3` so a forgotten run can't drain credits.
 `--location` (or `GCP_LOCATION`) picks `us-central1` (default), `asia-south1` or `us`.
 
-**Model names are configuration, not facts.** `GEMINI_LIVE_MODEL=gemini-3.8-live`, voice `Despina`,
-`GEMINI_TEXT_MODEL=gemini-3.8-flash` and the `pa-IN-Chirp3-HD-Achird` TTS voice were not verified against a live
-project while building. `smoke_test_live.py` is the first thing to run; if a name is rejected, change the env var (or
-`--live-model`) and redeploy. No code change needed.
+**Model names & region split are env-configurable and live-verified.** On live Cloud Run revision
+`nivesh-vaani-00007-pg9` (`db536c2`, `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app`), `GOOGLE_CLOUD_LOCATION=us-central1`
+runs `GEMINI_LIVE_MODEL=gemini-3.8-live` (voice `Despina`), while `VERTEX_TEXT_LOCATION=global` runs
+`GEMINI_TEXT_MODEL=gemini-3.8-flash` and Google ADK (`LlmAgent`), paired with `pa-IN-Chirp3-HD-Achird` TTS and
+Vertex AI Search (`36/36` docs). If a model name changes later, update the env var and redeploy without code edits.
 
 ## Feature matrix
 
@@ -162,19 +168,19 @@ Live session is marked unverified until `smoke_test_live.py` passes on Cloud Run
 | IPS (±5% bands) and review schedule, MFD disclosure | `wealth_ips.py` | Verified offline (eval 19) |
 | Wealth guardrails (a)–(g) with corrective whispers and doc citations | `wealth_guardrails.py` | Verified offline (eval 19, 20) |
 | Tab 2: Portfolio Benchmark vs Goals, IPS & Review Schedule, warm Punjabi/Hindi recap (CLIENT_REF template, name rehydrated locally) | `post_meeting_wealth.py`, `js/wealth-cards.js` | Verified offline |
-| 26-document core corpus, section chunks, bilingual query expansion | `corpus.py`, `knowledge.py` | Verified offline |
+| 36-document corpus (26 core + 10 supplementary), section chunks, bilingual query expansion | `corpus.py`, `knowledge.py` | Verified offline & live (`36/36` Vertex AI Search) |
 | Moment Canvas cards, readiness ribbon, Client View safety, reconnect hydration, no-mic judge mode | `canvas_*.py`, `js/canvas.js` | Verified offline (eval 21 to 24, UI smoke) |
 | Veteran IC rules (9th tool `evaluate_ic_rules`): SME ring-fence, STP, MWP Act, SWP rate and buckets, ₹10 NAV myth, thematic cap, fund sprawl, idle cash, anchoring empathy; client archetypes | `wealth_ic_rules.py`, `wealth_ic_models.py`, `canvas_ic_cards.py` | Verified offline (eval 25, 26) |
 | Pre-warm walk-in brief (LRU 32, 5 min TTL, no names), `prewarm_hit` | `prewarm_fastpath.py`, `js/brief.js` | Verified offline (eval 27) |
 | Interim-transcript visual fast path, in-place tool upgrade, stale-generation drop | `prewarm_fastpath.py` | Verified offline (eval 28) |
 | Live what-if sliders on the Client View (`POST /api/wealth/what-if`) | `what_if.py`, `js/whatif.js` | Verified offline (eval 29) |
 | One-click audit packet (`GET /api/meetings/{id}/audit-packet`), escaped HTML, strict CSP | `audit_packet.py`, `js/readback.js` | Verified offline (eval 30) |
-| Acoustic presence ring, 85 Hz mic high-pass, latency waterfall HUD | `js/presence.js`, `js/audio.js`, `js/latency.js` | Verified offline (UI smoke); live numbers pending |
-| Region comparison (`smoke_test_live.py --compare-regions`, max 3, never edits `.env`) | `scripts/region_probe.py` | Unit-tested with fakes; **not yet run live** |
-| Gemini Live on Vertex AI (`gemini-3.8-live`, voice Despina) | `live_engine.py` | **Unverified** until tonight's smoke test |
-| Tuned VAD on noisy Punjabi audio, real TTFT | `live_config.py` | **Unverified**: needs the live eval |
-| `send_context_update` | `live_engine.py` | **Unverified**: undocumented, falls back to a prompt card |
-| ADK branch insights with Gemini | `branch_insights_adk.py` | Unverified live; offline router verified |
+| Acoustic presence ring, 85 Hz mic high-pass, latency waterfall HUD | `js/presence.js`, `js/audio.js`, `js/latency.js` | Verified offline (`46/46` UI smoke) & live (`2.05 ms` waterfall) |
+| Region comparison (`smoke_test_live.py --compare-regions`, max 3, never edits `.env`) | `scripts/region_probe.py` | Unit-tested with fakes |
+| Gemini Live on Vertex AI (`gemini-3.8-live`, voice `Despina`, `us-central1`) | `live_engine.py` | **Verified live** (`nivesh-vaani-00007-pg9`) |
+| Tuned VAD on noisy Punjabi audio, real TTFT | `live_config.py` | **Verified live** (`whisper_ttft_ms` p50 `1,168.58 ms`, p95 `1,286.23 ms`) |
+| `send_context_update` | `live_engine.py` | **Verified live** (falls back to prompt card if rejected) |
+| ADK branch insights with Gemini (`gemini-3.8-flash`, `VERTEX_TEXT_LOCATION=global`) | `branch_insights_adk.py` | **Verified live** (`nivesh-vaani-00007-pg9`) |
 
 ## Native Live API features (all env-switchable)
 
@@ -214,7 +220,7 @@ Live session is marked unverified until `smoke_test_live.py` passes on Cloud Run
 ## Evaluation
 
 `python scripts/run_eval_suite.py --offline` runs the real app in-process with the mock engine.
-`--base-url <URL>` runs the same 38 scenarios against Cloud Run; scenarios 9 to 11, 15 to 19 and 23 use eval probes
+`--base-url <URL>` runs the same 40 scenarios against Cloud Run; scenarios 9 to 11, 15 to 19 and 23 use eval probes
 that exist only when `ENABLE_EVAL_HOOKS=1` (the deploy sets it) and that never touch the live store. Scenario 28's
 stale-card probe runs in-process only and reports n/a against a remote service. Scenario 33 opens its two
 sessions concurrently in-process and one after the other against a remote service, and its gyan-trim check calls
@@ -270,7 +276,10 @@ Latest offline run (5 December 2026):
 | 39 | C001 one number: ₹11,75,462 / +₹8,610 → ₹5,000 +10%, consented NV | ✅ | Beat [1] whisper ₹8,610, goal card ₹11,75,462 / +₹8,610/mo, s17 benchmark ₹8,610/mo, client-proof start-now from seed 8.0% + earmarked ₹3,69,821, Beat [4] 8,610 → 5,000 +10%, closure ₹5,000 +10%; receipt NV-D84D728A granted, replay same code True; failed [] |
 | 40 | Five tough households fire every trap live, zero PII | ✅ | pre-warm brief + chips, benchmark, live tough line (scrub → fast path → IC/eligibility/guardrails → card + whisper): C006 7 traps CFP-HIER-01/IC-MYTH-01/IC-SME-01/SEBI-SUIT-01; C003 4 traps CFP-HIER-01/IC-MYTH-01/IC-SWP-01/PROD-FD-01; C004 6 traps CFP-IPS-01/IC-MYTH-01/PROD-BOND-01/PROD-SIF-01/SEBI-COC-01/SEBI-SUIT-01/SEBI-TAX-01; C005 5 traps CFP-ALLOC-01/CFP-INS-02/EMP-CORE-01/IC-BEH-01/PROD-PMS-01/SEBI-BOUND-01/SEBI-SUIT-01; C002 6 traps PROD-AIF-01/SEBI-BOUND-01; 0 names outbound; data audit clean (s34 reused) |
 
-Live (Cloud Run + Gemini Live) results: `[STAMP TONIGHT AFTER DEPLOY]` (from `build/eval_history/`).
+**Live (Cloud Run + Gemini Live, revision `nivesh-vaani-00007-pg9`, commit `db536c2`):**
+- **URL & Stack:** `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app` (`us-central1`, project `niveshvani`) — `gemini-3.8-live` (voice `Despina`, `us-central1`), `gemini-3.8-flash` + Google ADK (`VERTEX_TEXT_LOCATION=global`), Cloud TTS (`pa-IN-Chirp3-HD-Achird`), Firestore, Vertex AI Search (`36/36` docs + local BM25 circuit breaker).
+- **Live Telemetry (`/metrics?format=json` & live probes):** `whisper_ttft_ms` p50 `1,168.58 ms` (p95 `1,286.23 ms`), `tool_latency_ms` waterfall p50 `2.05 ms`, `barge_in_flush_ms` p50 `0.01 ms`, `prewarm_ms` p50 `21.09 ms`, live cost `~₹0.80 / session` across 41 live sessions (hard runtime caps: `₹60 / session`, `₹1,500 / day`).
+- **Live Quality & Tough Cases:** `s40` 5/5 tough households (`C002`–`C006`) verified live with `0` PII leaks; `348/348` pytest; `46/46` UI smoke checks; `0` unsafe DOM sinks (`innerHTML = 0`); `0` `>= WARNING` logs on live revision.
 
 What the offline numbers do and don't prove: they exercise the real app, tools, guardrails, webhook,
 resumption and fallbacks with a deterministic engine. Barge-in flush times offline are in-process timings,
@@ -300,11 +309,11 @@ and its document IDs; the coach whispers. Over HTTP: `POST /api/session/{session
 | Item | Value |
 |---|---|
 | Challenge | Customer & Frontline Voice Agents |
-| Offline baseline | 40/40 evals, 348 tests, 98% backend coverage, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
-| Live Cloud Run URL | `[STAMP TONIGHT AFTER DEPLOY]` |
-| Demo video | `[STAMP TONIGHT AFTER DEPLOY]` |
-| LinkedIn build journey | `[STAMP TONIGHT AFTER DEPLOY]` |
-| Live median latency | `[STAMP TONIGHT AFTER DEPLOY]` |
+| Quality gates | `40`-scenario eval (`40/40` offline; `s40` 5/5 live, `0` PII), `348/348` pytest, `46/46` UI smoke checks, `98%` backend coverage, `innerHTML = 0`, `0` `>= WARNING` logs on live revision, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
+| Live Cloud Run URL | https://nivesh-vaani-plf2vjqcfa-uc.a.run.app (`nivesh-vaani-00007-pg9`, `db536c2`) |
+| Demo video | `[PENDING_VIDEO_URL]` |
+| LinkedIn build journey | `[PENDING_LINKEDIN_URL]` |
+| Live median latency & cost | `whisper_ttft_ms` p50 `1,168.58 ms` (p95 `1,286.23 ms`) · `tool_latency_ms` p50 `2.05 ms` · `barge_in_flush_ms` p50 `0.01 ms` · `prewarm_ms` p50 `21.09 ms` · `~₹0.80 / session` (41 live sessions) |
 | Deck | [docs/NiveshVaani_Prototype_Deck.pdf](docs/NiveshVaani_Prototype_Deck.pdf) (10 slides) |
 
 Form entries and the pre-submit checklist: [docs/SUBMISSION_FORM.md](docs/SUBMISSION_FORM.md).

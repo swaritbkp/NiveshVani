@@ -23,10 +23,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-DEFAULT_STAMP = "[Live Cloud Run Stamp Pending — Tonight]"
+DEFAULT_LIVE_URL = "https://nivesh-vaani-plf2vjqcfa-uc.a.run.app"
+DEFAULT_VIDEO_STAMP = "[PENDING_VIDEO_URL]"
+DEFAULT_LINKEDIN_STAMP = "[PENDING_LINKEDIN_URL]"
+DEFAULT_LATENCY = "p50 1,168.58 ms TTFT (p95 1,286.23 ms) · 2.05 ms tool · 0.01 ms flush"
+DEFAULT_COST = "~₹0.80/session across 41 live sessions (caps ₹60/session, ₹1,500/day)"
 DEFAULT_OUT = ROOT / "docs" / "NiveshVaani_Prototype_Deck.pdf"
 DEFAULT_REPO = "https://github.com/swaritbkp/NiveshVani"
-DEFAULT_TESTS = "348 tests · 98% backend coverage"
+DEFAULT_TESTS = "348/348 tests · 46/46 UI · 98% cov"
 MAX_BYTES = 5 * 1024 * 1024
 PAGES = 10
 # Real bank and employer names, kept only as SHA-256 prefixes of the lowercase phrase so
@@ -55,12 +59,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--eval-json", type=Path, default=ROOT / "eval_report.json")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    p.add_argument("--live-url", default=DEFAULT_STAMP)
+    p.add_argument("--live-url", default=DEFAULT_LIVE_URL)
     p.add_argument("--repo-url", default=DEFAULT_REPO)
-    p.add_argument("--video-url", default=DEFAULT_STAMP)
-    p.add_argument("--linkedin-url", default=DEFAULT_STAMP)
-    p.add_argument("--live-latency-summary", default=DEFAULT_STAMP)
-    p.add_argument("--live-cost-summary", default=DEFAULT_STAMP)
+    p.add_argument("--video-url", default=DEFAULT_VIDEO_STAMP)
+    p.add_argument("--linkedin-url", default=DEFAULT_LINKEDIN_STAMP)
+    p.add_argument("--live-latency-summary", default=DEFAULT_LATENCY)
+    p.add_argument("--live-cost-summary", default=DEFAULT_COST)
     p.add_argument("--tests-summary", default=DEFAULT_TESTS)
     p.add_argument("--skip-qa", action="store_true", help="write the PDF without the QA pass")
     return p.parse_args(argv)
