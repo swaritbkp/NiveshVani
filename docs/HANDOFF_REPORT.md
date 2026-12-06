@@ -1,3 +1,30 @@
+# Handoff report · Final demo video + End-User Guide (Dec 6, 2026)
+
+- **Team / Solo Builder:** `BilotaAI` · `Swarit Sharma` · LinkedIn https://lnkd.in/p/g6sSNu2k · sole placeholder `[PENDING_VIDEO_URL]`
+- **Live revision (unchanged, no redeploy):** `nivesh-vaani-00009-7g2` (`7530814`), `0` `>= WARNING` logs, repo stays **private**
+- **Gates (unchanged):** `373/373` pytest (`98%` cov), `47/47` UI smoke, `40/40` evals (`0` PII leaks), Tab 2 draft `2.32 s` warm / `4.68 s` cold
+- **Zero runtime changes:** no edits to `backend/`, `frontend/`, `scripts/`, `data/`, `.env`.
+
+## A. Demo video (local, gitignored: `build/final_demo/niveshvani_final_demo.mp4`)
+
+- `1280x720` h264 `yuv420p` 30 fps + AAC 48 kHz, `157.2 s` (2:37) video and audio durations equal.
+- Recorded in Edge over native Playwright CDP (`page.on("websocket")`, no WebSocket patching, no `wait_for_function`).
+- Every Beat 1 to 4 whisper is live `gemini-3.8-live` (`Despina`) audio captured from the live revision; live Despina seconds: Beat 1 `4.20`, Beat 2 `1.25` (intentional barge-in cut), Beat 3 `3.78`, Beat 4 `5.30`.
+- Overlap audit across narrator, advisor, client and Despina intervals: `0` overlaps.
+- Narrator `en-IN-Chirp3-HD-Orus`, Advisor `hi-IN-Chirp3-HD-Fenrir`, Client 2 (`C006`) `pa-IN-Chirp3-HD-Achird`, plus a soft 2-tone in-ear chime before each whisper.
+- Tab 2 receipt `NV-88113C69` captured on screen (recording-run draft took `6.63 s` on a loaded local machine; the warm benchmark stays `2.32 s`): matching receipt in Client Take-Home and SEBI Audit Packet (both HTTP `200`, consent granted).
+- `C006`: 7 humanized pills verified in the DOM; `+ New Walk-In` flash verified in the final frames.
+- Reproduce: `generate_voices.py`, `record_final_demo.py`, `render_final.py` in `build/final_demo/`.
+
+## B. Documentation
+
+- Added [USER_GUIDE.md](USER_GUIDE.md) (quick start, three workspaces, tough-case table, privacy, FAQ).
+- README links the guide (intro, quick start, submission, repo map); SUBMISSION_FORM checklist points to it.
+- BigQuery intentionally dropped for DPDP data minimization; Memory Bank and Model Armor remain *Pilot Roadmap*.
+- Form text lengths: Prototype Brief `942`, build journey `956` characters (limit `980`); no bank or employer names.
+
+---
+
 # Handoff report · Final polish: Tab 2 draft latency, Obsidian rail, C006 tags, FD tax slab (Dec 6, 2026)
 
 - **Team / Solo Builder:** `BilotaAI` · `Swarit Sharma`

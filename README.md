@@ -9,6 +9,8 @@ only when it matters: a stalled stage, an objection, a suitability mismatch. Aft
 English suitability summary and a Punjabi/Hindi WhatsApp recap, takes spoken corrections ("8,610 nahi 5,000
 karo"), and on approval syncs the CRM over a signed webhook. A branch head asks an ADK agent about the week.
 
+**New here? Read the [End-User Guide](docs/USER_GUIDE.md)** (60-second quick start, all three workspaces, tough-case battery, privacy and FAQ).
+
 > All clients, meetings, schemes and the fund house "Panj Darya" are **synthetic**. Nothing here refers to a
 > real company, employer or person. Not investment advice.
 
@@ -103,6 +105,8 @@ pip install -r requirements-dev.txt
 MOCK_LIVE=1 USE_LOCAL_STORE=1 uvicorn backend.main:app --port 8080
 # open http://localhost:8080 , pick "Client agrees", press 1-4 and T
 ```
+
+Step-by-step usage of every screen: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 Gates:
 
@@ -317,7 +321,7 @@ and its document IDs; the coach whispers. Over HTTP: `POST /api/session/{session
 | Live latency & cost | Tab 2 parallel draft `2.87–6.61 s` (`2.32 s` warm) · `whisper_ttft_ms` p50 `1,168.58 ms` (p95 `1,286.23 ms`) · `tool_latency_ms` p50 `2.05 ms` · `barge_in_flush_ms` p50 `0.01 ms` · `~₹0.80 / session` |
 | Deck | [docs/NiveshVaani_Prototype_Deck.pdf](docs/NiveshVaani_Prototype_Deck.pdf) (10 slides) |
 
-Form entries and the pre-submit checklist: [docs/SUBMISSION_FORM.md](docs/SUBMISSION_FORM.md).
+Form entries and the pre-submit checklist: [docs/SUBMISSION_FORM.md](docs/SUBMISSION_FORM.md). User manual: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 ## Repository map
 
@@ -328,7 +332,7 @@ data/           synthetic clients.json, meetings.json, knowledge_docs/*.md (26 c
 scripts/        gcp_up.py, smoke_test_live.py, generate_sim_audio.py, seed_gcp.py, run_eval_suite.py, ui_smoke.py,
                 region_probe.py, build_deck.py + deck_layout.py, deck_slides.py, deck_content.py (deck)
 tests/          unit, API, WebSocket, security, webhook, ADK, fallback, live-engine fakes, hardening
-docs/           ARCHITECTURE_AUDIT.md, DEMO_CUE_SHEET.md, LINKEDIN_POSTS.md (drafts), SUBMISSION_FORM.md,
+docs/           USER_GUIDE.md, ARCHITECTURE_AUDIT.md, DEMO_CUE_SHEET.md, LINKEDIN_POSTS.md (drafts), SUBMISSION_FORM.md,
                 NiveshVaani_Prototype_Deck.pdf, HANDOFF_REPORT.md
 ```
 

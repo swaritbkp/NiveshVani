@@ -112,7 +112,7 @@ on live revision `nivesh-vaani-00009-7g2` (`7530814`). Live Tab 2 parallel draft
 - [x] `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app/readyz` and live Tab 2 / Tab 3 / Edge checks verified (`0` `>= WARNING` logs).
 - [x] Live telemetry & `s40` 5/5 tough-case verification stamped into README, deck, and submission docs.
 - [x] LinkedIn build-in-public post published at `https://lnkd.in/p/g6sSNu2k`.
-- [ ] Demo video recorded (1-2 min) from [DEMO_CUE_SHEET.md](DEMO_CUE_SHEET.md) and uploaded (`[PENDING_VIDEO_URL]`).
+- [x] Demo video rendered locally (`build/final_demo/niveshvani_final_demo.mp4`, gitignored); [ ] uploaded (`[PENDING_VIDEO_URL]`). Reviewer manual: [USER_GUIDE.md](USER_GUIDE.md).
 - [ ] Deck rebuilt with final `--video-url` and `--linkedin-url https://lnkd.in/p/g6sSNu2k`; QA prints `"ok": true`; file under 5 MB.
 - [ ] Repo switched to public right before final portal submit and checked for secrets (`.env` is not tracked).
 - [ ] Replace `[PENDING_VIDEO_URL]` across README, `docs/`, and deck once video is uploaded.
