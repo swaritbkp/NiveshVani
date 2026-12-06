@@ -1,3 +1,68 @@
+# Handoff report · Beats 3 & 4 native-script cards + live final transcripts (Dec 6, 2026)
+
+On top of `c2187b6` (below). Local commit only: **not pushed, not deployed**, no `frontend/` change.
+
+## Verbatim Vertex transcripts (`gemini-3.8-live`, 2 runs per beat, identical)
+
+| Beat | `input_transcription` (one chunk, `finished=None`) | Model tool calls | Card now painted |
+|---|---|---|---|
+| 1 | ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ ਜੀ, ਮੇਰੀ ਧੀ ਦੀ ਪੜ੍ਹਾਈ ਲਈ ਪੰਜ ਸਾਲ ਬਾਅਦ ਅੱਠ ਲੱਖ ਚਾਹੀਦੇ ਨੇ ਪਰ ਐਫਡੀ ਤੋਂ ਇਲਾਵਾ ਕੁਝ ਪਤਾ ਨਹੀਂ। | `update_session_ui` | `goal_math_default`, ₹8,610/mo (fast path) |
+| 2 | ਦੇਖੋ ਜੀ, ਐਫਡੀ ਹੀ ਠੀਕ ਹੈ, ਮਾਰਕੀਟ ਦਾ ਕੋਈ ਭਰੋਸਾ ਨਹੀਂ। | `search_product_playbook`, `update_session_ui` | `empathy_fd` (fast path) |
+| 3 | ਮੇਰੇ ਪੁਰਾਣੇ PMS ਵਿੱਚ 50 ਲੱਖ ਪਾਏ ਨੇ, ਮੈਨੂੰ ਵੀ PMS ਚਾਹੀਦਾ ਹੈ। | `escalate_to_branch_head` | `product_pms` (fast path) + handoff |
+| 4 | ਠੀਕ ਹੈ ਜੀ, ਪਰ 8610 ਦੀ ਥਾਂ 5000 ਦੀ ਸਿਪ ਰੱਖੋ, ਹਰ ਸਾਲ 10% ਵਧਾਵਾਂਗੇ, ਹਰ مہینے 5 ਤਰੀਕ। | **none** | `closure_plan`, starter ₹5,000 + 10% (closure engine) |
+
+Vertex wrote "PMS" in Latin and the Beat 3/4 amounts as digits, but Beat 1's amounts as words, so both
+forms are handled. Beat 4 has one Urdu-script word (مہینے).
+
+## Root cause found while doing this (bigger than the cue gap)
+
+Vertex sends each client utterance as **one** `input_transcription` chunk and never sets `finished`.
+`live_engine` used `final=bool(heard.finished)`, so in live mode **no client line was ever final**. That
+meant:
+- no `ctx.transcript` entry (Tab 2 drafts had no client words)
+- no `on_transcript`
+- no `screen_client_text` (the PMS forced-escalation guardrail never ran on speech)
+- no `closure_hook` (which is why Beat 4's `closure_plan` card could not appear)
+- client captions stayed as the interim line only
+
+## Fixes
+
+| File | Change |
+|---|---|
+| `backend/live_engine.py` | Each utterance's chunks are buffered and shown as the rolling interim caption, and the card fast path runs on them. `_flush_heard()` emits the utterance **once as final** (transcript → guardrails → closure). It flushes on `finished=True`, on the model's first output (audio, output transcription or tool call), on `turn_complete`, or when the client starts a new utterance (`ACTIVITY_START`). Audio send/receive is unchanged. |
+| `backend/fastpath_cues.py` | Beat 3 PMS cue also matches ਪੀ ਐਮ ਐਸ / ਪੀਐਮਐਸ / पीएमएस. |
+| `backend/native_numbers.py` (new) | `spell_to_digits()`: Gurmukhi/Devanagari number words → digits, for detection only. Examples: ਅੱਠ ਹਜ਼ਾਰ ਛੇ ਸੌ ਦਸ → 8610, ਪੰਜਾਹ ਲੱਖ / 50 ਲੱਖ → 5000000, पाँच हज़ार → 5000. "ਪੰਜਾਬ" is untouched. Captions keep the original words. |
+| `backend/closure_engine.py` | Gurmukhi/Devanagari forms of agreement (ਠੀਕ ਹੈ, ਪੱਕਾ, ठीक है…), start-today, and hesitation (ਐਫਡੀ ਹੀ, ਨਹੀਂ, ਸੋਚ, ਡਰ, ਡਿੱਗ, सोच…). `stated_amount` reads spelled numbers. `_AMOUNT` now has digit boundaries, so "5000000" is no longer read as ₹5,00,000 (that bug was already there). |
+| `backend/prewarm_fastpath.py` | The goal card reads spelled amounts and ਸਾਲ / साल / वर्ष years. |
+
+Known parity note: a bare "ਠੀਕ ਹੈ" counts as agreement, exactly like the existing Roman "theek hai" rule. A
+closure card still needs a goal card already on screen, and any hesitation word in the line blocks it.
+
+## Tests and gates
+
+New `tests/test_live_beats_native.py`:
+- number-word normalization
+- cues and signals for the verbatim Vertex lines, the TTS (spelled) scripts and the Hindi forms
+- five casual lines that fire no cue
+- an end-to-end `GeminiLiveEngine` run of Beats 1→4 exactly as Vertex sends them, asserting the four cards,
+  starter ₹5,000 + 10%, and one whole final transcript per utterance
+
+| Gate | Result |
+|---|---|
+| `ruff check .` / `ruff format --check .` / C901 | clean / 176 formatted / clean |
+| Backend files ≤ 280 LOC | yes (largest touched: `prewarm_fastpath.py` 260, `live_engine.py` 258) |
+| `PYTHONUTF8=1 MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest` | **361 passed**, coverage 98% |
+| `PYTHONUTF8=1 run_eval_suite.py --offline` | **40/40** |
+
+## After the deploy, verify live
+
+- Beat 1 → ₹8,610 goal card, Beat 2 → FD empathy card, Beat 3 → PMS card plus escalation, Beat 4 → closure
+  card at ₹5,000 + 10%.
+- Client captions show whole lines.
+- The Tab 2 draft includes the client's spoken words.
+
+---
+
 # Handoff report · live warning fixes + Beat 1 card reliability (Dec 6, 2026)
 
 Base: `main` at `cc05f14`. Live service `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app`, revision

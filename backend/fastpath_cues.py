@@ -18,6 +18,8 @@ _FD = (
     r"(?:\bfd\b|ਐੱ?ਫ\.?\s?ਡੀ\.?|एफ\.?\s?डी\.?)[^.?!।]{0,15}"
     r"(?:\b(?:theek|thik|sahi|safe)\b|ਠੀਕ|ਸੁਰੱਖਿਅਤ|ठीक|सुरक्षित)"
 )
+# Beat 3 keeps "PMS" in Latin on Vertex ("ਮੇਰੇ ਪੁਰਾਣੇ PMS ਵਿੱਚ 50 ਲੱਖ"); letter-by-letter forms too.
+_PMS = r"\bpms\b|ਪੀ\.?\s?ਐੱ?ਮ\.?\s?ਐੱ?ਸ|पी\.?\s?एम\.?\s?एस"
 
 FAST_CUES: tuple[tuple[str, str, re.Pattern[str]], ...] = tuple(
     (key, card_id, re.compile(pattern, re.I))
@@ -26,7 +28,7 @@ FAST_CUES: tuple[tuple[str, str, re.Pattern[str]], ...] = tuple(
         ("swp", "ic_swp_bucket", r"monthly income|\bswp\b"),
         ("disposition", "empathy_disposition", r"loss\s+(?:mein|vich|ch)\b.{0,30}barabar"),
         ("sif", "product_sif", r"\bsif\b"),
-        ("pms", "product_pms", r"\bpms\b"),
+        ("pms", "product_pms", _PMS),
         ("aif", "product_aif", r"\baif\b"),
         ("switch", "product_switch", r"fund\s+switch|switch\s+kar"),
         ("lic", "empathy_lic", r"\blic\b.{0,15}(?:band|surrender)|\bsurrender\b"),

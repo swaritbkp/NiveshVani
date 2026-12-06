@@ -164,12 +164,15 @@ class GeminiLiveEngine:
         activity = getattr(message, "voice_activity", None)
         state = _SPEECH.get(_enum_name(getattr(activity, "voice_activity_type", None)))
         if state:
+            if state == "SPEECH":
+                await self._flush_heard()  # a new client utterance closes the previous one
             await self.rt.emit({"type": "speech_state", "state": state})
         content = getattr(message, "server_content", None)
         if content is not None:
             await self._handle_content(content)
         tool_call = getattr(message, "tool_call", None)
         if tool_call is not None and tool_call.function_calls:
+            await self._flush_heard()
             await self._handle_tool_call(tool_call.function_calls)
         usage = getattr(message, "usage_metadata", None)
         if usage is not None:
@@ -191,6 +194,8 @@ class GeminiLiveEngine:
             await self.rt.emit({"type": "interaction_status", "status": status})
         await self._transcripts(content)
         turn = getattr(content, "model_turn", None)
+        if turn is not None or getattr(content, "turn_complete", False):
+            await self._flush_heard()  # model output or turn end closes the client utterance
         for part in getattr(turn, "parts", None) or []:  # never assume one part per event
             blob = getattr(part, "inline_data", None)
             if blob is not None and blob.data:
@@ -209,17 +214,25 @@ class GeminiLiveEngine:
         heard = getattr(content, "input_transcription", None)
         if heard is not None and heard.text:
             text = scrub_transcript_pii(heard.text)  # before session state or any downstream API
-            await self.rt.transcript("client", text, final=bool(heard.finished))
-            # Vertex Live sends no interim events, so the card fast path runs on these chunks;
-            # cooldown and on-screen checks keep it to one card per cue.
+            # Vertex Live sends no interim events and leaves `finished` unset, so chunks build
+            # one utterance here: it drives the card fast path and the rolling caption, and is
+            # flushed as the final transcript when the utterance ends (`_flush_heard`).
             self._heard_text = f"{self._heard_text}{text}"[-600:]  # chunks carry their spaces
+            await self.rt.transcript("client", self._heard_text, final=False)
             await on_interim(self.rt.ctx, self._heard_text, self.rt.generation)
-            if heard.finished:
-                self._heard_text = ""
-                await self.rt.screen_client_text(text)
+        if heard is not None and heard.finished:
+            await self._flush_heard()
         spoken = getattr(content, "output_transcription", None)
         if spoken is not None and spoken.text:
+            await self._flush_heard()  # the coach answering means the client line is over
             await self.rt.whisper(self._accumulate(spoken.text), "explicit_cue", self._ttft())
+
+    async def _flush_heard(self) -> None:
+        """Emit the buffered client utterance once as final: captions, guardrails, closure."""
+        text, self._heard_text = self._heard_text.strip(), ""
+        if text:
+            await self.rt.transcript("client", text, final=True)
+            await self.rt.screen_client_text(text)
 
     def _accumulate(self, text: str) -> str:
         self._turn_text += text

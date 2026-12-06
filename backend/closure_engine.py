@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from backend.canvas_cards import Bar, CanvasCardEvent, ClientSafeView, DistributorView, local_title
 from backend.canvas_session import emit_card
+from backend.native_numbers import spell_to_digits
 from backend.observability import get_logger
 from backend.session_controls import active_step
 from backend.wealth_math import fmt_inr
@@ -30,13 +31,22 @@ if TYPE_CHECKING:
 STEP_UP_PCT = 10
 REVIEW_DAYS = 90
 MAX_SESSIONS = 500
-_AMOUNT = r"(?:₹\s*)?(\d{1,2}(?:,\d{3})+|\d{3,6})"
+_AMOUNT = r"(?:₹\s*)?(?<!\d)(\d{1,2}(?:,\d{3})+|\d{3,6})(?!\d)"  # never a slice of 5000000
 _OK = r"\s*(?:di|ki|da|ka)?\s*(?:sip\s*)?(?:ho ja(?:yega|uga|vega)|chal ja(?:yega|uga)|kar sak)"
-_START = r"\baaj (?:hi )?(?:start|shuru)|shuru kar (?:sakte|sakde|do|dyo)"
-_AGREE = r"\btheek (?:hai|ae|aa|ho)\b|\bchalo (?:karo|kar do|ji)\b|\bpakka\b"
+_START = (
+    r"\baaj (?:hi )?(?:start|shuru)|shuru kar (?:sakte|sakde|do|dyo)"
+    r"|ਅੱਜ (?:ਹੀ )?(?:ਸ਼ੁਰੂ|ਸਟਾਰਟ)|आज (?:ही )?(?:शुरू|स्टार्ट)"
+)
+_AGREE = (  # Vertex transcribes Punjabi in Gurmukhi: "ਠੀਕ ਹੈ ਜੀ, ਪਰ 8610 ਦੀ ਥਾਂ 5000 ਦੀ ਸਿਪ ਰੱਖੋ"
+    r"\btheek (?:hai|ae|aa|ho)\b|\bchalo (?:karo|kar do|ji)\b|\bpakka\b"
+    r"|ਠੀਕ (?:ਹੈ|ਏ|ਆ|ਹੋ)|ਚਲੋ (?:ਕਰੋ|ਜੀ)|ਪੱਕਾ|ठीक (?:है|हो)|चलो (?:करो|जी)|पक्का"
+)
 # Hesitation or an objection in the same line is never read as readiness ("FD hi theek hai").
 NOT_READY = re.compile(
-    r"\bfd hi\b|\bnahi?n?\b|baad (?:vich|mein)|soch|\bdar|ghabra|chinta|\bgir|\bloss\b", re.I
+    r"\bfd hi\b|\bnahi?n?\b|baad (?:vich|mein)|soch|\bdar|ghabra|chinta|\bgir|\bloss\b"
+    r"|ਐੱ?ਫ\.?\s?ਡੀ\.? ਹੀ|एफ\.?\s?डी\.? ही|ਨਹੀਂ|नहीं|ਬਾਅਦ ਵਿੱਚ|बाद में|ਸੋਚ|सोच"
+    r"|ਡਰ|डर|ਘਬਰਾ|घबरा|ਚਿੰਤਾ|चिंता|ਡਿੱਗ|ਗਿਰ|गिर|ਘਾਟਾ|घाटा",
+    re.I,
 )
 SIGNALS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (kind, re.compile(pattern, re.I))
@@ -79,7 +89,7 @@ def detect_buying_signal(text: str, objection_resolved: bool = False) -> BuyingS
 
 def stated_amount(text: str) -> int | None:
     """The last plausible monthly amount the client named (₹500 to ₹5 lakh)."""
-    nums = [int(n.replace(",", "")) for n in re.findall(_AMOUNT, text or "")]
+    nums = [int(n.replace(",", "")) for n in re.findall(_AMOUNT, spell_to_digits(text or ""))]
     nums = [n for n in nums if 500 <= n <= 500_000]
     return nums[-1] if nums else None
 

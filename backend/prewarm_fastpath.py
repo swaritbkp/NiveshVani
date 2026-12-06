@@ -24,6 +24,7 @@ from backend.canvas_ic_cards import ic_card
 from backend.canvas_session import CanvasState, _generation, _ribbon_from_client, emit_card
 from backend.fastpath_cues import CARD_IDS, match_fastpath
 from backend.guardrails import parse_inr_amounts
+from backend.native_numbers import spell_to_digits
 from backend.observability import METRICS, get_logger
 from backend.prompt_cards import ARCHETYPE_LABEL, ARCHETYPE_REGISTER
 from backend.tools import ToolError, goal_sip
@@ -188,13 +189,14 @@ async def apply_prewarm(ctx: SessionContext, resumed: bool) -> bool:
 
 
 # ---------- interim-transcript fast path (cues: backend/fastpath_cues.py) ----------
-_YEARS = re.compile(r"(\d{1,2})\s*(?:saal|sal|years?|yrs?)", re.I)
+_YEARS = re.compile(r"(\d{1,2})\s*(?:saal|sal|years?|yrs?|ਸਾਲ|साल|वर्ष)", re.I)
 
 
 def _goal_card(ctx: SessionContext, text: str) -> CanvasCardEvent | None:
     goal = ctx.canvas.goal
     if not goal:
         return None  # no prewarm or benchmark yet: let the tool path draw it
+    text = spell_to_digits(text)  # Gurmukhi/Devanagari number words → digits
     amounts = [a for a in parse_inr_amounts(text) if 10_000 <= a <= 1_000_000_000]
     years_m = _YEARS.search(text)
     args = {
