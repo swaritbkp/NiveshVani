@@ -1,9 +1,12 @@
 # Handoff report · Final polish: Tab 2 draft latency, Obsidian rail, C006 tags, FD tax slab (Dec 6, 2026)
 
-On top of `260af6a` (deployed as `nivesh-vaani-00008-rxq`). Commit `fix(polish): harden Tab 2 draft latency,
-Obsidian rail, C006 tags, and FD tax-slab toggle` is on local `main` only: **not pushed, not deployed**. A file
-cannot contain its own commit hash, so the SHA is in the chat report. `audio.js` and `pcm-mixer.js` are
-untouched.
+- **Team / Solo Builder:** `BilotaAI` · `Swarit Sharma`
+- **Live Cloud Run Revision:** `nivesh-vaani-00009-7g2` (commit `7530814`, `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app`, `0` `>= WARNING` logs)
+- **Live LinkedIn URL:** https://lnkd.in/p/g6sSNu2k
+- **Demo Video Placeholder:** `[PENDING_VIDEO_URL]`
+- **Verified Gates:** `373/373` pytest (`98%` coverage), `47/47` UI smoke checks, `40/40` evals (`0` PII leaks), Tab 2 parallel draft latency `2.87–6.61 s` (`2.32 s` warm on `nivesh-vaani-00009-7g2`), `~₹0.80 / session`.
+
+On top of `260af6a` (previously `nivesh-vaani-00008-rxq`), commit `7530814` (`fix(polish): harden Tab 2 draft latency, Obsidian rail, C006 tags, and FD tax-slab toggle`) was pushed to `origin/main` and deployed as `nivesh-vaani-00009-7g2`. `audio.js` and `pcm-mixer.js` are untouched.
 
 ## 1. Root cause from the V3 logs (P0 draft hang)
 

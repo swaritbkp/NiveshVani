@@ -39,7 +39,7 @@ def test_missing_eval_report_and_stamps(tmp_path):
     assert ctx["eval"]["total"] == 0
     assert ctx["links"]["live"] == build_deck.DEFAULT_LIVE_URL
     assert ctx["links"]["video"] == "[PENDING_VIDEO_URL]"
-    assert ctx["links"]["linkedin"] == "[PENDING_LINKEDIN_URL]"
+    assert ctx["links"]["linkedin"] == "https://lnkd.in/p/g6sSNu2k"
     assert ctx["latency"] == build_deck.DEFAULT_LATENCY
     assert ctx["cost_stamp"] == build_deck.DEFAULT_COST
 

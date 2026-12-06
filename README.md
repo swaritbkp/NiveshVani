@@ -1,7 +1,7 @@
 # Nivesh Vaani · ਨਿਵੇਸ਼ ਵਾਣੀ
 
 Punjabi-first in-ear AI sales coach and CRM automation agent for mutual fund distributors, built on the
-Gemini Live API and Google Cloud. Build with Google Gemini hackathon, problem statement PS03.
+Gemini Live API and Google Cloud. Build with Google Gemini hackathon, problem statement **PS03 Customer & Frontline Voice Agents** — Team **BilotaAI** (Solo Builder: **Swarit Sharma**).
 
 The distributor wears one earbud. While they talk to a client in Punjabi or Hinglish, Nivesh Vaani listens,
 tracks the SPIN stage (Situation, Problem, Implication, Need-payoff) and whispers a cue of 12 words or fewer
@@ -108,9 +108,9 @@ Gates:
 
 ```bash
 ruff check . && ruff format --check .                    # includes McCabe C901 ≤ 10
-MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing   # 348/348 tests, 98% cov
+MOCK_LIVE=1 USE_LOCAL_STORE=1 pytest --cov=backend --cov-report=term-missing   # 373/373 tests, 98% cov
 python scripts/run_eval_suite.py --offline               # 40 scenarios
-python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # 46/46 UI smoke checks (with server running)
+python scripts/ui_smoke.py --base-url http://127.0.0.1:8080   # 47/47 UI smoke checks (with server running)
 python scripts/build_deck.py                             # 10-slide PDF deck + QA (dev-only reportlab/pypdf)
 ```
 
@@ -139,7 +139,7 @@ then sets `ALLOWED_ORIGINS` and `SELF_BASE_URL` to the service URL, runs `script
 `--location` (or `GCP_LOCATION`) picks `us-central1` (default), `asia-south1` or `us`.
 
 **Model names & region split are env-configurable and live-verified.** On live Cloud Run revision
-`nivesh-vaani-00007-pg9` (`db536c2`, `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app`), `GOOGLE_CLOUD_LOCATION=us-central1`
+`nivesh-vaani-00009-7g2` (`7530814`, `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app`), `GOOGLE_CLOUD_LOCATION=us-central1`
 runs `GEMINI_LIVE_MODEL=gemini-3.8-live` (voice `Despina`), while `VERTEX_TEXT_LOCATION=global` runs
 `GEMINI_TEXT_MODEL=gemini-3.8-flash` and Google ADK (`LlmAgent`), paired with `pa-IN-Chirp3-HD-Achird` TTS and
 Vertex AI Search (`36/36` docs). If a model name changes later, update the env var and redeploy without code edits.
@@ -175,12 +175,12 @@ Live session is marked unverified until `smoke_test_live.py` passes on Cloud Run
 | Interim-transcript visual fast path, in-place tool upgrade, stale-generation drop | `prewarm_fastpath.py` | Verified offline (eval 28) |
 | Live what-if sliders on the Client View (`POST /api/wealth/what-if`) | `what_if.py`, `js/whatif.js` | Verified offline (eval 29) |
 | One-click audit packet (`GET /api/meetings/{id}/audit-packet`), escaped HTML, strict CSP | `audit_packet.py`, `js/readback.js` | Verified offline (eval 30) |
-| Acoustic presence ring, 85 Hz mic high-pass, latency waterfall HUD | `js/presence.js`, `js/audio.js`, `js/latency.js` | Verified offline (`46/46` UI smoke) & live (`2.05 ms` waterfall) |
+| Acoustic presence ring, 85 Hz mic high-pass, latency waterfall HUD | `js/presence.js`, `js/audio.js`, `js/latency.js` | Verified offline (`47/47` UI smoke) & live (`2.05 ms` waterfall) |
 | Region comparison (`smoke_test_live.py --compare-regions`, max 3, never edits `.env`) | `scripts/region_probe.py` | Unit-tested with fakes |
-| Gemini Live on Vertex AI (`gemini-3.8-live`, voice `Despina`, `us-central1`) | `live_engine.py` | **Verified live** (`nivesh-vaani-00007-pg9`) |
+| Gemini Live on Vertex AI (`gemini-3.8-live`, voice `Despina`, `us-central1`) | `live_engine.py` | **Verified live** (`nivesh-vaani-00009-7g2`) |
 | Tuned VAD on noisy Punjabi audio, real TTFT | `live_config.py` | **Verified live** (`whisper_ttft_ms` p50 `1,168.58 ms`, p95 `1,286.23 ms`) |
 | `send_context_update` | `live_engine.py` | **Verified live** (falls back to prompt card if rejected) |
-| ADK branch insights with Gemini (`gemini-3.8-flash`, `VERTEX_TEXT_LOCATION=global`) | `branch_insights_adk.py` | **Verified live** (`nivesh-vaani-00007-pg9`) |
+| ADK branch insights with Gemini (`gemini-3.8-flash`, `VERTEX_TEXT_LOCATION=global`) | `branch_insights_adk.py` | **Verified live** (`nivesh-vaani-00009-7g2`) |
 
 ## Native Live API features (all env-switchable)
 
@@ -212,7 +212,7 @@ Live session is marked unverified until `smoke_test_live.py` passes on Cloud Run
 | Spend | 12 min and ₹60 per session, global cap, `MAX_DAILY_COST_INR` (₹1,500) per IST day; `/readyz` turns 503 when the day is spent |
 | Webhook | HMAC-SHA256 over `timestamp.body`, 300 s window, future timestamps rejected (5 s skew), `Idempotency-Key` with 24 h TTL, SSRF allowlist, full-jitter retry, dead-letter log |
 | Guardrails | `guardrails.py` is the local counterpart of Model Armor: input (injection, exfiltration), scope (forced escalation for 50L+ PMS/AIF/RIA), tool call (sanitised args, cross-client isolation), output (assured-return wording), summary (ARN/EUIN, execution not advice) |
-| Privacy | DPDP consent gate, no raw audio stored, declined consent rejects audio frames, PII scrubbed from logs; Zero-PII firewall: names, phone, PAN, email, folio, address, family names and date of birth never reach any AI service (CLIENT_REF, age band, city tier instead); every outbound payload is recorded in an audit ring the eval reads |
+| Privacy | DPDP consent gate, no raw audio stored, declined consent rejects audio frames, PII scrubbed from logs; Zero-PII firewall: names, phone, PAN, email, folio, address, family names and date of birth never reach any AI service (`CLIENT_REF`, age band, city tier instead); every outbound payload is recorded in an audit ring the eval reads. **BigQuery was intentionally dropped** from the live stack due to domain-based data privacy and DPDP data-minimization rules (single Firestore audit boundary behind `pii_vault.py`, zero analytics warehouse replication of client meeting records). |
 | Container | Multi-stage `python:3.12-slim`, non-root uid 10001, `.dockerignore` and `.gcloudignore`, graceful SIGTERM saves resumption state |
 | Logs | One JSON object per line: `severity`, `message`, `trace_id`, `request_id`, `session_id`, `turn_id`, `component`, `event_type`, `latency_ms` |
 | Metrics | `active_ws_sessions`, `whisper_ttft_ms`, `tool_latency_ms`, `barge_in_flush_ms` (p50/p95), `audio_frames_dropped_total{direction,reason}`, `tool_errors_total`, `guardrail_triggers_total`, `webhook_replay_rejected_total`, `webhook_retries_total`, `crm_store_fallback_total`, `circuit_breaker_open_total`, `session_resumptions_total`, `knowledge_backend_hits`, `tokens_total`, `estimated_cost_inr_total`; `METRICS_TOKEN` requires a bearer token |
@@ -276,10 +276,10 @@ Latest offline run (5 December 2026):
 | 39 | C001 one number: ₹11,75,462 / +₹8,610 → ₹5,000 +10%, consented NV | ✅ | Beat [1] whisper ₹8,610, goal card ₹11,75,462 / +₹8,610/mo, s17 benchmark ₹8,610/mo, client-proof start-now from seed 8.0% + earmarked ₹3,69,821, Beat [4] 8,610 → 5,000 +10%, closure ₹5,000 +10%; receipt NV-D84D728A granted, replay same code True; failed [] |
 | 40 | Five tough households fire every trap live, zero PII | ✅ | pre-warm brief + chips, benchmark, live tough line (scrub → fast path → IC/eligibility/guardrails → card + whisper): C006 7 traps CFP-HIER-01/IC-MYTH-01/IC-SME-01/SEBI-SUIT-01; C003 4 traps CFP-HIER-01/IC-MYTH-01/IC-SWP-01/PROD-FD-01; C004 6 traps CFP-IPS-01/IC-MYTH-01/PROD-BOND-01/PROD-SIF-01/SEBI-COC-01/SEBI-SUIT-01/SEBI-TAX-01; C005 5 traps CFP-ALLOC-01/CFP-INS-02/EMP-CORE-01/IC-BEH-01/PROD-PMS-01/SEBI-BOUND-01/SEBI-SUIT-01; C002 6 traps PROD-AIF-01/SEBI-BOUND-01; 0 names outbound; data audit clean (s34 reused) |
 
-**Live (Cloud Run + Gemini Live, revision `nivesh-vaani-00007-pg9`, commit `db536c2`):**
-- **URL & Stack:** `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app` (`us-central1`, project `niveshvani`) — `gemini-3.8-live` (voice `Despina`, `us-central1`), `gemini-3.8-flash` + Google ADK (`VERTEX_TEXT_LOCATION=global`), Cloud TTS (`pa-IN-Chirp3-HD-Achird`), Firestore, Vertex AI Search (`36/36` docs + local BM25 circuit breaker).
-- **Live Telemetry (`/metrics?format=json` & live probes):** `whisper_ttft_ms` p50 `1,168.58 ms` (p95 `1,286.23 ms`), `tool_latency_ms` waterfall p50 `2.05 ms`, `barge_in_flush_ms` p50 `0.01 ms`, `prewarm_ms` p50 `21.09 ms`, live cost `~₹0.80 / session` across 41 live sessions (hard runtime caps: `₹60 / session`, `₹1,500 / day`).
-- **Live Quality & Tough Cases:** `s40` 5/5 tough households (`C002`–`C006`) verified live with `0` PII leaks; `348/348` pytest; `46/46` UI smoke checks; `0` unsafe DOM sinks (`innerHTML = 0`); `0` `>= WARNING` logs on live revision.
+**Live (Cloud Run + Gemini Live, revision `nivesh-vaani-00009-7g2`, commit `7530814`):**
+- **URL & Stack:** `https://nivesh-vaani-plf2vjqcfa-uc.a.run.app` (`us-central1`, project `niveshvani`) — `gemini-3.8-live` (voice `Despina`, `us-central1`), `gemini-3.8-flash` + Google ADK (`VERTEX_TEXT_LOCATION=global`), Cloud TTS (`pa-IN-Chirp3-HD-Achird`), Firestore, Vertex AI Search (`36/36` docs + local BM25 circuit breaker). BigQuery was intentionally dropped for DPDP data minimization (single Firestore audit boundary behind `pii_vault.py`, zero analytics warehouse replication, zero raw audio stored).
+- **Live Telemetry (`/metrics?format=json` & live probes):** Tab 2 parallel draft latency `2.87–6.61 s` (`2.32 s` warm on `nivesh-vaani-00009-7g2`), `whisper_ttft_ms` p50 `1,168.58 ms` (p95 `1,286.23 ms`), `tool_latency_ms` waterfall p50 `2.05 ms`, `barge_in_flush_ms` p50 `0.01 ms`, `prewarm_ms` p50 `21.09 ms`, live cost `~₹0.80 / session` (hard runtime caps: `₹60 / session`, `₹1,500 / day`).
+- **Live Quality & Tough Cases:** `40/40` evals (`0` PII leaks; `s40` 5/5 tough households `C002`–`C006` verified live), `373/373` pytest (`98%` coverage), `47/47` UI smoke checks, `0` unsafe DOM sinks (`innerHTML = 0`), `0` `>= WARNING` logs on live revision `nivesh-vaani-00009-7g2`.
 
 What the offline numbers do and don't prove: they exercise the real app, tools, guardrails, webhook,
 resumption and fallbacks with a deterministic engine. Barge-in flush times offline are in-process timings,
@@ -308,12 +308,13 @@ and its document IDs; the coach whispers. Over HTTP: `POST /api/session/{session
 
 | Item | Value |
 |---|---|
-| Challenge | Customer & Frontline Voice Agents |
-| Quality gates | `40`-scenario eval (`40/40` offline; `s40` 5/5 live, `0` PII), `348/348` pytest, `46/46` UI smoke checks, `98%` backend coverage, `innerHTML = 0`, `0` `>= WARNING` logs on live revision, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
-| Live Cloud Run URL | https://nivesh-vaani-plf2vjqcfa-uc.a.run.app (`nivesh-vaani-00007-pg9`, `db536c2`) |
+| Team / Builder | **BilotaAI** · Solo Builder: **Swarit Sharma** |
+| Challenge | `PS03 Customer & Frontline Voice Agents` |
+| Quality gates | `40/40` evals (`0` PII leaks; `s40` 5/5 live), `373/373` pytest (`98%` coverage), `47/47` UI smoke checks, `innerHTML = 0`, `0` `>= WARNING` logs on `nivesh-vaani-00009-7g2`, ruff + C901 ≤ 10, every Python file ≤ 280 lines |
+| Live Cloud Run URL | https://nivesh-vaani-plf2vjqcfa-uc.a.run.app (`nivesh-vaani-00009-7g2`, `7530814`) |
 | Demo video | `[PENDING_VIDEO_URL]` |
-| LinkedIn build journey | `[PENDING_LINKEDIN_URL]` |
-| Live median latency & cost | `whisper_ttft_ms` p50 `1,168.58 ms` (p95 `1,286.23 ms`) · `tool_latency_ms` p50 `2.05 ms` · `barge_in_flush_ms` p50 `0.01 ms` · `prewarm_ms` p50 `21.09 ms` · `~₹0.80 / session` (41 live sessions) |
+| LinkedIn build journey | https://lnkd.in/p/g6sSNu2k |
+| Live latency & cost | Tab 2 parallel draft `2.87–6.61 s` (`2.32 s` warm) · `whisper_ttft_ms` p50 `1,168.58 ms` (p95 `1,286.23 ms`) · `tool_latency_ms` p50 `2.05 ms` · `barge_in_flush_ms` p50 `0.01 ms` · `~₹0.80 / session` |
 | Deck | [docs/NiveshVaani_Prototype_Deck.pdf](docs/NiveshVaani_Prototype_Deck.pdf) (10 slides) |
 
 Form entries and the pre-submit checklist: [docs/SUBMISSION_FORM.md](docs/SUBMISSION_FORM.md).
@@ -331,12 +332,11 @@ docs/           ARCHITECTURE_AUDIT.md, DEMO_CUE_SHEET.md, LINKEDIN_POSTS.md (dra
                 NiveshVaani_Prototype_Deck.pdf, HANDOFF_REPORT.md
 ```
 
-## Roadmap (honest)
+## Pilot Roadmap (honest)
 
-- **Memory Bank:** Vertex AI Agent Engine Memory Bank for per-client memory across meetings (today: Firestore
-  records only).
-- **Model Armor:** `backend/guardrails.py` is a local four-stage counterpart (input, tool call, output,
-  summary). Swapping it for Model Armor templates is the next step; it is a paid service, so it is off today.
+- **BigQuery intentionally dropped (DPDP privacy):** BigQuery is not used in the live stack due to domain-based data privacy and DPDP data-minimization rules — all records remain inside the single Firestore audit boundary behind `pii_vault.py`, with zero analytics warehouse replication and zero raw audio stored.
+- **Memory Bank (Pilot Roadmap):** Vertex AI Agent Engine Memory Bank for per-client memory across meetings (today: Firestore records only).
+- **Model Armor (Pilot Roadmap):** `backend/guardrails.py` is a local four-stage counterpart (input, tool call, output, summary). Swapping it for Model Armor templates is the next step; it is a paid service, so it is off today.
 - **Practice Mode:** a role-play client so new distributors can rehearse SPIN with scored feedback.
 - **Statement snap:** read a policy or account statement from Gemini Live video frames.
 - **Native Android audio routing** straight to the earbud.

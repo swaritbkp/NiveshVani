@@ -25,7 +25,7 @@ if str(ROOT) not in sys.path:
 
 DEFAULT_LIVE_URL = "https://nivesh-vaani-plf2vjqcfa-uc.a.run.app"
 DEFAULT_VIDEO_STAMP = "[PENDING_VIDEO_URL]"
-DEFAULT_LINKEDIN_STAMP = "[PENDING_LINKEDIN_URL]"
+DEFAULT_LINKEDIN_STAMP = "https://lnkd.in/p/g6sSNu2k"
 DEFAULT_LATENCY = "p50 1,168.58 ms TTFT (p95 1,286.23 ms) · 2.05 ms tool · 0.01 ms flush"
 DEFAULT_COST = "~₹0.80/session across 41 live sessions (caps ₹60/session, ₹1,500/day)"
 DEFAULT_OUT = ROOT / "docs" / "NiveshVaani_Prototype_Deck.pdf"

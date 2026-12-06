@@ -1,7 +1,7 @@
-# LinkedIn drafts (not posted)
+# LinkedIn posts · Team BilotaAI (Solo Builder: Swarit Sharma)
 
-Drafts only. Nothing here goes out until Swarit reads it and posts it himself. LinkedIn shows plain
-text, so the posts use no Markdown. Post #2 has `[PENDING_VIDEO_URL]` to fill right after recording.
+Post #1 is live at https://lnkd.in/p/g6sSNu2k. Post #2 is a draft ready for launch once `[PENDING_VIDEO_URL]`
+is filled right after recording. LinkedIn shows plain text, so the posts use no Markdown.
 
 ---
 
